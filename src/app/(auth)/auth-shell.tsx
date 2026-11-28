@@ -9,7 +9,7 @@ const POINTS = [
   { icon: Sparkles, title: "Review before anything ships", text: "Nothing is published without an explicit, rights-approved human decision." },
 ];
 
-// A decorative, illustrative transcript reel. Lines marked as moments light up in signal lime.
+// A decorative, illustrative transcript reel. Lines marked as moments light up in electric blue.
 const TRANSCRIPT: [string, string, boolean][] = [
   ["00:03:12", "Let's start with where the footage actually came from.", false],
   ["00:04:04", "So why does nobody check the licence before the edit?", true],
@@ -26,23 +26,22 @@ const TRANSCRIPT: [string, string, boolean][] = [
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)]">
-      <aside className="grain relative hidden flex-col justify-between overflow-hidden border-r border-border bg-surface p-12 lg:flex">
-        <div aria-hidden className="hairline-grid pointer-events-none absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(70%_60%_at_30%_30%,black,transparent_75%)]" />
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden border-r border-border bg-surface p-12 lg:flex">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_60%_at_15%_30%,rgb(46_91_255/0.3),transparent_70%),radial-gradient(45%_55%_at_95%_85%,rgb(200_16_46/0.26),transparent_70%)]" />
         <Link href="/" className="pressable self-start" aria-label="CLIPFORGE home">
           <Wordmark size={32} />
         </Link>
 
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] items-center gap-10">
           <div className="space-y-8">
-            <h2 className="display-xl text-[clamp(40px,4.2vw,60px)] font-semibold">
-              Long-form in.
-              <br />
-              <span className="text-accent">Cleared clips out.</span>
+            <h2>
+              <span className="font-poster block whitespace-nowrap text-[clamp(40px,4.2vw,68px)]">Long-form in.</span>
+              <span className="font-serif-i mt-2 block text-[clamp(36px,3.6vw,58px)] leading-none text-blood">Cleared clips out.</span>
             </h2>
             <ul className="space-y-5">
               {POINTS.map(({ icon: Icon, title, text }, i) => (
                 <li key={title} className="flex animate-[cf-enter_500ms_var(--ease-out)_both] gap-3.5" style={{ animationDelay: `${200 + i * 90}ms` }}>
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-accent">
+                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-border-strong bg-background/70 text-accent">
                     <Icon className="size-4" />
                   </span>
                   <span>
@@ -54,7 +53,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             </ul>
           </div>
 
-          <div aria-hidden className="relative h-[420px] overflow-hidden rounded-2xl border border-border bg-background/70 [mask-image:linear-gradient(transparent,black_18%,black_82%,transparent)]">
+          <div aria-hidden className="relative h-[420px] overflow-hidden rounded-3xl border border-border-strong bg-background/80 [mask-image:linear-gradient(transparent,black_18%,black_82%,transparent)]">
             <div className="animate-[cf-reel_38s_linear_infinite] space-y-1 p-3">
               {[...TRANSCRIPT, ...TRANSCRIPT].map(([tc, line, moment], i) => (
                 <div key={i} className={moment ? "rounded-lg border border-accent/40 bg-accent/[0.08] p-3" : "p-3"}>
@@ -78,7 +77,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             <Wordmark />
           </Link>
           <div className="mb-8 space-y-2">
-            <h1 className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.035em]">{title}</h1>
+            <h1 className="text-[34px] font-medium leading-[1.02] tracking-[-0.04em]">{title}</h1>
             <p className="text-[14px] text-muted">{subtitle}</p>
           </div>
           {children}

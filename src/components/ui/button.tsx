@@ -15,8 +15,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Electric blue with white type (5.2:1): the one saturated surface on the page.
         primary:
-          "bg-accent font-semibold text-on-accent shadow-[0_1px_0_0_rgb(255_255_255/0.45)_inset,0_0_0_1px_rgb(0_0_0/0.2)_inset,0_8px_24px_-12px_color-mix(in_srgb,var(--accent)_70%,transparent)] hover:bg-accent-strong",
+          "bg-electric font-semibold text-white shadow-[0_1px_0_0_rgb(255_255_255/0.25)_inset,0_10px_30px_-12px_rgb(46_91_255/0.8)] hover:bg-[#2450f0]",
         secondary: "border border-border bg-surface-2 text-foreground hover:border-border-strong hover:bg-surface-3",
         outline: "border border-border-strong bg-transparent text-foreground hover:border-foreground/40 hover:bg-surface-2",
         ghost: "text-muted hover:bg-surface-2 hover:text-foreground",

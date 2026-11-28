@@ -22,7 +22,7 @@ export const STEPS: { icon: LucideIcon; title: string; text: string; tag: string
   { icon: Upload, tag: "Ingest", title: "Upload authorised video", text: "Resumable uploads for files up to 60 minutes. Every upload records who declared ownership, when, and where the footage came from." },
   { icon: ScrollText, tag: "Rights", title: "Register the rights", text: "Ownership or licence terms: holder, territories, permitted uses, derivative rights, expiry, evidence. Processing stays locked until a rights record exists." },
   { icon: AudioLines, tag: "Process", title: "Process the full recording", text: "Speech-to-text across the whole hour, scene detection and topic analysis run in the background and survive restarts." },
-  { icon: Sparkles, tag: "Moments", title: "Review AI-ranked moments", text: "Clip candidates are ranked by a language model for topic coherence, hook strength and takeaway value — each with a plain-English reason." },
+  { icon: Sparkles, tag: "Moments", title: "Review AI-ranked moments", text: "Clip candidates are ranked by a language model for topic coherence, hook strength and takeaway value, each with a plain-English reason." },
   { icon: Crop, tag: "Edit", title: "Edit, caption and reframe", text: "Trim on a timeline, edit subtitles line by line, and reframe to vertical, square or landscape with a live preview." },
   { icon: ShieldCheck, tag: "Release", title: "Approve and release", text: "Rights are re-checked at render, approval and every download. A rights manager approves. Revoke a licence and access closes everywhere." },
 ];
@@ -52,17 +52,4 @@ export const FAQ: [string, string][] = [
   ["What does 'rights-aware' mean in practice?", "Before a clip can be rendered, approved, downloaded or distributed, the server checks it against the licence on the source: is it active and unexpired, does it permit this use in this territory, does it grant derivative rights, is the clip short enough. If a licence is later revoked or expires, dependent exports stop working."],
   ["What languages are supported?", "Transcription uses Whisper, which is multilingual. The default clip-ranking model is English; a multilingual embedding model can be configured for other languages."],
   ["How is it deployed?", "A web app, an API and one or more background workers, backed by PostgreSQL and S3-compatible object storage (or local disk on a single server). Everything runs on CPU; no GPU is required."],
-];
-
-export const PIPELINE_TICKER = [
-  "Resumable upload ≤ 60 min",
-  "Licence & territory",
-  "Whisper transcription",
-  "Scene detection",
-  "AI-ranked moments",
-  "Word-timed captions",
-  "Reframe 9:16 · 4:5 · 1:1 · 16:9",
-  "FFmpeg MP4 export",
-  "Rights-checked approval",
-  "Signed webhooks & ZIP packages",
 ];

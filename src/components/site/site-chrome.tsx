@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo, Wordmark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { RollText } from "@/components/site/landing/roll-text";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -60,11 +61,11 @@ export function SiteHeader() {
                 href={n.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative rounded-md px-3 py-1.5 text-[13.5px] transition-colors duration-150",
+                  "roll-trigger group relative rounded-md px-3 py-1.5 text-[13.5px] transition-colors duration-150",
                   active ? "text-foreground" : "text-muted hover:text-foreground",
                 )}
               >
-                {n.label}
+                <RollText text={n.label} />
                 <span
                   aria-hidden
                   className={cn(
@@ -78,17 +79,19 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto hidden items-center gap-2 md:flex">
           {signedIn ? (
-            <Button asChild variant="primary" size="sm">
+            <Button asChild variant="primary" size="sm" className="rounded-full px-4">
               <Link href="/dashboard">
                 Open app <ArrowUpRight />
               </Link>
             </Button>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/login">Sign in</Link>
+              <Button asChild variant="ghost" size="sm" className="roll-trigger rounded-full">
+                <Link href="/login">
+                  <RollText text="Sign in" />
+                </Link>
               </Button>
-              <Button asChild variant="primary" size="sm">
+              <Button asChild variant="primary" size="sm" className="rounded-full px-4">
                 <Link href="/register">Create workspace</Link>
               </Button>
             </>
@@ -104,9 +107,9 @@ export function SiteHeader() {
             <Link
               key={n.href}
               href={n.href}
-              className="flex items-baseline gap-3 border-b border-border/70 py-3.5 font-display text-[22px] font-semibold tracking-[-0.02em] text-foreground"
+              className="font-poster flex items-baseline gap-3 border-b border-border/70 py-3 text-[40px] text-foreground"
             >
-              <span className="font-mono text-[11px] font-normal tracking-normal text-subtle">0{i + 1}</span>
+              <span className="font-mono text-[11px] font-normal normal-case tracking-normal text-subtle">0{i + 1}</span>
               {n.label}
             </Link>
           ))}
@@ -146,7 +149,7 @@ export function SiteFooter() {
       </div>
       {/* Oversized outline wordmark as the closing image of every marketing page. */}
       <div aria-hidden className="pointer-events-none select-none px-3 md:px-6">
-        <div className="display-xl translate-y-[18%] text-center text-[clamp(64px,19vw,300px)] font-bold text-transparent [-webkit-text-stroke:1px_var(--border-strong)]">CLIPFORGE</div>
+        <div className="font-poster translate-y-[14%] text-center text-[clamp(80px,22vw,360px)] text-transparent [-webkit-text-stroke:1px_var(--border-strong)]">Clipforge</div>
       </div>
       <div className="relative border-t border-border/70 bg-background px-5 py-5 md:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs text-subtle">

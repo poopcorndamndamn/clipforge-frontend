@@ -2,28 +2,31 @@
 @import "tw-animate-css";
 
 /* ============================================================================================
-   CLIPFORGE design system v2 — "Cutting Room"
-   Warm ink-black surfaces, bone type, one signal-lime marker (an in/out point, a green-lit shot).
-   Status colours are reserved for status. Motion follows Emil Kowalski's rules: strong ease-out,
-   UI under 250ms, exits faster than entries, transform/opacity only.
+   CLIPFORGE design system v4 "Electric / Blood"
+   Studio-black surfaces and bone type, lit by two lights: electric blue (the system: focus, selection,
+   progress, the active word) and blood red (the drama: recording, emphasis, revocation). Bodoni Moda for
+   display and the wordmark, Geist for UI, Geist Mono for timecode. Status colours stay reserved for status.
+   Motion follows Emil Kowalski's rules: strong ease-out, UI under 250ms, transform/opacity only.
    ============================================================================================ */
 :root {
-  --bg: #0a0a09;
-  --surface: #121210;
-  --surface-2: #191916;
-  --surface-3: #22221e;
-  --border: #2a2a25;
-  --border-strong: #3b3a33;
-  --fg: #f2efe8;
-  --muted: #a9a597;
-  --subtle: #8d8a7e;
-  --accent: #d4ff3a;
-  --accent-strong: #e2ff7a;
-  --on-accent: #0d1000;
-  --blue: #6aa8ff;
+  --bg: #060608;
+  --surface: #0d0d11;
+  --surface-2: #131318;
+  --surface-3: #1b1b22;
+  --border: #212129;
+  --border-strong: #31313b;
+  --fg: #efece6;
+  --muted: #a7a6ae;
+  --subtle: #8b8a93;
+  --accent: #4070ff;
+  --accent-strong: #6b90ff;
+  --on-accent: #060608;
+  --electric: #2e5bff;
+  --blood: #c8102e;
+  --blue: #4070ff;
   --success: #34d8a4;
   --warning: #ffb547;
-  --danger: #ff5f56;
+  --danger: #ff4157;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -46,12 +49,14 @@
   --color-accent-strong: var(--accent-strong);
   --color-on-accent: var(--on-accent);
   --color-blue: var(--blue);
+  --color-electric: var(--electric);
+  --color-blood: var(--blood);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
-  --font-display: var(--font-bricolage), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 14px;
@@ -112,16 +117,33 @@ p {
 }
 
 /* ------------------------------------------------------------------ type helpers */
+/* In the components layer so Tailwind utilities (tracking, weight, leading) can still override them. */
+@layer components {
 .font-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
-.display-xl {
-  font-family: var(--font-display);
-  font-variation-settings: "wdth" 88;
-  letter-spacing: -0.045em;
-  line-height: 0.92;
+/* Display type: Bodoni Moda, optical sizing on, tight. Only for big marketing moments and the wordmark. */
+.display-xl,
+.font-poster {
+  font-family: var(--font-bodoni), "Didot", "Bodoni 72", Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 0.94;
+}
+/* Bodoni italic: the emphasis voice (a few words, never body copy). */
+.font-serif-i {
+  font-family: var(--font-bodoni), "Didot", "Bodoni 72", Georgia, serif;
+  font-optical-sizing: auto;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--fg) 45%, transparent);
 }
 .eyebrow {
   font-family: var(--font-mono);
@@ -130,12 +152,13 @@ p {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+}
 
 /* ------------------------------------------------------------------ surfaces */
 /* Ambient signal glow behind hero surfaces: restrained, single hue, static (no scroll-linked blur). */
 .glow {
   background:
-    radial-gradient(70% 60% at 10% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 10% 0%, color-mix(in srgb, var(--electric) 12%, transparent), transparent 70%),
     var(--surface);
 }
 
@@ -164,8 +187,8 @@ p {
 
 .checker {
   background-image:
-    linear-gradient(45deg, #1c1c19 25%, transparent 25%), linear-gradient(-45deg, #1c1c19 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #1c1c19 75%), linear-gradient(-45deg, transparent 75%, #1c1c19 75%);
+    linear-gradient(45deg, #16161c 25%, transparent 25%), linear-gradient(-45deg, #16161c 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #16161c 75%), linear-gradient(-45deg, transparent 75%, #16161c 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
@@ -339,7 +362,109 @@ html.lenis body {
   overflow: hidden;
 }
 
+/* ------------------------------------------------------------------ Director's Cut: marketing primitives */
+/* Overflow mask for split-word reveals. */
+.mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+  padding-right: 0.04em;
+  margin-right: -0.04em;
+}
+
+/* Hover "roll": label slides up letter by letter, a copy rolls in from below. Fine pointers only. */
+.roll {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.15;
+}
+.roll-row {
+  display: inline-flex;
+}
+.roll-row + .roll-row {
+  position: absolute;
+  inset: 0;
+}
+.roll-char {
+  display: inline-block;
+  white-space: pre;
+  transition: transform 520ms var(--ease-out);
+  transition-delay: calc(var(--i) * 18ms);
+}
+.roll-row + .roll-row .roll-char {
+  transform: translateY(105%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .roll-trigger:hover .roll-row:first-child .roll-char,
+  .roll-trigger:focus-visible .roll-row:first-child .roll-char {
+    transform: translateY(-105%);
+  }
+  .roll-trigger:hover .roll-row + .roll-row .roll-char,
+  .roll-trigger:focus-visible .roll-row + .roll-row .roll-char {
+    transform: translateY(0);
+  }
+}
+
+/* Live / recording dot with a soft ping. */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: live-ping 1.8s var(--ease-out) infinite;
+}
+@keyframes live-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+
+@keyframes scrollcue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+/* Tab rail auto-advance progress (transform only). */
+@keyframes rail-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Short-form caption word: the active word lights up electric blue. */
+.cap-word {
+  display: inline-block;
+  transition:
+    color 120ms ease,
+    transform 160ms var(--ease-out);
+}
+.cap-word[data-on="true"] {
+  color: var(--accent);
+  transform: scale(1.06);
+}
+
+/* Steps film: scenes only exist as scroll choreography; with JS off or reduced motion they stack. */
+[data-scene-film="on"] [data-scene] {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .live-dot::after {
+    animation: none;
+  }
+  .roll-char {
+    transition: none;
+  }
   *,
   *::before,
   *::after {

@@ -4,7 +4,7 @@ import { Ban, Check, Download, FileVideo, RotateCcw, Send, ShieldCheck, ShieldOf
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { gsap, prefersReducedMotion, SplitHeading } from "./motion";
+import { gsap, prefersReducedMotion } from "./motion";
 
 /*
  * Interactive explanation of the product's core promise. A clip passes four server-side gates; the visitor
@@ -37,19 +37,22 @@ export function RightsGate() {
   }, []);
 
   return (
-    <section className="border-b border-border">
-      <div className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32">
+    <section className="relative border-t border-border">
+      <div className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-36">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:items-end">
           <div>
             <p className="eyebrow text-accent">The rights gate</p>
-            <SplitHeading className="mt-4 font-display text-[clamp(34px,5vw,60px)] font-semibold leading-[0.98] tracking-[-0.04em]" parts={[{ text: "Rights enforced," }, { text: "not just recorded.", className: "text-muted" }]} />
+            <h2 className="mt-5">
+              <span className="font-poster block text-[clamp(56px,8.4vw,132px)]">Rights enforced,</span>
+              <span className="font-serif-i mt-2 block text-[clamp(34px,4.8vw,76px)] leading-none text-blood">not just recorded.</span>
+            </h2>
           </div>
           <p className="max-w-lg text-[15.5px] leading-relaxed text-muted lg:justify-self-end">
             Every clip has to pass the same server-side checks at four moments in its life. Try it: revoke the licence and see what happens to everything that depended on it.
           </p>
         </div>
 
-        <div ref={root} className={cn("relative mt-14 rounded-3xl border p-5 transition-colors duration-500 md:p-8", revoked ? "border-danger/30 bg-danger/[0.03]" : "border-border bg-surface/60")}>
+        <div ref={root} className={cn("relative mt-16 rounded-[28px] border p-5 transition-colors duration-500 md:p-8", revoked ? "border-danger/30 bg-danger/[0.03]" : "border-border-strong bg-surface shadow-[0_40px_120px_-50px_rgb(46_91_255/0.5)]")}>
           <div className="flex flex-wrap items-center gap-3 border-b border-border pb-5">
             <span className={cn("grid size-9 place-items-center rounded-lg transition-colors duration-300", revoked ? "bg-danger/15 text-danger" : "bg-success/15 text-success")}>
               {revoked ? <ShieldOff className="size-[18px]" /> : <ShieldCheck className="size-[18px]" />}
@@ -57,10 +60,10 @@ export function RightsGate() {
             <div className="min-w-0">
               <div className="font-mono text-[11px] text-subtle">Example licence · non-exclusive · worldwide · social short-form</div>
               <div className="text-[14px] font-medium" aria-live="polite">
-                {revoked ? "Licence revoked — access closed everywhere" : "Licence active — clip cleared at every gate"}
+                {revoked ? "Licence revoked. Access closed everywhere." : "Licence active. Clip cleared at every gate."}
               </div>
             </div>
-            <Button variant={revoked ? "secondary" : "danger"} className="ml-auto" aria-pressed={revoked} onClick={() => setRevoked((r) => !r)}>
+            <Button variant={revoked ? "secondary" : "danger"} size="lg" className="ml-auto rounded-full" aria-pressed={revoked} onClick={() => setRevoked((r) => !r)}>
               {revoked ? (
                 <>
                   <RotateCcw /> Restore licence
@@ -94,7 +97,7 @@ export function RightsGate() {
                 key={name}
                 data-gate
                 className={cn(
-                  "relative rounded-2xl border p-5 transition-[border-color,background-color] duration-300",
+                  "relative rounded-3xl border p-5 transition-[border-color,background-color] duration-300",
                   revoked ? "border-danger/25 bg-danger/[0.05]" : "border-border bg-surface-2/70",
                 )}
                 style={{ transitionDelay: `${i * 70}ms` }}
@@ -113,7 +116,7 @@ export function RightsGate() {
                   </span>
                 </div>
                 <Icon className={cn("mt-6 size-5 transition-colors duration-300", revoked ? "text-danger" : "text-accent")} aria-hidden />
-                <h3 className="mt-3 font-display text-[20px] font-semibold tracking-[-0.02em]">{name}</h3>
+                <h3 className="font-poster mt-4 text-[34px] leading-none">{name}</h3>
                 <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{check}</p>
                 <span className="sr-only">{revoked ? "Blocked" : "Passed"}</span>
               </li>
