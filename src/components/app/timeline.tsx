@@ -77,7 +77,7 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
     <div className="select-none">
       <div className="relative mb-1 h-4 text-[10px] text-subtle" aria-hidden>
         {Array.from({ length: ticks + 1 }).map((_, i) => (
-          <span key={i} className="tabular absolute -translate-x-1/2" style={{ left: `${(i / ticks) * 100}%` }}>
+          <span key={i} className="tabular absolute -translate-x-1/2 font-mono" style={{ left: `${(i / ticks) * 100}%` }}>
             {formatDuration((duration * i) / ticks)}
           </span>
         ))}
@@ -119,7 +119,7 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
             className={cn("absolute inset-y-0 z-10 flex w-3.5 -translate-x-1/2 items-center justify-center bg-accent outline-offset-2", h === "in" ? "rounded-l-md" : "rounded-r-md", !disabled && "cursor-ew-resize")}
             style={{ left: pct(h === "in" ? start : end) }}
           >
-            <span className="h-5 w-0.5 rounded bg-[#0d0b1a]/60" />
+            <span className="h-5 w-0.5 rounded bg-on-accent/60" />
           </div>
         ))}
         {/* playhead */}

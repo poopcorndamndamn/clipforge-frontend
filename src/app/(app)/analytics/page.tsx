@@ -96,9 +96,9 @@ export default function AnalyticsPage() {
                 title="Performance over time"
                 actions={
                   <Tabs value={metric} onValueChange={(v) => setMetric(v as keyof typeof METRICS)}>
-                    <TabsList className="border-0">
+                    <TabsList variant="segmented">
                       {Object.entries(METRICS).map(([k, m]) => (
-                        <TabsTrigger key={k} value={k} aria-controls={undefined} className="h-7 rounded-md border-0 px-2.5 text-[13px] data-[state=active]:bg-surface-3">
+                        <TabsTrigger key={k} value={k} aria-controls={undefined} className="h-7 px-2.5 text-[13px]">
                           {m.label}
                         </TabsTrigger>
                       ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { ApiError } from "@/lib/api";
@@ -21,21 +22,29 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        {children}
-        <Toaster
-          theme="dark"
-          position="bottom-right"
-          closeButton
-          toastOptions={{
-            classNames: {
-              toast: "!bg-surface-2 !border-border !text-foreground !rounded-xl !shadow-pop",
-              description: "!text-muted",
-              closeButton: "!bg-surface-3 !border-border",
-            },
-          }}
-        />
-      </TooltipProvider>
+      {/* reducedMotion="user": every framer-motion transform respects prefers-reduced-motion automatically. */}
+      <MotionConfig reducedMotion="user">
+        <TooltipProvider>
+          {children}
+          <Toaster
+            theme="dark"
+            position="bottom-right"
+            closeButton
+            gap={10}
+            toastOptions={{
+              classNames: {
+                toast: "!bg-surface-2 !border-border-strong/70 !text-foreground !rounded-xl !shadow-pop !font-sans",
+                title: "!font-medium",
+                description: "!text-muted",
+                closeButton: "!bg-surface-3 !border-border",
+                success: "[&_[data-icon]]:!text-success",
+                error: "[&_[data-icon]]:!text-danger",
+                warning: "[&_[data-icon]]:!text-warning",
+              },
+            }}
+          />
+        </TooltipProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

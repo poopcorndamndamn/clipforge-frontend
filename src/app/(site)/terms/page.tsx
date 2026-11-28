@@ -5,8 +5,8 @@ export const metadata: Metadata = { title: "Terms of Service" };
 
 export default function Terms() {
   return (
-    <article className="mx-auto max-w-3xl px-5 py-16 [&_h2]:mt-10 [&_h2]:text-[20px] [&_h2]:font-semibold [&_h2]:tracking-tight [&_li]:mt-2 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-muted [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:text-muted">
-      <h1 className="text-4xl font-semibold tracking-tight">Terms of Service</h1>
+    <article className="mx-auto max-w-3xl px-5 py-20 md:py-28 [&_h2]:mt-12 [&_h2]:border-t [&_h2]:border-border [&_h2]:pt-8 [&_h2]:font-display [&_h2]:text-[22px] [&_h2]:font-semibold [&_h2]:tracking-[-0.02em] [&_li]:mt-2 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-muted [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:text-muted">
+      <h1 className="font-display text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1] tracking-[-0.04em]">Terms of Service</h1>
       <p>Last updated: 28 November 2026. These terms govern your use of CLIPFORGE, provided by {COMPANY} ("we", "us").</p>
 
       <h2>1. Your account and workspace</h2>

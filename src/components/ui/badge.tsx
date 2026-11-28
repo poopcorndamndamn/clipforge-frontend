@@ -3,11 +3,11 @@ import * as React from "react";
 import type { BadgeTone } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-const badge = cva("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium leading-5", {
+const badge = cva("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium leading-5 tracking-[0.005em]", {
   variants: {
     tone: {
       neutral: "border-border bg-surface-2 text-muted",
-      accent: "border-accent/30 bg-accent/12 text-accent-strong",
+      accent: "border-accent/30 bg-accent/10 text-accent",
       success: "border-success/25 bg-success/10 text-success",
       warning: "border-warning/25 bg-warning/10 text-warning",
       danger: "border-danger/25 bg-danger/10 text-danger",

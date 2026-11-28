@@ -79,16 +79,18 @@ export function AreaChart({
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeDasharray={t === 0 ? undefined : "3 4"} />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-subtle text-[10.5px]">
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="fill-subtle font-mono text-[10px]">
               {format(t)}
             </text>
           </g>
         ))}
-        {area && <path d={area} fill={`url(#${gid})`} />}
-        {line && <path d={line} fill="none" stroke={tone} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
+        {area && <path d={area} fill={`url(#${gid})`} className="animate-[cf-fade_700ms_var(--ease-out)_200ms_both]" />}
+        {line && (
+          <path d={line} pathLength={1} fill="none" stroke={tone} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="[stroke-dasharray:1] animate-[cf-draw_1100ms_var(--ease-in-out)_both]" />
+        )}
         {data.map((d, i) =>
           i % labelEvery === 0 ? (
-            <text key={d.label} x={x(i)} y={height - 6} textAnchor="middle" className="fill-subtle text-[10.5px]">
+            <text key={d.label} x={x(i)} y={height - 6} textAnchor="middle" className="fill-subtle font-mono text-[10px]">
               {d.label}
             </text>
           ) : null,
@@ -126,15 +128,15 @@ export function StackedBars({
   const max = Math.max(1, ...data.map((d) => d.a + d.b));
   return (
     <div role="img" aria-label={ariaLabel} className="flex items-end gap-1.5" style={{ height }}>
-      {data.map((d) => {
+      {data.map((d, i) => {
         const h = ((d.a + d.b) / max) * (height - 18);
         return (
-          <div key={d.label} className="group relative flex min-w-0 flex-1 flex-col items-center justify-end" title={`${d.label}: ${d.a} done${d.b ? `, ${d.b} failed` : ""}`}>
-            <div className="flex w-full flex-col justify-end overflow-hidden rounded-[4px]" style={{ height: Math.max(h, d.a + d.b ? 3 : 2) }}>
+          <div key={d.label} className="group relative flex min-w-0 flex-1 flex-col items-center justify-end" style={{ "--i": i } as React.CSSProperties} title={`${d.label}: ${d.a} done${d.b ? `, ${d.b} failed` : ""}`}>
+            <div className="flex w-full origin-bottom animate-[cf-grow_520ms_var(--ease-out)_both] flex-col justify-end overflow-hidden rounded-[3px] [animation-delay:calc(var(--i)*28ms)]" style={{ height: Math.max(h, d.a + d.b ? 3 : 2) }}>
               {d.b > 0 && <div className="bg-danger/80" style={{ height: `${(d.b / (d.a + d.b)) * 100}%` }} />}
-              <div className={cn("flex-1", d.a + d.b === 0 ? "bg-surface-3" : "bg-accent/80 group-hover:bg-accent")} />
+              <div className={cn("flex-1", d.a + d.b === 0 ? "bg-surface-3" : "bg-accent/85 transition-colors duration-150 group-hover:bg-accent")} />
             </div>
-            <span className="mt-1 text-[10px] text-subtle">{d.label}</span>
+            <span className="mt-1 font-mono text-[10px] text-subtle">{d.label}</span>
           </div>
         );
       })}
@@ -153,7 +155,7 @@ export function BarList({ items, format = (v: number) => String(v), tone = "bg-a
             <span className="tabular text-muted">{format(it.value)}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-            <div className={cn("h-full rounded-full", tone)} style={{ width: `${(it.value / max) * 100}%` }} />
+            <div className={cn("h-full w-full origin-left rounded-full transition-transform duration-700 ease-[var(--ease-out)]", tone)} style={{ transform: `scaleX(${it.value / max})` }} />
           </div>
         </li>
       ))}

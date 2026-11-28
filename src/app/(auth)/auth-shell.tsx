@@ -1,5 +1,7 @@
 import { Clapperboard, ShieldCheck, Sparkles } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { Wordmark } from "@/components/brand/logo";
 
 const POINTS = [
   { icon: ShieldCheck, title: "Rights checked at every step", text: "Licence scope, territory and expiry are enforced before export, approval, download and distribution." },
@@ -7,44 +9,77 @@ const POINTS = [
   { icon: Sparkles, title: "Review before anything ships", text: "Nothing is published without an explicit, rights-approved human decision." },
 ];
 
+// A decorative, illustrative transcript reel. Lines marked as moments light up in signal lime.
+const TRANSCRIPT: [string, string, boolean][] = [
+  ["00:03:12", "Let's start with where the footage actually came from.", false],
+  ["00:04:04", "So why does nobody check the licence before the edit?", true],
+  ["00:06:02", "Most teams find out about a territory problem after publishing.", false],
+  ["00:11:47", "The contract said social only, and only in two markets.", false],
+  ["00:17:28", "Clear the rights first, then cut as many clips as you like.", true],
+  ["00:22:15", "Captions matter more than the thumbnail, honestly.", false],
+  ["00:30:51", "Here is what changed when we went vertical-first.", true],
+  ["00:38:09", "Approvals used to live in somebody's inbox.", false],
+  ["00:44:14", "Every clip should carry its own paper trail.", true],
+  ["00:52:40", "If the licence is revoked, the clip has to come down too.", false],
+];
+
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-      <aside className="glow relative hidden flex-col justify-between overflow-hidden border-r border-border p-12 lg:flex">
-        <div className="flex items-center gap-2.5">
-          <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-            <rect width="32" height="32" rx="9" fill="#171a24" stroke="#353b4d" />
-            <path d="M9 21.5V10.5l7 4.2 7-4.2v11" fill="none" stroke="#8b7cff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="16" cy="21.5" r="2" fill="#4c8dff" />
-          </svg>
-          <span className="text-lg font-semibold tracking-tight">CLIPFORGE</span>
+    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)]">
+      <aside className="grain relative hidden flex-col justify-between overflow-hidden border-r border-border bg-surface p-12 lg:flex">
+        <div aria-hidden className="hairline-grid pointer-events-none absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(70%_60%_at_30%_30%,black,transparent_75%)]" />
+        <Link href="/" className="pressable self-start" aria-label="CLIPFORGE home">
+          <Wordmark size={32} />
+        </Link>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] items-center gap-10">
+          <div className="space-y-8">
+            <h2 className="display-xl text-[clamp(40px,4.2vw,60px)] font-semibold">
+              Long-form in.
+              <br />
+              <span className="text-accent">Cleared clips out.</span>
+            </h2>
+            <ul className="space-y-5">
+              {POINTS.map(({ icon: Icon, title, text }, i) => (
+                <li key={title} className="flex animate-[cf-enter_500ms_var(--ease-out)_both] gap-3.5" style={{ animationDelay: `${200 + i * 90}ms` }}>
+                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-accent">
+                    <Icon className="size-4" />
+                  </span>
+                  <span>
+                    <span className="block text-[14px] font-medium">{title}</span>
+                    <span className="block text-[13px] leading-relaxed text-muted">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div aria-hidden className="relative h-[420px] overflow-hidden rounded-2xl border border-border bg-background/70 [mask-image:linear-gradient(transparent,black_18%,black_82%,transparent)]">
+            <div className="animate-[cf-reel_38s_linear_infinite] space-y-1 p-3">
+              {[...TRANSCRIPT, ...TRANSCRIPT].map(([tc, line, moment], i) => (
+                <div key={i} className={moment ? "rounded-lg border border-accent/40 bg-accent/[0.08] p-3" : "p-3"}>
+                  <div className={moment ? "font-mono text-[10px] text-accent" : "font-mono text-[10px] text-subtle"}>
+                    {tc}
+                    {moment && " · MOMENT"}
+                  </div>
+                  <div className={moment ? "mt-1 text-[13px] leading-snug text-foreground" : "mt-1 text-[13px] leading-snug text-muted"}>{line}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="max-w-md space-y-8">
-          <h2 className="text-[34px] font-semibold leading-[1.15] tracking-tight">
-            Turn long-form video into short-form,
-            <span className="text-accent-strong"> with the rights to back it up.</span>
-          </h2>
-          <ul className="space-y-5">
-            {POINTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-3.5">
-                <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-accent-strong">
-                  <Icon className="size-4" />
-                </span>
-                <span>
-                  <span className="block text-[14px] font-medium">{title}</span>
-                  <span className="block text-[13px] leading-relaxed text-muted">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-xs text-subtle">Built for media agencies, podcast networks, distributors and educational publishers.</p>
+
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-subtle">For media agencies · podcast networks · distributors · educational publishers</p>
       </aside>
-      <main className="flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 space-y-1.5">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-            <p className="text-[13.5px] text-muted">{subtitle}</p>
+
+      <main className="relative flex items-center justify-center p-6 md:p-10">
+        <div className="w-full max-w-sm animate-[cf-enter_420ms_var(--ease-out)_both]">
+          <Link href="/" className="mb-10 inline-flex lg:hidden" aria-label="CLIPFORGE home">
+            <Wordmark />
+          </Link>
+          <div className="mb-8 space-y-2">
+            <h1 className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.035em]">{title}</h1>
+            <p className="text-[14px] text-muted">{subtitle}</p>
           </div>
           {children}
         </div>

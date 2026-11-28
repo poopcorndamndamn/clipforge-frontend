@@ -246,11 +246,11 @@ export default function ClipEditorPage() {
           <Panel className="p-4">
             <div className="mb-3 flex items-center justify-between">
               <Tabs value={view} onValueChange={(v) => setView(v as "reframed" | "source")}>
-                <TabsList className="border-0">
-                  <TabsTrigger value="reframed" className="h-8 rounded-md border-0 px-3 data-[state=active]:bg-surface-3">
+                <TabsList variant="segmented">
+                  <TabsTrigger value="reframed" className="h-8 px-3">
                     <Eye className="size-4" /> Reframed {draft.aspect_ratio}
                   </TabsTrigger>
-                  <TabsTrigger value="source" className="h-8 rounded-md border-0 px-3 data-[state=active]:bg-surface-3">
+                  <TabsTrigger value="source" className="h-8 px-3">
                     <Crop className="size-4" /> Source frame
                   </TabsTrigger>
                 </TabsList>
@@ -372,11 +372,11 @@ export default function ClipEditorPage() {
               <div>
                 <div className="mb-2 text-[13px] font-medium">Reframe mode</div>
                 <Tabs value={draft.reframe_mode} onValueChange={(v) => update({ reframe_mode: v as "crop" | "blur_fit" })}>
-                  <TabsList className="rounded-lg border border-border bg-surface-2 p-1">
-                    <TabsTrigger value="crop" disabled={!canEdit} className="h-7 flex-1 rounded-md border-0 text-[13px] data-[state=active]:bg-surface-3">
+                  <TabsList variant="segmented" className="p-1">
+                    <TabsTrigger value="crop" disabled={!canEdit} className="h-7 flex-1 text-[13px]">
                       Crop to fill
                     </TabsTrigger>
-                    <TabsTrigger value="blur_fit" disabled={!canEdit} className="h-7 flex-1 rounded-md border-0 text-[13px] data-[state=active]:bg-surface-3">
+                    <TabsTrigger value="blur_fit" disabled={!canEdit} className="h-7 flex-1 text-[13px]">
                       Fit + blur
                     </TabsTrigger>
                   </TabsList>
@@ -619,7 +619,7 @@ function Stage({
   const scale = boxW / 1080;
 
   return (
-    <div className="flex justify-center rounded-xl bg-[radial-gradient(circle_at_50%_0%,#1a1d2b,#0b0c12)] p-3">
+    <div className="flex justify-center rounded-xl bg-[radial-gradient(circle_at_50%_0%,var(--surface-3),var(--bg))] p-3">
       <div ref={boxRef} className="relative overflow-hidden rounded-lg bg-black shadow-pop" style={containerStyle}>
         {reframed && draft.reframe_mode === "blur_fit" && (
           // eslint-disable-next-line @next/next/no-img-element

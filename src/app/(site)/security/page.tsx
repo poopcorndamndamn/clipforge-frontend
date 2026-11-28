@@ -65,16 +65,16 @@ const SECTIONS = [
 
 export default function SecurityPage() {
   return (
-    <div className="mx-auto max-w-4xl px-5 py-16">
-      <p className="text-xs font-semibold uppercase tracking-wider text-accent-strong">Security overview</p>
-      <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight">Designed so you can answer a client's due-diligence questions</h1>
+    <div className="mx-auto max-w-4xl px-5 py-20 md:py-28">
+      <p className="eyebrow text-accent">Security overview</p>
+      <h1 className="mt-4 font-display text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1] tracking-[-0.04em]">Designed so you can answer a client's due-diligence questions</h1>
       <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted">
         CLIPFORGE handles other people's footage and the contracts that govern it. This page describes how the product behaves; where a protection depends on how you deploy it, we say so.
       </p>
       <div className="mt-12 space-y-6">
         {SECTIONS.map(({ icon: Icon, title, items }) => (
-          <section key={title} className="rounded-2xl border border-border bg-surface p-6 shadow-lift">
-            <h2 className="flex items-center gap-3 text-[18px] font-semibold tracking-tight">
+          <section key={title} className="hover-lift rounded-2xl border border-border bg-surface p-6 shadow-lift hover:border-border-strong md:p-8">
+            <h2 className="flex items-center gap-3 font-display text-[20px] font-semibold tracking-[-0.02em]">
               <span className="grid size-9 place-items-center rounded-lg border border-border bg-surface-2 text-accent-strong">
                 <Icon className="size-[18px]" />
               </span>

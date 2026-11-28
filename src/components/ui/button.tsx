@@ -4,19 +4,33 @@ import { Loader2 } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+// Press feedback is a 0.97 scale on :active (160ms strong ease-out). Colour changes use plain `ease`.
+// Only the properties that actually change are transitioned; never `transition: all`.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[background,border-color,color,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-45 active:translate-y-px [&_svg]:size-4 [&_svg]:shrink-0",
+  [
+    "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium",
+    "transition-[background-color,border-color,color,box-shadow,transform] duration-160 ease-[var(--ease-out)]",
+    "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0",
+  ].join(" "),
   {
     variants: {
       variant: {
-        primary: "bg-accent text-[#0d0b1a] font-semibold shadow-[0_1px_0_0_rgb(255_255_255/0.25)_inset] hover:bg-accent-strong",
+        primary:
+          "bg-accent font-semibold text-on-accent shadow-[0_1px_0_0_rgb(255_255_255/0.45)_inset,0_0_0_1px_rgb(0_0_0/0.2)_inset,0_8px_24px_-12px_color-mix(in_srgb,var(--accent)_70%,transparent)] hover:bg-accent-strong",
         secondary: "border border-border bg-surface-2 text-foreground hover:border-border-strong hover:bg-surface-3",
-        outline: "border border-border bg-transparent text-foreground hover:bg-surface-2",
+        outline: "border border-border-strong bg-transparent text-foreground hover:border-foreground/40 hover:bg-surface-2",
         ghost: "text-muted hover:bg-surface-2 hover:text-foreground",
-        danger: "border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20",
-        link: "h-auto p-0 text-accent-strong underline-offset-4 hover:underline",
+        danger: "border border-danger/30 bg-danger/10 text-danger hover:border-danger/50 hover:bg-danger/20",
+        link: "h-auto rounded-none p-0 text-accent underline-offset-4 hover:underline active:scale-100",
       },
-      size: { sm: "h-8 px-3 text-[13px]", md: "h-9 px-4", lg: "h-11 px-5 text-[15px]", icon: "size-9", "icon-sm": "size-8" },
+      size: {
+        sm: "h-8 px-3 text-[13px]",
+        md: "h-9 px-4",
+        lg: "h-11 rounded-xl px-5 text-[15px]",
+        xl: "h-13 rounded-xl px-6 text-[15px]",
+        icon: "size-9",
+        "icon-sm": "size-8",
+      },
     },
     defaultVariants: { variant: "secondary", size: "md" },
   },
@@ -35,7 +49,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ classN
         children
       ) : (
         <>
-          {loading && <Loader2 className="animate-spin" aria-hidden />}
+          {loading && <Loader2 className="animate-spin [animation-duration:600ms]" aria-hidden />}
           {children}
         </>
       )}

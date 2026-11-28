@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Bell, Check, ChevronsUpDown, ChevronRight, Loader2, LogOut, Menu, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -21,18 +22,9 @@ import { NAV, ROLE_LABELS } from "@/lib/constants";
 import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
 import type { Dashboard, Job, Notification, SearchHit, WorkspaceContext } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
+import { Wordmark } from "@/components/brand/logo";
 import { Avatar, CrumbProvider, Kbd, useCrumbLabel } from "./page-bits";
 import { ConfirmProvider } from "./confirm";
-
-function Logo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={cn("size-7", className)} aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#171a24" stroke="#353b4d" />
-      <path d="M9 21.5V10.5l7 4.2 7-4.2v11" fill="none" stroke="#8b7cff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="16" cy="21.5" r="2" fill="#4c8dff" />
-    </svg>
-  );
-}
 
 /* ================================================================ Create workspace */
 const wsSchema = z.object({ name: z.string().trim().min(2, "Use at least 2 characters").max(120) });
@@ -91,8 +83,8 @@ function WorkspaceSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface-2/60 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2" aria-label="Switch workspace">
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/15 text-[11px] font-bold text-accent-strong">{workspace.name.slice(0, 2).toUpperCase()}</span>
+          <button className="pressable flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface px-2.5 py-2 text-left transition-[border-color,background-color,transform] duration-150 hover:border-border-strong hover:bg-surface-2 data-[state=open]:border-border-strong" aria-label="Switch workspace">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent font-display text-[11px] font-bold text-on-accent">{workspace.name.slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium">{workspace.name}</span>
               <span className="block truncate text-[11px] text-subtle">{ROLE_LABELS[role]}</span>
@@ -104,9 +96,9 @@ function WorkspaceSwitcher() {
           <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
           {workspaces.map((m) => (
             <DropdownMenuItem key={m.workspace.id} onSelect={() => m.workspace.id !== workspace.id && switchWorkspace(m.workspace.id)}>
-              <span className="grid size-5 place-items-center rounded bg-accent/15 text-[9px] font-bold text-accent-strong">{m.workspace.name.slice(0, 2).toUpperCase()}</span>
+              <span className="grid size-5 place-items-center rounded bg-accent/15 font-display text-[9px] font-bold text-accent">{m.workspace.name.slice(0, 2).toUpperCase()}</span>
               <span className="flex-1 truncate">{m.workspace.name}</span>
-              {m.workspace.id === workspace.id && <Check className="!text-accent-strong" />}
+              {m.workspace.id === workspace.id && <Check className="!text-accent" />}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
@@ -125,18 +117,21 @@ function JobsIndicator() {
   if (!data?.length) return null;
   const running = data.find((j) => j.status === "running") ?? data[0]!;
   return (
-    <Link href="/media?tab=jobs" className="block rounded-xl border border-border bg-surface-2/60 p-3 transition-colors hover:border-border-strong">
-      <div className="flex items-center gap-2 text-xs">
-        <Loader2 className="size-3.5 animate-spin text-blue" />
+    <Link href="/media?tab=jobs" className="relative block overflow-hidden rounded-xl border border-blue/20 bg-blue/[0.05] p-3 transition-colors hover:border-blue/35">
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-[cf-scan_2.4s_linear_infinite] bg-gradient-to-r from-transparent via-blue/10 to-transparent" />
+      <div className="relative flex items-center gap-2 text-xs">
+        <Loader2 className="size-3.5 animate-spin text-blue [animation-duration:700ms]" />
         <span className="font-medium">{data.length} background job{data.length > 1 ? "s" : ""}</span>
       </div>
-      <div className="mt-1.5 truncate text-[11px] text-muted">{running.stage || "Working"}{running.asset_title ? ` · ${running.asset_title}` : ""}</div>
-      <Progress value={running.progress} tone="blue" className="mt-2 h-1" />
+      <div className="relative mt-1.5 truncate font-mono text-[10.5px] text-muted">{running.stage || "Working"}{running.asset_title ? ` · ${running.asset_title}` : ""}</div>
+      <Progress value={running.progress} tone="blue" className="relative mt-2 h-1" />
     </Link>
   );
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+const NAV_GROUPS = ["Create", "Release", "Workspace"] as const;
+
+function SidebarNav({ onNavigate, layoutId }: { onNavigate?: () => void; layoutId: string }) {
   const pathname = usePathname();
   const { data: dash } = useWsQuery<Dashboard>(["dashboard"], "/dashboard", { refetchInterval: 30_000 });
   const badge: Record<string, number> = {
@@ -144,42 +139,60 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     "/distribution": dash?.pending_exports.length ?? 0,
   };
   return (
-    <nav aria-label="Main" className="space-y-0.5">
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(href + "/");
-        const n = badge[href] ?? 0;
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors",
-              active ? "bg-surface-3 text-foreground" : "text-muted hover:bg-surface-2 hover:text-foreground",
-            )}
-          >
-            <Icon className={cn("size-4 shrink-0", active ? "text-accent-strong" : "text-subtle group-hover:text-muted")} />
-            <span className="flex-1 truncate">{label}</span>
-            {n > 0 && <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-warning/15 px-1.5 text-[11px] font-semibold text-warning">{n}</span>}
-          </Link>
-        );
-      })}
+    <nav aria-label="Main" className="space-y-5">
+      <LayoutGroup id={layoutId}>
+        {NAV_GROUPS.map((group) => (
+          <div key={group}>
+            <div className="eyebrow mb-1.5 px-2.5 text-[10px] text-subtle">{group}</div>
+            <div className="space-y-0.5">
+              {NAV.filter((n) => n.group === group).map(({ href, label, icon: Icon }) => {
+                const active = pathname === href || pathname.startsWith(href + "/");
+                const n = badge[href] ?? 0;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative isolate flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors duration-150",
+                      active ? "text-foreground" : "text-muted hover:bg-surface-2/70 hover:text-foreground",
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active"
+                        aria-hidden
+                        transition={{ type: "spring", duration: 0.34, bounce: 0 }}
+                        className="absolute inset-0 -z-10 rounded-lg border border-border-strong/60 bg-surface-3 shadow-[0_1px_0_0_rgb(255_255_255/0.04)_inset]"
+                      >
+                        <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent" />
+                      </motion.span>
+                    )}
+                    <Icon className={cn("size-4 shrink-0 transition-colors duration-150", active ? "text-accent" : "text-subtle group-hover:text-muted")} />
+                    <span className="flex-1 truncate">{label}</span>
+                    {n > 0 && <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-warning/15 px-1.5 font-mono text-[10.5px] font-semibold text-warning">{n}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </LayoutGroup>
     </nav>
   );
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ onNavigate, layoutId }: { onNavigate?: () => void; layoutId: string }) {
   const { user, logout } = useSession();
   return (
     <div className="flex h-full flex-col gap-4 p-3">
-      <div className="flex items-center gap-2.5 px-1 pt-1">
-        <Logo />
-        <span className="text-[15px] font-semibold tracking-tight">CLIPFORGE</span>
-      </div>
+      <Link href="/dashboard" onClick={onNavigate} className="flex items-center px-1 pt-1" aria-label="CLIPFORGE overview">
+        <Wordmark />
+      </Link>
       <WorkspaceSwitcher />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <SidebarNav onNavigate={onNavigate} />
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pt-1">
+        <SidebarNav onNavigate={onNavigate} layoutId={layoutId} />
       </div>
       <JobsIndicator />
       <div className="flex items-center gap-2.5 border-t border-border px-1 pt-3">
@@ -223,7 +236,7 @@ function Breadcrumbs() {
       </Link>
       {parts.length > 1 && (
         <>
-          <ChevronRight className="size-3.5 shrink-0 text-subtle" />
+          <ChevronRight className="size-3.5 shrink-0 text-subtle/70" />
           <span className="truncate font-medium">{crumb ?? "…"}</span>
         </>
       )}
@@ -298,7 +311,7 @@ function GlobalSearch() {
               aria-controls="global-search-results"
               aria-label="Search projects, media, clips and licences"
               placeholder="Search projects, media, licences…"
-              className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-14 text-sm placeholder:text-subtle hover:border-border-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+              className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-14 text-sm placeholder:text-subtle transition-[border-color,box-shadow,background-color] duration-150 hover:border-border-strong focus:border-accent/70 focus:bg-surface-2 focus:outline-none focus:ring-[3px] focus:ring-accent/15"
             />
             <span className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 sm:block">
               <Kbd>/</Kbd>
@@ -317,7 +330,7 @@ function GlobalSearch() {
                 onClick={() => go(h)}
                 className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left", i === active && "bg-surface-3")}
               >
-                <Badge tone="neutral" className="w-16 shrink-0 justify-center">
+                <Badge tone="neutral" className="w-16 shrink-0 justify-center font-mono text-[10.5px] uppercase tracking-[0.06em]">
                   {h.type}
                 </Badge>
                 <span className="min-w-0 flex-1">
@@ -350,7 +363,7 @@ function NotificationsMenu() {
         <PopoverTrigger asChild>
           <Button variant="ghost" size="icon" aria-label={`Notifications${unread?.count ? `, ${unread.count} unread` : ""}`} className="relative">
             <Bell />
-            {!!unread?.count && <span className="tabular absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-[#0d0b1a]">{unread.count > 9 ? "9+" : unread.count}</span>}
+            {!!unread?.count && <span className="tabular absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{unread.count > 9 ? "9+" : unread.count}</span>}
           </Button>
         </PopoverTrigger>
       </Tooltip>
@@ -457,6 +470,29 @@ function ProfileMenu() {
   );
 }
 
+/** Live UTC timecode. Licence windows and expiry are evaluated in UTC, so this is the clock that matters. */
+function UtcClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!now) return null;
+  const hh = String(now.getUTCHours()).padStart(2, "0");
+  const mm = String(now.getUTCMinutes()).padStart(2, "0");
+  const ss = String(now.getUTCSeconds()).padStart(2, "0");
+  return (
+    <Tooltip content="Current time in UTC. Licence windows and expiry dates are checked in UTC.">
+      <span tabIndex={0} className="tabular hidden items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1 font-mono text-[11px] text-muted xl:inline-flex">
+        <span className="cf-tally size-1.5 rounded-full bg-danger" aria-hidden />
+        UTC {hh}:{mm}:{ss}
+      </span>
+    </Tooltip>
+  );
+}
+
 /* ================================================================ Shell */
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -467,28 +503,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <CrumbProvider>
       <ConfirmProvider>
-        <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-[#0d0b1a] focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
           Skip to content
         </a>
-        <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="sticky top-0 hidden h-screen border-r border-border bg-background lg:block">
-            <SidebarContent />
+        <div className="min-h-screen lg:grid lg:grid-cols-[252px_minmax(0,1fr)]">
+          <aside className="sticky top-0 hidden h-screen border-r border-border bg-[linear-gradient(180deg,var(--surface),var(--bg)_40%)] lg:block">
+            <SidebarContent layoutId="sidebar-desktop" />
           </aside>
           <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
             <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:hidden" />
-              <DialogPrimitive.Content aria-label="Navigation" className="fixed inset-y-0 left-0 z-50 w-72 border-r border-border bg-background shadow-pop data-[state=open]:animate-in data-[state=open]:slide-in-from-left lg:hidden">
+              <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/65 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-300 lg:hidden" />
+              <DialogPrimitive.Content aria-label="Navigation" className="fixed inset-y-0 left-0 z-50 w-72 border-r border-border bg-surface shadow-pop ease-[var(--ease-drawer)] data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=open]:duration-[360ms] lg:hidden">
                 <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
                 <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="absolute right-3 top-4 rounded-md p-1 text-muted hover:bg-surface-2">
                   <X className="size-4" />
                 </button>
-                <SidebarContent onNavigate={() => setMobileOpen(false)} />
+                <SidebarContent onNavigate={() => setMobileOpen(false)} layoutId="sidebar-mobile" />
               </DialogPrimitive.Content>
             </DialogPrimitive.Portal>
           </DialogPrimitive.Root>
 
           <div className="flex min-h-screen min-w-0 flex-col">
-            <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
+            <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 lg:px-8">
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
                 <Menu />
               </Button>
@@ -498,11 +534,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="flex min-w-0 flex-1 justify-end md:flex-none md:basis-[28rem]">
                 <GlobalSearch />
               </div>
+              <UtcClock />
               <NotificationsMenu />
               <ProfileMenu />
             </div>
             <VerifyBanner />
-            <main id="main" className={cn("mx-auto w-full flex-1 px-4 py-6 lg:px-8 lg:py-8", wide ? "max-w-[1600px]" : "max-w-[1320px]")}>
+            <main id="main" className={cn("mx-auto w-full flex-1 px-4 py-6 lg:px-8 lg:py-9", wide ? "max-w-[1600px]" : "max-w-[1320px]")}>
               {children}
             </main>
           </div>

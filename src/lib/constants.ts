@@ -14,16 +14,16 @@ import type { UseCode, LicenceType, SourceType } from "./types";
 
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "blue";
 
-export const NAV: { href: string; label: string; icon: LucideIcon; permission?: string }[] = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/projects", label: "Projects", icon: FolderKanban },
-  { href: "/media", label: "Media Library", icon: Library },
-  { href: "/editor", label: "Clip Editor", icon: Clapperboard },
-  { href: "/rights", label: "Rights & Licences", icon: ShieldCheck },
-  { href: "/distribution", label: "Distribution", icon: Send },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/team", label: "Team", icon: Users },
-  { href: "/settings", label: "Settings", icon: Settings },
+export const NAV: { href: string; label: string; icon: LucideIcon; group: "Create" | "Release" | "Workspace"; permission?: string }[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "Create" },
+  { href: "/projects", label: "Projects", icon: FolderKanban, group: "Create" },
+  { href: "/media", label: "Media Library", icon: Library, group: "Create" },
+  { href: "/editor", label: "Clip Editor", icon: Clapperboard, group: "Create" },
+  { href: "/rights", label: "Rights & Licences", icon: ShieldCheck, group: "Release" },
+  { href: "/distribution", label: "Distribution", icon: Send, group: "Release" },
+  { href: "/analytics", label: "Analytics", icon: BarChart3, group: "Release" },
+  { href: "/team", label: "Team", icon: Users, group: "Workspace" },
+  { href: "/settings", label: "Settings", icon: Settings, group: "Workspace" },
 ];
 
 export const USE_CODES: { value: UseCode; label: string; hint: string }[] = [

@@ -36,10 +36,10 @@ export default function ContactPage() {
   });
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-12 px-5 py-16 lg:grid-cols-[1fr_1.1fr]">
+    <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1.1fr]">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent-strong">Contact</p>
-        <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight">Tell us about your catalogue</h1>
+        <p className="eyebrow text-accent">Contact</p>
+        <h1 className="mt-4 font-display text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1] tracking-[-0.04em]">Tell us about your catalogue</h1>
         <p className="mt-5 text-[15px] leading-relaxed text-muted">
           Interested in a pilot, a security questionnaire, or raising your workspace limits? Send a note and a person will reply within one business day.
         </p>
@@ -57,7 +57,7 @@ export default function ContactPage() {
           </p>
         )}
       </div>
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-lift">
+      <div className="rounded-3xl border border-border bg-surface p-6 shadow-pop md:p-8">
         {sent ? (
           <div role="status" className="space-y-3 py-8 text-center">
             <CheckCircle2 className="mx-auto size-8 text-success" />
