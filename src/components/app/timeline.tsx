@@ -1,0 +1,132 @@
+"use client";
+
+import { useCallback, useRef } from "react";
+import { cn, clamp, formatDuration } from "@/lib/utils";
+
+type Props = {
+  duration: number;
+  start: number;
+  end: number;
+  playhead: number;
+  scenes: { start: number; end: number }[];
+  disabled?: boolean;
+  onChange: (start: number, end: number) => void;
+  onSeek: (t: number) => void;
+};
+
+const MIN_LEN = 1;
+
+/** Source-length timeline with draggable in/out handles, scene markers and a scrubbable playhead. */
+export function Timeline({ duration, start, end, playhead, scenes, disabled, onChange, onSeek }: Props) {
+  const track = useRef<HTMLDivElement>(null);
+  const drag = useRef<null | "in" | "out" | "range" | "scrub">(null);
+  const grab = useRef(0);
+
+  const timeAt = useCallback(
+    (clientX: number) => {
+      const r = track.current!.getBoundingClientRect();
+      return clamp(((clientX - r.left) / r.width) * duration, 0, duration);
+    },
+    [duration],
+  );
+
+  const onMove = useCallback(
+    (e: PointerEvent) => {
+      const t = timeAt(e.clientX);
+      if (drag.current === "in") onChange(clamp(t, 0, end - MIN_LEN), end);
+      else if (drag.current === "out") onChange(start, clamp(t, start + MIN_LEN, duration));
+      else if (drag.current === "range") {
+        const len = end - start;
+        const s = clamp(t - grab.current, 0, duration - len);
+        onChange(s, s + len);
+      } else if (drag.current === "scrub") onSeek(t);
+    },
+    [timeAt, onChange, start, end, duration, onSeek],
+  );
+
+  const begin = (mode: "in" | "out" | "range" | "scrub", e: React.PointerEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    drag.current = mode;
+    if (mode === "range") grab.current = timeAt(e.clientX) - start;
+    const move = (ev: PointerEvent) => onMove(ev);
+    const up = () => {
+      drag.current = null;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    if (mode === "scrub") onSeek(timeAt(e.clientX));
+  };
+
+  const pct = (t: number) => `${(t / duration) * 100}%`;
+  const nudge = (handle: "in" | "out", e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 1 : 0.1;
+    const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!dir || disabled) return;
+    e.preventDefault();
+    if (handle === "in") onChange(clamp(start + dir * step, 0, end - MIN_LEN), end);
+    else onChange(start, clamp(end + dir * step, start + MIN_LEN, duration));
+  };
+
+  const ticks = Math.min(10, Math.max(2, Math.floor(duration / 10)));
+
+  return (
+    <div className="select-none">
+      <div className="relative mb-1 h-4 text-[10px] text-subtle" aria-hidden>
+        {Array.from({ length: ticks + 1 }).map((_, i) => (
+          <span key={i} className="tabular absolute -translate-x-1/2" style={{ left: `${(i / ticks) * 100}%` }}>
+            {formatDuration((duration * i) / ticks)}
+          </span>
+        ))}
+      </div>
+      <div
+        ref={track}
+        onPointerDown={(e) => begin("scrub", e)}
+        className={cn("relative h-16 touch-none overflow-hidden rounded-lg border border-border bg-surface-2", !disabled && "cursor-pointer")}
+        role="group"
+        aria-label="Clip timeline"
+      >
+        {scenes.map((s, i) => (
+          <div key={i} className={cn("absolute inset-y-0 border-l border-border-strong/60", i % 2 ? "bg-white/[0.015]" : "bg-white/[0.035]")} style={{ left: pct(s.start), width: pct(s.end - s.start) }} />
+        ))}
+        {/* dimmed outside region */}
+        <div className="pointer-events-none absolute inset-y-0 left-0 bg-black/55" style={{ width: pct(start) }} />
+        <div className="pointer-events-none absolute inset-y-0 right-0 bg-black/55" style={{ width: `${100 - (end / duration) * 100}%` }} />
+        {/* selected range */}
+        <div
+          onPointerDown={(e) => begin("range", e)}
+          className={cn("absolute inset-y-0 border-y-2 border-accent bg-accent/15", !disabled && "cursor-grab active:cursor-grabbing")}
+          style={{ left: pct(start), width: pct(end - start) }}
+        >
+          <span className="tabular pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-background/80 px-1.5 text-[10.5px] font-medium">{(end - start).toFixed(1)}s</span>
+        </div>
+        {/* handles */}
+        {(["in", "out"] as const).map((h) => (
+          <div
+            key={h}
+            role="slider"
+            tabIndex={disabled ? -1 : 0}
+            aria-label={h === "in" ? "Trim start" : "Trim end"}
+            aria-valuemin={0}
+            aria-valuemax={duration}
+            aria-valuenow={h === "in" ? start : end}
+            aria-valuetext={formatDuration(h === "in" ? start : end, true)}
+            onPointerDown={(e) => begin(h, e)}
+            onKeyDown={(e) => nudge(h, e)}
+            className={cn("absolute inset-y-0 z-10 flex w-3.5 -translate-x-1/2 items-center justify-center bg-accent outline-offset-2", h === "in" ? "rounded-l-md" : "rounded-r-md", !disabled && "cursor-ew-resize")}
+            style={{ left: pct(h === "in" ? start : end) }}
+          >
+            <span className="h-5 w-0.5 rounded bg-[#0d0b1a]/60" />
+          </div>
+        ))}
+        {/* playhead */}
+        <div className="pointer-events-none absolute inset-y-0 z-20 w-px bg-foreground" style={{ left: pct(clamp(playhead, 0, duration)) }}>
+          <span className="absolute -top-0 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-foreground" />
+        </div>
+      </div>
+    </div>
+  );
+}
