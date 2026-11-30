@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { COMPANY } from "@/components/site/site-chrome";
 
 export const metadata: Metadata = { title: "Privacy Policy" };
@@ -38,7 +39,7 @@ export default function Privacy() {
       <p>Your content and records are kept while your account exists. You can delete a project at any time, which permanently erases its database records and stored files. You can also delete your whole account yourself in Settings: that permanently erases your projects, videos, clips, renders, sign-in and stored files straight away. Backups are overwritten on their normal rotation. We keep minimal security and billing records where legally required.</p>
 
       <h2>Security</h2>
-      <p>See our <a className="text-accent-strong underline underline-offset-2" href="/security">security overview</a> for the safeguards in place, including access control, private storage, audit logging and encrypted connections.</p>
+      <p>See our <Link className="text-accent-strong underline underline-offset-2" href="/security">security overview</Link> for the safeguards in place, including access control, private storage, audit logging and encrypted connections.</p>
 
       <h2>Your rights</h2>
       <p>Depending on where you live, you may have rights to access, correct, export or delete your personal data, to object to or restrict processing, and to complain to a supervisory authority. You can delete your projects and your account yourself in Settings; for other requests use the contact page and we'll respond within a reasonable time.</p>
