@@ -130,6 +130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Permanently delete this account: its projects, videos, clips, renders, stored files and sign-in. Cannot be undone.
+         */
+        post: operations["delete_account_api_auth_delete_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/logout-others": {
         parameters: {
             query?: never;
@@ -1772,6 +1792,19 @@ export interface components {
                 string
             ][] | null;
         };
+        /**
+         * DeleteAccountIn
+         * @description Deleting an account is permanent, so it needs the password and the word DELETE.
+         */
+        DeleteAccountIn: {
+            /** Password */
+            password: string;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: "DELETE";
+        };
         /** ExportIn */
         ExportIn: {
             /** Clip Id */
@@ -2668,6 +2701,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_api_auth_delete_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

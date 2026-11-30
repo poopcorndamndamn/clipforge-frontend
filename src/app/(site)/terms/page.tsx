@@ -26,7 +26,7 @@ export default function Terms() {
       <p>Usage limits (file size, video length, storage, processing time) apply to each account and may be changed by agreement. We may update the service and these terms; material changes will be notified in advance. Pilot and early-access features may change or be withdrawn.</p>
 
       <h2>6. Suspension and termination</h2>
-      <p>We may suspend access that threatens the security or integrity of the service or that breaches these terms. You may delete your projects at any time, or ask us to delete your account; deletion permanently erases the associated data and stored files. We may retain limited records where law requires.</p>
+      <p>We may suspend access that threatens the security or integrity of the service or that breaches these terms. You may delete your projects at any time, or delete your account yourself in Settings; deletion permanently erases the associated data and stored files. We may retain limited records where law requires.</p>
 
       <h2>7. Warranties and liability</h2>
       <p>The service is provided "as is" without warranties of any kind to the extent permitted by law. To the extent permitted by law, our aggregate liability arising out of the service is limited to the fees paid by you for the service in the twelve months before the claim, and we are not liable for indirect or consequential loss, including loss arising from content you distribute.</p>

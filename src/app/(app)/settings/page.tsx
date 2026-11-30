@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Cpu, Gauge, Server, UserCog } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
@@ -9,6 +10,7 @@ import { DeviceSettings } from "@/components/app/device-settings";
 import { ErrorState, KeyValue, PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/app/page-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { Field, Input } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
@@ -213,7 +215,76 @@ function Account() {
           Sign out other devices
         </Button>
       </Panel>
+
+      <DeleteAccount />
     </div>
+  );
+}
+
+/** Permanent deletion: everything the account owns is removed from the server. Needs the password and the word DELETE. */
+function DeleteAccount() {
+  const qc = useQueryClient();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [word, setWord] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const del = useAction(async () => {
+    setErr(null);
+    try {
+      await api.post("/auth/delete-account", { password, confirm: "DELETE" });
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "Could not delete the account");
+      return;
+    }
+    qc.clear();
+    toast.success("Your account and everything in it were deleted.");
+    router.replace("/");
+  });
+  const reset = (o: boolean) => {
+    setOpen(o);
+    if (!o) {
+      setPassword("");
+      setWord("");
+      setErr(null);
+    }
+  };
+  return (
+    <>
+      <Panel className="flex flex-wrap items-center justify-between gap-4 border-danger/40 p-5">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">Delete account</h2>
+          <p className="text-[13px] text-muted">Permanently removes your projects, videos, clips, renders and sign-in from this server. Files saved on your own computer are not touched. This cannot be undone.</p>
+        </div>
+        <Button variant="danger" onClick={() => setOpen(true)}>
+          Delete my account
+        </Button>
+      </Panel>
+      <Dialog open={open} onOpenChange={reset}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete your account?</DialogTitle>
+            <DialogDescription>Everything you made on this server is deleted for good. Type your password and the word DELETE to confirm.</DialogDescription>
+          </DialogHeader>
+          <DialogBody className="space-y-4">
+            <Field label="Password" htmlFor="d-pw" error={err ?? undefined}>
+              <Input id="d-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </Field>
+            <Field label="Type DELETE" htmlFor="d-word">
+              <Input id="d-word" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} />
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => reset(false)}>
+              Keep my account
+            </Button>
+            <Button variant="danger" disabled={!password || word !== "DELETE"} loading={del.busy} onClick={() => void del.run()}>
+              Delete everything
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
