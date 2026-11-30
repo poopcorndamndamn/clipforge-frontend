@@ -5,14 +5,13 @@ export const STRONG = "Granite-Falcon-Meadow-17";
 let counter = 0;
 export const uniqueEmail = (tag: string) => `${tag}.${Date.now().toString(36)}${counter++}@example.com`;
 
-export async function registerViaUI(page: Page, opts: { name?: string; email?: string; workspace?: string; password?: string } = {}) {
+export async function registerViaUI(page: Page, opts: { name?: string; email?: string; password?: string } = {}) {
   const email = opts.email ?? uniqueEmail("user");
   await page.goto("/register");
-  await page.getByLabel("Workspace name").fill(opts.workspace ?? "Playwright Studio");
   await page.getByLabel("Your name").fill(opts.name ?? "Pat Tester");
-  await page.getByLabel("Work email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(opts.password ?? STRONG);
-  await page.getByRole("button", { name: "Create workspace" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   return email;
 }

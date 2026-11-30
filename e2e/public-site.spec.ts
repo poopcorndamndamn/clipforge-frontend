@@ -5,9 +5,9 @@ test.describe("public website", () => {
   test("landing page explains the product honestly and links to sign-up", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("hour-long video");
-    await expect(page.getByRole("heading", { name: "From long recording to approved clip, with a paper trail" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "From long recording to finished clip, in five steps" })).toBeVisible();
     await expect(page.getByText("Can it post to TikTok, Instagram or YouTube for me?")).toBeVisible();
-    await page.getByRole("link", { name: "Create a workspace" }).first().click();
+    await page.getByRole("link", { name: "Create an account" }).first().click();
     await expect(page).toHaveURL(/\/register/);
   });
 
@@ -15,7 +15,7 @@ test.describe("public website", () => {
     await page.goto("/");
     for (const [link, heading] of [
       ["Security", "Designed so you can answer a client"],
-      ["Contact", "Tell us about your catalogue"],
+      ["Contact", "Tell us what you want to clip"],
     ] as const) {
       await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: link }).click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
@@ -42,7 +42,7 @@ test.describe("public website", () => {
     await page.getByLabel("Name").fill("Alex Buyer");
     await page.getByLabel("Work email").fill("alex@agency.example");
     await page.getByLabel("Company").fill("Agency Co");
-    await page.getByLabel("How can we help?").fill("We run a podcast network and want a pilot for rights-aware clipping.");
+    await page.getByLabel("How can we help?").fill("We run a podcast network and want a pilot for clipping.");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByRole("status")).toContainText("we'll be in touch");
     // the honeypot path is silently accepted but never stored

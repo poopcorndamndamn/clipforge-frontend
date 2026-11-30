@@ -218,40 +218,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invitations/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Invitation Info */
-        get: operations["invitation_info_api_invitations__token__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invitations/{token}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Accept Invitation */
-        post: operations["accept_invitation_api_invitations__token__accept_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/public/contact": {
         parameters: {
             query?: never;
@@ -269,7 +235,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces": {
+    "/api/engines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Engines */
+        get: operations["engines_api_engines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engines/gpu/recheck": {
         parameters: {
             query?: never;
             header?: never;
@@ -278,67 +261,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Workspace */
-        post: operations["create_workspace_api_workspaces_post"];
+        /**
+         * Recheck Gpu
+         * @description Forget the saved GPU test and run it again (after a driver update or new hardware).
+         */
+        post: operations["recheck_gpu_api_engines_gpu_recheck_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Workspace */
-        get: operations["get_workspace_api_workspaces__workspace_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Workspace */
-        patch: operations["update_workspace_api_workspaces__workspace_id__patch"];
-        trace?: never;
-    };
-    "/api/reference/countries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Countries */
-        get: operations["countries_api_reference_countries_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/engines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Engines */
-        get: operations["engines_api_workspaces__workspace_id__engines_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/usage": {
+    "/api/usage": {
         parameters: {
             query?: never;
             header?: never;
@@ -346,7 +280,7 @@ export interface paths {
             cookie?: never;
         };
         /** Usage */
-        get: operations["usage_api_workspaces__workspace_id__usage_get"];
+        get: operations["usage_api_usage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -355,7 +289,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/dashboard": {
+    "/api/dashboard": {
         parameters: {
             query?: never;
             header?: never;
@@ -363,7 +297,7 @@ export interface paths {
             cookie?: never;
         };
         /** Dashboard */
-        get: operations["dashboard_api_workspaces__workspace_id__dashboard_get"];
+        get: operations["dashboard_api_dashboard_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -372,7 +306,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/search": {
+    "/api/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -380,7 +314,7 @@ export interface paths {
             cookie?: never;
         };
         /** Search */
-        get: operations["search_api_workspaces__workspace_id__search_get"];
+        get: operations["search_api_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -389,7 +323,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/notifications": {
+    "/api/notifications": {
         parameters: {
             query?: never;
             header?: never;
@@ -397,7 +331,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Notifications */
-        get: operations["list_notifications_api_workspaces__workspace_id__notifications_get"];
+        get: operations["list_notifications_api_notifications_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -406,7 +340,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/notifications/unread-count": {
+    "/api/notifications/unread-count": {
         parameters: {
             query?: never;
             header?: never;
@@ -414,7 +348,7 @@ export interface paths {
             cookie?: never;
         };
         /** Unread Count */
-        get: operations["unread_count_api_workspaces__workspace_id__notifications_unread_count_get"];
+        get: operations["unread_count_api_notifications_unread_count_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -423,7 +357,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/notifications/read-all": {
+    "/api/notifications/read-all": {
         parameters: {
             query?: never;
             header?: never;
@@ -433,14 +367,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Read All */
-        post: operations["read_all_api_workspaces__workspace_id__notifications_read_all_post"];
+        post: operations["read_all_api_notifications_read_all_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/notifications/{notification_id}/read": {
+    "/api/notifications/{notification_id}/read": {
         parameters: {
             query?: never;
             header?: never;
@@ -450,159 +384,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Read One */
-        post: operations["read_one_api_workspaces__workspace_id__notifications__notification_id__read_post"];
+        post: operations["read_one_api_notifications__notification_id__read_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Audit Log */
-        get: operations["audit_log_api_workspaces__workspace_id__audit_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Members */
-        get: operations["list_members_api_workspaces__workspace_id__members_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/invitations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Invitations */
-        get: operations["list_invitations_api_workspaces__workspace_id__invitations_get"];
-        put?: never;
-        /**
-         * Invite Member
-         * @description Invite by email. The invitee sets their own password; no password is ever generated or shown to an admin.
-         */
-        post: operations["invite_member_api_workspaces__workspace_id__invitations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/invitations/{invitation_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke Invitation */
-        delete: operations["revoke_invitation_api_workspaces__workspace_id__invitations__invitation_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/members/{member_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Member */
-        delete: operations["remove_member_api_workspaces__workspace_id__members__member_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Member */
-        patch: operations["update_member_api_workspaces__workspace_id__members__member_id__patch"];
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/api-keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Keys */
-        get: operations["list_keys_api_workspaces__workspace_id__api_keys_get"];
-        put?: never;
-        /** Create Key */
-        post: operations["create_key_api_workspaces__workspace_id__api_keys_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/api-keys/{key_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke Key */
-        delete: operations["revoke_key_api_workspaces__workspace_id__api_keys__key_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Delete Workspace
-         * @description Permanently delete the workspace and every file it owns. The caller must type the workspace name.
-         */
-        post: operations["delete_workspace_api_workspaces__workspace_id__delete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/projects": {
+    "/api/projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -610,17 +399,17 @@ export interface paths {
             cookie?: never;
         };
         /** List Projects */
-        get: operations["list_projects_api_workspaces__workspace_id__projects_get"];
+        get: operations["list_projects_api_projects_get"];
         put?: never;
         /** Create Project */
-        post: operations["create_project_api_workspaces__workspace_id__projects_post"];
+        post: operations["create_project_api_projects_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/projects/{project_id}": {
+    "/api/projects/{project_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -628,21 +417,21 @@ export interface paths {
             cookie?: never;
         };
         /** Read Project */
-        get: operations["read_project_api_workspaces__workspace_id__projects__project_id__get"];
+        get: operations["read_project_api_projects__project_id__get"];
         put?: never;
         post?: never;
         /**
          * Delete Project
-         * @description Permanent delete (admin). Removes assets, clips, exports and their files. Prefer archiving.
+         * @description Permanent delete. Removes the project's media, clips, exports and their files. Prefer archiving.
          */
-        delete: operations["delete_project_api_workspaces__workspace_id__projects__project_id__delete"];
+        delete: operations["delete_project_api_projects__project_id__delete"];
         options?: never;
         head?: never;
         /** Update Project */
-        patch: operations["update_project_api_workspaces__workspace_id__projects__project_id__patch"];
+        patch: operations["update_project_api_projects__project_id__patch"];
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/projects/{project_id}/activity": {
+    "/api/projects/{project_id}/activity": {
         parameters: {
             query?: never;
             header?: never;
@@ -653,7 +442,7 @@ export interface paths {
          * Project Activity
          * @description Persistent history for a project: everything that happened to its media, clips and exports, newest first.
          */
-        get: operations["project_activity_api_workspaces__workspace_id__projects__project_id__activity_get"];
+        get: operations["project_activity_api_projects__project_id__activity_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -662,7 +451,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media": {
+    "/api/media": {
         parameters: {
             query?: never;
             header?: never;
@@ -670,7 +459,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Media */
-        get: operations["list_media_api_workspaces__workspace_id__media_get"];
+        get: operations["list_media_api_media_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -679,7 +468,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}": {
+    "/api/media/{asset_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -687,18 +476,18 @@ export interface paths {
             cookie?: never;
         };
         /** Read Media */
-        get: operations["read_media_api_workspaces__workspace_id__media__asset_id__get"];
+        get: operations["read_media_api_media__asset_id__get"];
         put?: never;
         post?: never;
         /** Delete Media */
-        delete: operations["delete_media_api_workspaces__workspace_id__media__asset_id__delete"];
+        delete: operations["delete_media_api_media__asset_id__delete"];
         options?: never;
         head?: never;
         /** Update Media */
-        patch: operations["update_media_api_workspaces__workspace_id__media__asset_id__patch"];
+        patch: operations["update_media_api_media__asset_id__patch"];
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/projects/{project_id}/media": {
+    "/api/projects/{project_id}/media": {
         parameters: {
             query?: never;
             header?: never;
@@ -708,14 +497,111 @@ export interface paths {
         get?: never;
         put?: never;
         /** Upload Media */
-        post: operations["upload_media_api_workspaces__workspace_id__projects__project_id__media_post"];
+        post: operations["upload_media_api_projects__project_id__media_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/stream": {
+    "/api/projects/{project_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import From Link
+         * @description Download a video from a pasted YouTube / Google Drive link on the server and process it like an upload.
+         */
+        post: operations["import_from_link_api_projects__project_id__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/import/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Import */
+        post: operations["retry_import_api_media__asset_id__import_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/media/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Local Media
+         * @description Create an asset for a video that never leaves the user's device. Only its metadata is stored.
+         */
+        post: operations["register_local_media_api_projects__project_id__media_local_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/local-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Local Analysis
+         * @description Store the transcript, silences and scene cuts the browser produced, then rank clip moments (text only, cheap).
+         */
+        post: operations["save_local_analysis_api_media__asset_id__local_analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/local-analysis/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Local Analysis Failed
+         * @description The browser could not analyse the video (cancelled tab, unsupported codec, ...): stop showing it as processing.
+         */
+        post: operations["local_analysis_failed_api_media__asset_id__local_analysis_failed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/stream": {
         parameters: {
             query?: never;
             header?: never;
@@ -723,7 +609,7 @@ export interface paths {
             cookie?: never;
         };
         /** Stream Media */
-        get: operations["stream_media_api_workspaces__workspace_id__media__asset_id__stream_get"];
+        get: operations["stream_media_api_media__asset_id__stream_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -732,7 +618,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/thumbnail": {
+    "/api/media/{asset_id}/thumbnail": {
         parameters: {
             query?: never;
             header?: never;
@@ -740,7 +626,7 @@ export interface paths {
             cookie?: never;
         };
         /** Media Thumbnail */
-        get: operations["media_thumbnail_api_workspaces__workspace_id__media__asset_id__thumbnail_get"];
+        get: operations["media_thumbnail_api_media__asset_id__thumbnail_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -749,7 +635,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/scenes/{scene_id}/thumbnail": {
+    "/api/media/{asset_id}/scenes/{scene_id}/thumbnail": {
         parameters: {
             query?: never;
             header?: never;
@@ -757,7 +643,7 @@ export interface paths {
             cookie?: never;
         };
         /** Scene Thumbnail */
-        get: operations["scene_thumbnail_api_workspaces__workspace_id__media__asset_id__scenes__scene_id__thumbnail_get"];
+        get: operations["scene_thumbnail_api_media__asset_id__scenes__scene_id__thumbnail_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -766,7 +652,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/process": {
+    "/api/media/{asset_id}/process": {
         parameters: {
             query?: never;
             header?: never;
@@ -776,14 +662,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Process Media */
-        post: operations["process_media_api_workspaces__workspace_id__media__asset_id__process_post"];
+        post: operations["process_media_api_media__asset_id__process_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/jobs": {
+    "/api/jobs": {
         parameters: {
             query?: never;
             header?: never;
@@ -791,7 +677,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Jobs */
-        get: operations["list_jobs_api_workspaces__workspace_id__jobs_get"];
+        get: operations["list_jobs_api_jobs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -800,7 +686,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/jobs/{job_id}": {
+    "/api/jobs/{job_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -808,7 +694,7 @@ export interface paths {
             cookie?: never;
         };
         /** Read Job */
-        get: operations["read_job_api_workspaces__workspace_id__jobs__job_id__get"];
+        get: operations["read_job_api_jobs__job_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -817,7 +703,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/jobs/{job_id}/retry": {
+    "/api/jobs/{job_id}/retry": {
         parameters: {
             query?: never;
             header?: never;
@@ -827,14 +713,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Retry Job */
-        post: operations["retry_job_api_workspaces__workspace_id__jobs__job_id__retry_post"];
+        post: operations["retry_job_api_jobs__job_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/jobs/{job_id}/cancel": {
+    "/api/jobs/{job_id}/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -844,14 +730,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel Job */
-        post: operations["cancel_job_api_workspaces__workspace_id__jobs__job_id__cancel_post"];
+        post: operations["cancel_job_api_jobs__job_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/transcript": {
+    "/api/media/{asset_id}/transcript": {
         parameters: {
             query?: never;
             header?: never;
@@ -859,7 +745,7 @@ export interface paths {
             cookie?: never;
         };
         /** Read Transcript */
-        get: operations["read_transcript_api_workspaces__workspace_id__media__asset_id__transcript_get"];
+        get: operations["read_transcript_api_media__asset_id__transcript_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -868,7 +754,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/transcript/import": {
+    "/api/media/{asset_id}/transcript/import": {
         parameters: {
             query?: never;
             header?: never;
@@ -878,14 +764,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Import Transcript */
-        post: operations["import_transcript_api_workspaces__workspace_id__media__asset_id__transcript_import_post"];
+        post: operations["import_transcript_api_media__asset_id__transcript_import_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/transcript/segments/{segment_id}": {
+    "/api/media/{asset_id}/transcript/segments/{segment_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -899,10 +785,10 @@ export interface paths {
         options?: never;
         head?: never;
         /** Edit Segment */
-        patch: operations["edit_segment_api_workspaces__workspace_id__media__asset_id__transcript_segments__segment_id__patch"];
+        patch: operations["edit_segment_api_media__asset_id__transcript_segments__segment_id__patch"];
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/transcript.srt": {
+    "/api/media/{asset_id}/transcript.srt": {
         parameters: {
             query?: never;
             header?: never;
@@ -910,7 +796,7 @@ export interface paths {
             cookie?: never;
         };
         /** Transcript Srt */
-        get: operations["transcript_srt_api_workspaces__workspace_id__media__asset_id__transcript_srt_get"];
+        get: operations["transcript_srt_api_media__asset_id__transcript_srt_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -919,7 +805,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/scenes": {
+    "/api/media/{asset_id}/scenes": {
         parameters: {
             query?: never;
             header?: never;
@@ -927,7 +813,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Scenes */
-        get: operations["list_scenes_api_workspaces__workspace_id__media__asset_id__scenes_get"];
+        get: operations["list_scenes_api_media__asset_id__scenes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -936,7 +822,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/media/{asset_id}/overview": {
+    "/api/media/{asset_id}/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -947,7 +833,7 @@ export interface paths {
          * Media Overview
          * @description Small aggregate used by the processing view.
          */
-        get: operations["media_overview_api_workspaces__workspace_id__media__asset_id__overview_get"];
+        get: operations["media_overview_api_media__asset_id__overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -956,7 +842,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/limits": {
+    "/api/limits": {
         parameters: {
             query?: never;
             header?: never;
@@ -964,7 +850,7 @@ export interface paths {
             cookie?: never;
         };
         /** Limits */
-        get: operations["limits_api_workspaces__workspace_id__limits_get"];
+        get: operations["limits_api_limits_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -973,7 +859,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/projects/{project_id}/uploads": {
+    "/api/projects/{project_id}/uploads": {
         parameters: {
             query?: never;
             header?: never;
@@ -983,14 +869,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start Upload */
-        post: operations["start_upload_api_workspaces__workspace_id__projects__project_id__uploads_post"];
+        post: operations["start_upload_api_projects__project_id__uploads_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/uploads": {
+    "/api/uploads": {
         parameters: {
             query?: never;
             header?: never;
@@ -998,7 +884,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Uploads */
-        get: operations["list_uploads_api_workspaces__workspace_id__uploads_get"];
+        get: operations["list_uploads_api_uploads_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1007,7 +893,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/uploads/{upload_id}": {
+    "/api/uploads/{upload_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1015,17 +901,17 @@ export interface paths {
             cookie?: never;
         };
         /** Get Upload */
-        get: operations["get_upload_api_workspaces__workspace_id__uploads__upload_id__get"];
+        get: operations["get_upload_api_uploads__upload_id__get"];
         put?: never;
         post?: never;
         /** Abort Upload */
-        delete: operations["abort_upload_api_workspaces__workspace_id__uploads__upload_id__delete"];
+        delete: operations["abort_upload_api_uploads__upload_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/uploads/{upload_id}/chunk": {
+    "/api/uploads/{upload_id}/chunk": {
         parameters: {
             query?: never;
             header?: never;
@@ -1034,7 +920,7 @@ export interface paths {
         };
         get?: never;
         /** Put Chunk */
-        put: operations["put_chunk_api_workspaces__workspace_id__uploads__upload_id__chunk_put"];
+        put: operations["put_chunk_api_uploads__upload_id__chunk_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1042,7 +928,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/uploads/{upload_id}/complete": {
+    "/api/uploads/{upload_id}/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -1052,14 +938,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Complete Upload */
-        post: operations["complete_upload_api_workspaces__workspace_id__uploads__upload_id__complete_post"];
+        post: operations["complete_upload_api_uploads__upload_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/export-presets": {
+    "/api/export-presets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1067,7 +953,7 @@ export interface paths {
             cookie?: never;
         };
         /** Presets */
-        get: operations["presets_api_workspaces__workspace_id__export_presets_get"];
+        get: operations["presets_api_export_presets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1076,7 +962,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips": {
+    "/api/clips": {
         parameters: {
             query?: never;
             header?: never;
@@ -1084,17 +970,17 @@ export interface paths {
             cookie?: never;
         };
         /** List Clips */
-        get: operations["list_clips_api_workspaces__workspace_id__clips_get"];
+        get: operations["list_clips_api_clips_get"];
         put?: never;
         /** Create Clip */
-        post: operations["create_clip_api_workspaces__workspace_id__clips_post"];
+        post: operations["create_clip_api_clips_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}": {
+    "/api/clips/{clip_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1102,18 +988,198 @@ export interface paths {
             cookie?: never;
         };
         /** Read Clip */
-        get: operations["read_clip_api_workspaces__workspace_id__clips__clip_id__get"];
+        get: operations["read_clip_api_clips__clip_id__get"];
         put?: never;
         post?: never;
         /** Delete Clip */
-        delete: operations["delete_clip_api_workspaces__workspace_id__clips__clip_id__delete"];
+        delete: operations["delete_clip_api_clips__clip_id__delete"];
         options?: never;
         head?: never;
         /** Update Clip */
-        patch: operations["update_clip_api_workspaces__workspace_id__clips__clip_id__patch"];
+        patch: operations["update_clip_api_clips__clip_id__patch"];
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}/accept": {
+    "/api/clips/{clip_id}/caption-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Caption Layout
+         * @description The caption lines exactly as they will be drawn (style, words per line, colours, animation), for the editor preview.
+         */
+        get: operations["caption_layout_api_clips__clip_id__caption_layout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/instructions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Instructions
+         * @description Tell CLIPFORGE how you want the clips: a sentence, menu choices, or both. Optionally find new clips and restyle old ones.
+         */
+        post: operations["set_instructions_api_media__asset_id__instructions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask For Parts
+         * @description Describe the parts of a long video you want ("the part about pricing", "from 12:30 to 14:10, cut the later half").
+         */
+        post: operations["ask_for_parts_api_media__asset_id__ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/polish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Polish Clip
+         * @description Snap the clip's start and end to clean sentence boundaries, so it neither opens nor closes mid-thought.
+         */
+        post: operations["polish_clip_api_clips__clip_id__polish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/auto-reframe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auto Reframe
+         * @description Aim the vertical crop at the speaker's face (videos whose file the server holds).
+         */
+        post: operations["auto_reframe_api_clips__clip_id__auto_reframe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/framing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Framing
+         * @description Plan the framing from face detections made in the browser (videos kept on the visitor's device).
+         */
+        post: operations["set_framing_api_clips__clip_id__framing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/find-moments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Moments
+         * @description Describe what you want ("when they talk about saving money") and get matching moments as suggestions.
+         */
+        post: operations["find_moments_api_media__asset_id__find_moments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/render-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render All
+         * @description Queue a server render for every clip of this video that does not already have a finished export in this preset.
+         */
+        post: operations["render_all_api_media__asset_id__render_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/exports.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exports Zip
+         * @description Every finished server render of this video's clips in one ZIP.
+         */
+        get: operations["exports_zip_api_media__asset_id__exports_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -1123,14 +1189,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Accept Clip */
-        post: operations["accept_clip_api_workspaces__workspace_id__clips__clip_id__accept_post"];
+        post: operations["accept_clip_api_clips__clip_id__accept_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}/reject": {
+    "/api/clips/{clip_id}/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -1140,14 +1206,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reject Clip */
-        post: operations["reject_clip_api_workspaces__workspace_id__clips__clip_id__reject_post"];
+        post: operations["reject_clip_api_clips__clip_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}/subtitles": {
+    "/api/clips/{clip_id}/subtitles": {
         parameters: {
             query?: never;
             header?: never;
@@ -1155,7 +1221,7 @@ export interface paths {
             cookie?: never;
         };
         /** Clip Subtitles */
-        get: operations["clip_subtitles_api_workspaces__workspace_id__clips__clip_id__subtitles_get"];
+        get: operations["clip_subtitles_api_clips__clip_id__subtitles_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1164,7 +1230,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}/captions": {
+    "/api/clips/{clip_id}/captions": {
         parameters: {
             query?: never;
             header?: never;
@@ -1172,21 +1238,21 @@ export interface paths {
             cookie?: never;
         };
         /** Get Captions */
-        get: operations["get_captions_api_workspaces__workspace_id__clips__clip_id__captions_get"];
+        get: operations["get_captions_api_clips__clip_id__captions_get"];
         /** Put Captions */
-        put: operations["put_captions_api_workspaces__workspace_id__clips__clip_id__captions_put"];
+        put: operations["put_captions_api_clips__clip_id__captions_put"];
         post?: never;
         /**
          * Reset Captions
          * @description Discard manual edits and regenerate captions from the transcript.
          */
-        delete: operations["reset_captions_api_workspaces__workspace_id__clips__clip_id__captions_delete"];
+        delete: operations["reset_captions_api_clips__clip_id__captions_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}/captions.srt": {
+    "/api/clips/{clip_id}/captions.srt": {
         parameters: {
             query?: never;
             header?: never;
@@ -1194,7 +1260,7 @@ export interface paths {
             cookie?: never;
         };
         /** Captions Srt */
-        get: operations["captions_srt_api_workspaces__workspace_id__clips__clip_id__captions_srt_get"];
+        get: operations["captions_srt_api_clips__clip_id__captions_srt_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1203,24 +1269,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/clips/{clip_id}/rights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Clip Rights */
-        get: operations["clip_rights_api_workspaces__workspace_id__clips__clip_id__rights_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/exports": {
+    "/api/exports": {
         parameters: {
             query?: never;
             header?: never;
@@ -1228,17 +1277,54 @@ export interface paths {
             cookie?: never;
         };
         /** List Exports */
-        get: operations["list_exports_api_workspaces__workspace_id__exports_get"];
+        get: operations["list_exports_api_exports_get"];
         put?: never;
         /** Request Export */
-        post: operations["request_export_api_workspaces__workspace_id__exports_post"];
+        post: operations["request_export_api_exports_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/exports/{export_id}": {
+    "/api/exports/{export_id}/local-complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Local Export Complete
+         * @description The user's browser finished rendering and saved the file to their device.
+         */
+        post: operations["local_export_complete_api_exports__export_id__local_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{export_id}/local-fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Local Export Fail */
+        post: operations["local_export_fail_api_exports__export_id__local_fail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{export_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1246,67 +1332,17 @@ export interface paths {
             cookie?: never;
         };
         /** Read Export */
-        get: operations["read_export_api_workspaces__workspace_id__exports__export_id__get"];
+        get: operations["read_export_api_exports__export_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Export */
+        delete: operations["delete_export_api_exports__export_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Export Events */
-        get: operations["export_events_api_workspaces__workspace_id__exports__export_id__events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve Export */
-        post: operations["approve_export_api_workspaces__workspace_id__exports__export_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reject Export */
-        post: operations["reject_export_api_workspaces__workspace_id__exports__export_id__reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/retry": {
+    "/api/exports/{export_id}/retry": {
         parameters: {
             query?: never;
             header?: never;
@@ -1316,14 +1352,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Retry Export */
-        post: operations["retry_export_api_workspaces__workspace_id__exports__export_id__retry_post"];
+        post: operations["retry_export_api_exports__export_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/stream": {
+    "/api/exports/{export_id}/stream": {
         parameters: {
             query?: never;
             header?: never;
@@ -1331,7 +1367,7 @@ export interface paths {
             cookie?: never;
         };
         /** Stream Export */
-        get: operations["stream_export_api_workspaces__workspace_id__exports__export_id__stream_get"];
+        get: operations["stream_export_api_exports__export_id__stream_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1340,7 +1376,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/download": {
+    "/api/exports/{export_id}/download": {
         parameters: {
             query?: never;
             header?: never;
@@ -1348,7 +1384,7 @@ export interface paths {
             cookie?: never;
         };
         /** Download Export */
-        get: operations["download_export_api_workspaces__workspace_id__exports__export_id__download_get"];
+        get: operations["download_export_api_exports__export_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1357,7 +1393,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/captions.srt": {
+    "/api/exports/{export_id}/captions.srt": {
         parameters: {
             query?: never;
             header?: never;
@@ -1365,501 +1401,9 @@ export interface paths {
             cookie?: never;
         };
         /** Export Captions */
-        get: operations["export_captions_api_workspaces__workspace_id__exports__export_id__captions_srt_get"];
+        get: operations["export_captions_api_exports__export_id__captions_srt_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/rights-holders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Holders */
-        get: operations["list_holders_api_workspaces__workspace_id__rights_holders_get"];
-        put?: never;
-        /** Create Holder */
-        post: operations["create_holder_api_workspaces__workspace_id__rights_holders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/rights-holders/{holder_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Holder */
-        delete: operations["delete_holder_api_workspaces__workspace_id__rights_holders__holder_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Holder */
-        patch: operations["update_holder_api_workspaces__workspace_id__rights_holders__holder_id__patch"];
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/distributors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Distributors */
-        get: operations["list_distributors_api_workspaces__workspace_id__distributors_get"];
-        put?: never;
-        /** Create Distributor */
-        post: operations["create_distributor_api_workspaces__workspace_id__distributors_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/distributors/{distributor_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Distributor */
-        delete: operations["delete_distributor_api_workspaces__workspace_id__distributors__distributor_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Distributor */
-        patch: operations["update_distributor_api_workspaces__workspace_id__distributors__distributor_id__patch"];
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Licences */
-        get: operations["list_licences_api_workspaces__workspace_id__licences_get"];
-        put?: never;
-        /** Create Licence */
-        post: operations["create_licence_api_workspaces__workspace_id__licences_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Licence */
-        get: operations["read_licence_api_workspaces__workspace_id__licences__licence_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Licence */
-        patch: operations["update_licence_api_workspaces__workspace_id__licences__licence_id__patch"];
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Submit Licence */
-        post: operations["submit_licence_api_workspaces__workspace_id__licences__licence_id__submit_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve Licence */
-        post: operations["approve_licence_api_workspaces__workspace_id__licences__licence_id__approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reject Licence */
-        post: operations["reject_licence_api_workspaces__workspace_id__licences__licence_id__reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Revoke Licence Route */
-        post: operations["revoke_licence_route_api_workspaces__workspace_id__licences__licence_id__revoke_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/assets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Link Assets */
-        put: operations["link_assets_api_workspaces__workspace_id__licences__licence_id__assets_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/assets/{asset_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Unlink Asset */
-        delete: operations["unlink_asset_api_workspaces__workspace_id__licences__licence_id__assets__asset_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Licence Events */
-        get: operations["licence_events_api_workspaces__workspace_id__licences__licence_id__events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/licences/{licence_id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Evidence */
-        post: operations["add_evidence_api_workspaces__workspace_id__licences__licence_id__evidence_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/evidence/{evidence_id}/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download Evidence */
-        get: operations["download_evidence_api_workspaces__workspace_id__evidence__evidence_id__download_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/evidence/{evidence_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Evidence */
-        delete: operations["delete_evidence_api_workspaces__workspace_id__evidence__evidence_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/rights/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Check Rights */
-        get: operations["check_rights_api_workspaces__workspace_id__rights_check_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/rights/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Rights Overview */
-        get: operations["rights_overview_api_workspaces__workspace_id__rights_overview_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/rights/scan-expiry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Scan Expiry
-         * @description Run the expiry monitor now (it also runs automatically in the background worker).
-         */
-        post: operations["scan_expiry_api_workspaces__workspace_id__rights_scan_expiry_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Integrations */
-        get: operations["list_integrations_api_workspaces__workspace_id__integrations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/integrations/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set Webhook */
-        put: operations["set_webhook_api_workspaces__workspace_id__integrations_webhook_put"];
-        post?: never;
-        /** Delete Webhook */
-        delete: operations["delete_webhook_api_workspaces__workspace_id__integrations_webhook_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/integrations/webhook/rotate-secret": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rotate Secret */
-        post: operations["rotate_secret_api_workspaces__workspace_id__integrations_webhook_rotate_secret_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/integrations/webhook/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Test Webhook */
-        post: operations["test_webhook_api_workspaces__workspace_id__integrations_webhook_test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/distribution/records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Records */
-        get: operations["list_records_api_workspaces__workspace_id__distribution_records_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/exports/{export_id}/distribute": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Distribute
-         * @description Explicit, human-confirmed distribution. There is no automatic or scheduled publishing.
-         */
-        post: operations["distribute_api_workspaces__workspace_id__exports__export_id__distribute_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/distribution/records/{record_id}/package": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download Package */
-        get: operations["download_package_api_workspaces__workspace_id__distribution_records__record_id__package_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{workspace_id}/analytics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Analytics */
-        get: operations["analytics_api_workspaces__workspace_id__analytics_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/analytics/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ingest
-         * @description Ingest first-party playback events from a player/CDN. Authenticated with a workspace API key (X-API-Key).
-         */
-        post: operations["ingest_api_v1_analytics_events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1870,13 +1414,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AcceptInviteIn */
-        AcceptInviteIn: {
-            /** Name */
-            name?: string | null;
-            /** Password */
-            password?: string | null;
-        };
         /** ActivityItem */
         ActivityItem: {
             /**
@@ -1904,110 +1441,28 @@ export interface components {
              */
             tone: "neutral" | "success" | "warning" | "danger";
         };
-        /** AnalyticsBatchIn */
-        AnalyticsBatchIn: {
-            /** Events */
-            events: components["schemas"]["AnalyticsEventIn"][];
+        /**
+         * AskIn
+         * @description Ask for parts of the video in plain words: "the part about pricing", "from 12:30 to 14:10, cut the later half".
+         */
+        AskIn: {
+            /** Text */
+            text: string;
         };
-        /** AnalyticsEventIn */
-        AnalyticsEventIn: {
-            /** Export Id */
-            export_id: string;
+        /** AskOut */
+        AskOut: {
+            /** Understood */
+            understood: string[];
             /**
-             * Event Type
-             * @enum {string}
+             * Notes
+             * @default []
              */
-            event_type: "view" | "completion";
+            notes: string[];
             /**
-             * Watch Seconds
-             * @default 0
+             * Clips
+             * @default []
              */
-            watch_seconds: number;
-            /** Country */
-            country?: string | null;
-            /**
-             * Platform
-             * @default direct
-             */
-            platform: string;
-            /** Occurred At */
-            occurred_at?: string | null;
-        };
-        /** ApiKeyCreate */
-        ApiKeyCreate: {
-            /** Name */
-            name: string;
-        };
-        /** ApiKeyCreated */
-        ApiKeyCreated: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Prefix */
-            prefix: string;
-            /** Scopes */
-            scopes: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Last Used At */
-            last_used_at: string | null;
-            /** Revoked At */
-            revoked_at: string | null;
-            /** Key */
-            key: string;
-        };
-        /** ApiKeyOut */
-        ApiKeyOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Prefix */
-            prefix: string;
-            /** Scopes */
-            scopes: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Last Used At */
-            last_used_at: string | null;
-            /** Revoked At */
-            revoked_at: string | null;
-        };
-        /** ApprovalEventOut */
-        ApprovalEventOut: {
-            /** Id */
-            id: string;
-            /** Action */
-            action: string;
-            /** Comment */
-            comment: string;
-            /** Actor Name */
-            actor_name?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** ApprovalIn */
-        ApprovalIn: {
-            /**
-             * Comment
-             * @default
-             */
-            comment: string;
-        };
-        /** AssetLinkIn */
-        AssetLinkIn: {
-            /** Asset Ids */
-            asset_ids: string[];
+            clips: components["schemas"]["ClipOut"][];
         };
         /** AssetOut */
         AssetOut: {
@@ -2023,18 +1478,10 @@ export interface components {
             description: string;
             /** Original Filename */
             original_filename: string;
-            /** Source Type */
-            source_type: string;
-            /** Provenance Notes */
-            provenance_notes: string;
             /** Tags */
             tags: string[];
             /** Status */
             status: string;
-            /** Access State */
-            access_state: string;
-            /** Access State Reason */
-            access_state_reason: string | null;
             /** Duration S */
             duration_s: number | null;
             /** Width */
@@ -2053,10 +1500,6 @@ export interface components {
             size_bytes: number;
             /** Sha256 */
             sha256: string | null;
-            /** Rights Declared At */
-            rights_declared_at: string | null;
-            /** Uploaded By Name */
-            uploaded_by_name?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2072,11 +1515,6 @@ export interface components {
              * @default false
              */
             has_proxy: boolean;
-            /**
-             * Licence Count
-             * @default 0
-             */
-            licence_count: number;
             /**
              * Clip Count
              * @default 0
@@ -2096,6 +1534,18 @@ export interface components {
             };
             /** Duplicate Of */
             duplicate_of?: string | null;
+            /**
+             * Source Local
+             * @default false
+             */
+            source_local: boolean;
+            /**
+             * Preferences
+             * @default {}
+             */
+            preferences: {
+                [key: string]: unknown;
+            };
         };
         /** AssetUpdate */
         AssetUpdate: {
@@ -2105,77 +1555,18 @@ export interface components {
             description?: string | null;
             /** Tags */
             tags?: string[] | null;
-            /** Source Type */
-            source_type?: ("self_produced" | "commissioned" | "licensed" | "public_domain" | "client_supplied") | null;
-            /** Provenance Notes */
-            provenance_notes?: string | null;
         };
-        /** AuditOut */
-        AuditOut: {
-            /** Id */
-            id: string;
-            /** Actor Label */
-            actor_label: string;
-            /** Action */
-            action: string;
-            /** Entity Type */
-            entity_type: string;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Meta */
-            meta: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** Body_add_evidence_api_workspaces__workspace_id__licences__licence_id__evidence_post */
-        Body_add_evidence_api_workspaces__workspace_id__licences__licence_id__evidence_post: {
-            /** Title */
-            title: string;
-            /**
-             * Kind
-             * @default contract
-             */
-            kind: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /** File */
-            file?: string | null;
-        };
-        /** Body_import_transcript_api_workspaces__workspace_id__media__asset_id__transcript_import_post */
-        Body_import_transcript_api_workspaces__workspace_id__media__asset_id__transcript_import_post: {
+        /** Body_import_transcript_api_media__asset_id__transcript_import_post */
+        Body_import_transcript_api_media__asset_id__transcript_import_post: {
             /** File */
             file: string;
         };
-        /** Body_upload_media_api_workspaces__workspace_id__projects__project_id__media_post */
-        Body_upload_media_api_workspaces__workspace_id__projects__project_id__media_post: {
+        /** Body_upload_media_api_projects__project_id__media_post */
+        Body_upload_media_api_projects__project_id__media_post: {
             /** File */
             file: string;
             /** Title */
             title: string;
-            /**
-             * Rights Declaration
-             * @default false
-             */
-            rights_declaration: boolean;
-            /**
-             * Source Type
-             * @default self_produced
-             * @enum {string}
-             */
-            source_type: "self_produced" | "commissioned" | "licensed" | "public_domain" | "client_supplied";
-            /**
-             * Provenance Notes
-             * @default
-             */
-            provenance_notes: string;
             /**
              * Description
              * @default
@@ -2188,6 +1579,20 @@ export interface components {
             tags: string;
             /** Transcript File */
             transcript_file?: string | null;
+        };
+        /**
+         * CaptionOpts
+         * @description Optional tweaks on top of a caption style. Anything left out keeps the style's own default.
+         */
+        CaptionOpts: {
+            /** Chunk */
+            chunk?: number | null;
+            /** Highlight */
+            highlight?: ("auto" | "yellow" | "green" | "orange" | "red" | "pink" | "cyan" | "blue" | "purple" | "white") | null;
+            /** Animation */
+            animation?: ("none" | "pop" | "fade") | null;
+            /** Emoji */
+            emoji?: boolean | null;
         };
         /** CaptionsIn */
         CaptionsIn: {
@@ -2237,10 +1642,6 @@ export interface components {
             asset_id: string;
             /** Asset Title */
             asset_title?: string | null;
-            /** Licence Id */
-            licence_id: string;
-            /** Licence Reference */
-            licence_reference?: string | null;
             /** Title */
             title: string;
             /** Start S */
@@ -2283,8 +1684,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            /** Asset Access State */
-            asset_access_state?: string | null;
             /** Rank Method */
             rank_method?: string | null;
             /**
@@ -2292,6 +1691,17 @@ export interface components {
              * @default false
              */
             has_custom_captions: boolean;
+            /**
+             * Caption Style
+             * @default pop
+             */
+            caption_style: string;
+            /** Caption Opts */
+            caption_opts?: {
+                [key: string]: unknown;
+            } | null;
+            viral?: components["schemas"]["ViralOut"] | null;
+            framing?: components["schemas"]["FramingOut"] | null;
         };
         /** ClipUpdate */
         ClipUpdate: {
@@ -2311,6 +1721,8 @@ export interface components {
             focus_y?: number | null;
             /** Zoom */
             zoom?: number | null;
+            /** Follow Speaker */
+            follow_speaker?: false | null;
             /** Subtitles Enabled */
             subtitles_enabled?: boolean | null;
             /** Subtitle Position */
@@ -2319,8 +1731,9 @@ export interface components {
             subtitle_size?: number | null;
             /** Title Overlay */
             title_overlay?: boolean | null;
-            /** Licence Id */
-            licence_id?: string | null;
+            /** Caption Style */
+            caption_style?: ("classic" | "pop" | "bold" | "viral" | "neon") | null;
+            caption_opts?: components["schemas"]["CaptionOpts"] | null;
         };
         /** ContactIn */
         ContactIn: {
@@ -2352,159 +1765,12 @@ export interface components {
             end: number;
             /** Text */
             text: string;
-        };
-        /** DecisionOut */
-        DecisionOut: {
-            /** Allowed */
-            allowed: boolean;
-            /** Licence Id */
-            licence_id: string | null;
-            /** Licence Reference */
-            licence_reference: string | null;
-            /** Violations */
-            violations: {
-                [key: string]: string;
-            }[];
-            /** Warnings */
-            warnings: {
-                [key: string]: string;
-            }[];
-            /**
-             * Alternatives
-             * @default []
-             */
-            alternatives: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Context
-             * @default {}
-             */
-            context: {
-                [key: string]: unknown;
-            };
-            /** Checked At */
-            checked_at: string;
-        };
-        /** DeleteWorkspaceIn */
-        DeleteWorkspaceIn: {
-            /** Confirm Name */
-            confirm_name: string;
-        };
-        /** DistributeIn */
-        DistributeIn: {
-            /**
-             * Channel
-             * @enum {string}
-             */
-            channel: "package" | "webhook";
-            /**
-             * Target Territory
-             * @default WORLDWIDE
-             */
-            target_territory: string;
-            /**
-             * Confirm Rights Reviewed
-             * @default false
-             */
-            confirm_rights_reviewed: boolean;
-        };
-        /** DistributionRecordOut */
-        DistributionRecordOut: {
-            /** Id */
-            id: string;
-            /** Export Id */
-            export_id: string;
-            /** Clip Title */
-            clip_title?: string | null;
-            /** Project Name */
-            project_name?: string | null;
-            /** Channel */
-            channel: string;
-            /** Target Territory */
-            target_territory: string;
-            /** Status */
-            status: string;
-            /** Detail */
-            detail: string;
-            /** External Ref */
-            external_ref: string | null;
-            /** Delivered At */
-            delivered_at: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By Name */
-            created_by_name?: string | null;
-        };
-        /** DistributorIn */
-        DistributorIn: {
-            /** Name */
-            name: string;
-            /**
-             * Contact Email
-             * @default
-             */
-            contact_email: string;
-            /**
-             * Website
-             * @default
-             */
-            website: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-        };
-        /** DistributorOut */
-        DistributorOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Contact Email */
-            contact_email: string;
-            /** Website */
-            website: string;
-            /** Notes */
-            notes: string;
-            /**
-             * Licence Count
-             * @default 0
-             */
-            licence_count: number;
-        };
-        /** EvidenceOut */
-        EvidenceOut: {
-            /** Id */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** Title */
-            title: string;
-            /** Notes */
-            notes: string;
-            /** Original Filename */
-            original_filename: string | null;
-            /** Size Bytes */
-            size_bytes: number;
-            /** Sha256 */
-            sha256: string | null;
-            /**
-             * Has File
-             * @default false
-             */
-            has_file: boolean;
-            /** Uploaded By Name */
-            uploaded_by_name?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
+            /** Words */
+            words?: [
+                number,
+                number,
+                string
+            ][] | null;
         };
         /** ExportIn */
         ExportIn: {
@@ -2513,16 +1779,11 @@ export interface components {
             /** Preset */
             preset: string;
             /**
-             * Intended Use
-             * @default social_short_form
+             * Mode
+             * @default server
              * @enum {string}
              */
-            intended_use: "social_short_form" | "promotional" | "educational" | "internal_review" | "broadcast" | "paid_advertising";
-            /**
-             * Target Territory
-             * @default WORLDWIDE
-             */
-            target_territory: string;
+            mode: "server" | "local";
         };
         /** ExportOut */
         ExportOut: {
@@ -2540,20 +1801,12 @@ export interface components {
             asset_id: string;
             /** Asset Title */
             asset_title?: string | null;
-            /** Licence Id */
-            licence_id: string;
-            /** Licence Reference */
-            licence_reference?: string | null;
             /** Preset */
             preset: string;
             /** Width */
             width: number;
             /** Height */
             height: number;
-            /** Intended Use */
-            intended_use: string;
-            /** Target Territory */
-            target_territory: string;
             /** Status */
             status: string;
             /** Progress */
@@ -2564,20 +1817,6 @@ export interface components {
             duration_s: number | null;
             /** Sha256 */
             sha256: string | null;
-            /** Rights Check */
-            rights_check: {
-                [key: string]: unknown;
-            };
-            /** Rights Checked At */
-            rights_checked_at: string | null;
-            /** Requested By Name */
-            requested_by_name?: string | null;
-            /** Approved By Name */
-            approved_by_name?: string | null;
-            /** Approved At */
-            approved_at: string | null;
-            /** Invalidated Reason */
-            invalidated_reason: string | null;
             /** Error */
             error: string | null;
             /**
@@ -2590,6 +1829,35 @@ export interface components {
              * @default false
              */
             has_captions: boolean;
+            /**
+             * Local
+             * @default false
+             */
+            local: boolean;
+            /** Local Config */
+            local_config?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** FaceSampleIn */
+        FaceSampleIn: {
+            /** T */
+            t: number;
+            /**
+             * Faces
+             * @default []
+             */
+            faces: (number | null)[][];
+        };
+        /** FindMomentsIn */
+        FindMomentsIn: {
+            /** Query */
+            query: string;
+            /**
+             * Count
+             * @default 4
+             */
+            count: number;
         };
         /** ForgotIn */
         ForgotIn: {
@@ -2599,140 +1867,112 @@ export interface components {
              */
             email: string;
         };
+        /**
+         * FramingIn
+         * @description Face detections made on the visitor's device (the video itself never reaches the server).
+         */
+        FramingIn: {
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Samples */
+            samples: components["schemas"]["FaceSampleIn"][];
+        };
+        /**
+         * FramingOut
+         * @description What the speaker analysis decided for a clip: follow (a moving crop), static (one fixed point) or none (no speaker).
+         */
+        FramingOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "follow" | "static" | "none";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Face Share
+             * @default 0
+             */
+            face_share: number;
+            /**
+             * Track
+             * @default []
+             */
+            track: number[][];
+            /**
+             * Method
+             * @default size
+             */
+            method: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** HolderIn */
-        HolderIn: {
-            /** Name */
-            name: string;
-            /**
-             * Kind
-             * @default company
-             * @enum {string}
-             */
-            kind: "company" | "person";
-            /**
-             * Contact Email
-             * @default
-             */
-            contact_email: string;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
+        /** ImportIn */
+        ImportIn: {
+            /** Url */
+            url: string;
+            /** Title */
+            title?: string | null;
         };
-        /** HolderOut */
-        HolderOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Kind */
-            kind: string;
-            /** Contact Email */
-            contact_email: string;
-            /** Notes */
-            notes: string;
-            /**
-             * Licence Count
-             * @default 0
-             */
-            licence_count: number;
+        /** ImportOut */
+        ImportOut: {
+            asset: components["schemas"]["AssetOut"];
+            job: components["schemas"]["JobOut"];
         };
-        /** IntegrationOut */
-        IntegrationOut: {
-            /** Provider */
-            provider: string;
-            /** Label */
-            label: string;
+        /**
+         * InstructionsIn
+         * @description How the owner wants the clips. Everything is optional: a free-text prompt, explicit choices, or both (choices win).
+         */
+        InstructionsIn: {
+            /** Prompt */
+            prompt?: string | null;
+            /** Caption Style */
+            caption_style?: ("classic" | "pop" | "bold" | "viral" | "neon") | null;
+            caption_opts?: components["schemas"]["CaptionOpts"] | null;
+            /** Subtitles */
+            subtitles?: boolean | null;
+            /** Position */
+            position?: ("top" | "middle" | "bottom") | null;
+            /** Min S */
+            min_s?: number | null;
+            /** Max S */
+            max_s?: number | null;
+            /** Count */
+            count?: number | null;
+            /** Topic */
+            topic?: string | null;
             /**
-             * Status
-             * @enum {string}
-             */
-            status: "connected" | "not_configured" | "requires_provider_approval";
-            /** Description */
-            description: string;
-            /** Endpoint Url */
-            endpoint_url?: string | null;
-            /**
-             * Enabled
+             * Regenerate
              * @default false
              */
-            enabled: boolean;
-            /** Last Status */
-            last_status?: string | null;
-            /** Signing Secret */
-            signing_secret?: string | null;
-        };
-        /** InvitationInfo */
-        InvitationInfo: {
-            /** Workspace Name */
-            workspace_name: string;
-            /** Email */
-            email: string;
+            regenerate: boolean;
             /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
-            /** Invited By */
-            invited_by: string | null;
-            /** User Exists */
-            user_exists: boolean;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-        };
-        /** InvitationOut */
-        InvitationOut: {
-            /** Id */
-            id: string;
-            /** Email */
-            email: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Invited By Name */
-            invited_by_name?: string | null;
-            /** Invite Url */
-            invite_url?: string | null;
-            /**
-             * Email Sent
+             * Apply To Existing
              * @default false
              */
-            email_sent: boolean;
+            apply_to_existing: boolean;
         };
-        /** InviteIn */
-        InviteIn: {
+        /** InstructionsOut */
+        InstructionsOut: {
+            /** Understood */
+            understood: string[];
+            /** Preferences */
+            preferences: {
+                [key: string]: unknown;
+            };
             /**
-             * Email
-             * Format: email
+             * Clips
+             * @default []
              */
-            email: string;
-            /**
-             * Role
-             * @default editor
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
+            clips: components["schemas"]["ClipOut"][];
         };
         /** JobOut */
         JobOut: {
@@ -2768,277 +2008,6 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
-        /** LicenceAssetOut */
-        LicenceAssetOut: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Access State */
-            access_state: string;
-        };
-        /** LicenceDetailOut */
-        LicenceDetailOut: {
-            /** Id */
-            id: string;
-            /** Reference */
-            reference: string;
-            /** Title */
-            title: string;
-            /** Licence Type */
-            licence_type: string;
-            /** Status */
-            status: string;
-            /** Rights Holder Id */
-            rights_holder_id: string | null;
-            /** Rights Holder Name */
-            rights_holder_name?: string | null;
-            /** Distributor Id */
-            distributor_id: string | null;
-            /** Distributor Name */
-            distributor_name?: string | null;
-            /** Valid From */
-            valid_from: string | null;
-            /** Valid To */
-            valid_to: string | null;
-            /** Derivative Rights */
-            derivative_rights: boolean;
-            /** Worldwide */
-            worldwide: boolean;
-            /**
-             * Territories
-             * @default []
-             */
-            territories: components["schemas"]["TerritoryIn"][];
-            /**
-             * Permitted Uses
-             * @default []
-             */
-            permitted_uses: string[];
-            /** Max Clip Duration S */
-            max_clip_duration_s: number | null;
-            /** Attribution Required */
-            attribution_required: boolean;
-            /** Attribution Text */
-            attribution_text: string;
-            /** Terms Notes */
-            terms_notes: string;
-            /**
-             * Assets
-             * @default []
-             */
-            assets: components["schemas"]["LicenceAssetOut"][];
-            /**
-             * Evidence Count
-             * @default 0
-             */
-            evidence_count: number;
-            /** Days To Expiry */
-            days_to_expiry?: number | null;
-            /** Created By Name */
-            created_by_name?: string | null;
-            /** Approved By Name */
-            approved_by_name?: string | null;
-            /** Approved At */
-            approved_at: string | null;
-            /** Submitted At */
-            submitted_at: string | null;
-            /** Revoked At */
-            revoked_at: string | null;
-            /** Revocation Reason */
-            revocation_reason: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Evidence
-             * @default []
-             */
-            evidence: components["schemas"]["EvidenceOut"][];
-            /**
-             * Events
-             * @default []
-             */
-            events: components["schemas"]["ApprovalEventOut"][];
-            /**
-             * Dependent Exports
-             * @default 0
-             */
-            dependent_exports: number;
-        };
-        /** LicenceIn */
-        LicenceIn: {
-            /** Reference */
-            reference: string;
-            /** Title */
-            title: string;
-            /**
-             * Licence Type
-             * @default owned
-             * @enum {string}
-             */
-            licence_type: "owned" | "exclusive" | "non_exclusive" | "commissioned" | "public_domain" | "editorial";
-            /** Rights Holder Id */
-            rights_holder_id?: string | null;
-            /** Distributor Id */
-            distributor_id?: string | null;
-            /** Asset Ids */
-            asset_ids?: string[];
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /**
-             * Derivative Rights
-             * @default false
-             */
-            derivative_rights: boolean;
-            /**
-             * Worldwide
-             * @default false
-             */
-            worldwide: boolean;
-            /** Territories */
-            territories?: components["schemas"]["TerritoryIn"][];
-            /** Permitted Uses */
-            permitted_uses?: ("social_short_form" | "promotional" | "educational" | "internal_review" | "broadcast" | "paid_advertising")[];
-            /** Max Clip Duration S */
-            max_clip_duration_s?: number | null;
-            /**
-             * Attribution Required
-             * @default false
-             */
-            attribution_required: boolean;
-            /**
-             * Attribution Text
-             * @default
-             */
-            attribution_text: string;
-            /**
-             * Terms Notes
-             * @default
-             */
-            terms_notes: string;
-            /**
-             * Activate Now
-             * @default false
-             */
-            activate_now: boolean;
-        };
-        /** LicenceOut */
-        LicenceOut: {
-            /** Id */
-            id: string;
-            /** Reference */
-            reference: string;
-            /** Title */
-            title: string;
-            /** Licence Type */
-            licence_type: string;
-            /** Status */
-            status: string;
-            /** Rights Holder Id */
-            rights_holder_id: string | null;
-            /** Rights Holder Name */
-            rights_holder_name?: string | null;
-            /** Distributor Id */
-            distributor_id: string | null;
-            /** Distributor Name */
-            distributor_name?: string | null;
-            /** Valid From */
-            valid_from: string | null;
-            /** Valid To */
-            valid_to: string | null;
-            /** Derivative Rights */
-            derivative_rights: boolean;
-            /** Worldwide */
-            worldwide: boolean;
-            /**
-             * Territories
-             * @default []
-             */
-            territories: components["schemas"]["TerritoryIn"][];
-            /**
-             * Permitted Uses
-             * @default []
-             */
-            permitted_uses: string[];
-            /** Max Clip Duration S */
-            max_clip_duration_s: number | null;
-            /** Attribution Required */
-            attribution_required: boolean;
-            /** Attribution Text */
-            attribution_text: string;
-            /** Terms Notes */
-            terms_notes: string;
-            /**
-             * Assets
-             * @default []
-             */
-            assets: components["schemas"]["LicenceAssetOut"][];
-            /**
-             * Evidence Count
-             * @default 0
-             */
-            evidence_count: number;
-            /** Days To Expiry */
-            days_to_expiry?: number | null;
-            /** Created By Name */
-            created_by_name?: string | null;
-            /** Approved By Name */
-            approved_by_name?: string | null;
-            /** Approved At */
-            approved_at: string | null;
-            /** Submitted At */
-            submitted_at: string | null;
-            /** Revoked At */
-            revoked_at: string | null;
-            /** Revocation Reason */
-            revocation_reason: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
-        /** LicenceUpdate */
-        LicenceUpdate: {
-            /** Title */
-            title?: string | null;
-            /** Licence Type */
-            licence_type?: ("owned" | "exclusive" | "non_exclusive" | "commissioned" | "public_domain" | "editorial") | null;
-            /** Rights Holder Id */
-            rights_holder_id?: string | null;
-            /** Distributor Id */
-            distributor_id?: string | null;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /**
-             * Clear Valid To
-             * @default false
-             */
-            clear_valid_to: boolean;
-            /** Derivative Rights */
-            derivative_rights?: boolean | null;
-            /** Worldwide */
-            worldwide?: boolean | null;
-            /** Territories */
-            territories?: components["schemas"]["TerritoryIn"][] | null;
-            /** Permitted Uses */
-            permitted_uses?: ("social_short_form" | "promotional" | "educational" | "internal_review" | "broadcast" | "paid_advertising")[] | null;
-            /** Max Clip Duration S */
-            max_clip_duration_s?: number | null;
-            /** Attribution Required */
-            attribution_required?: boolean | null;
-            /** Attribution Text */
-            attribution_text?: string | null;
-            /** Terms Notes */
-            terms_notes?: string | null;
-        };
         /** LimitsOut */
         LimitsOut: {
             /** Max Upload Bytes */
@@ -3051,6 +2020,94 @@ export interface components {
             allowed_extensions: string[];
             /** Simple Upload Max Bytes */
             simple_upload_max_bytes: number;
+        };
+        /**
+         * LocalAnalysisIn
+         * @description What the user's browser worked out: transcript, quiet stretches and scene cuts. The server only ranks moments.
+         */
+        LocalAnalysisIn: {
+            /** Engine */
+            engine: string;
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
+            /** Segments */
+            segments?: components["schemas"]["LocalSegmentIn"][];
+            /** Silences */
+            silences?: [
+                number,
+                number
+            ][];
+            /** Scenes */
+            scenes?: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * LocalAssetIn
+         * @description Metadata the browser read from a video that stays on the user's device.
+         */
+        LocalAssetIn: {
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            /** Duration S */
+            duration_s: number;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Fps */
+            fps?: number | null;
+            /** Video Codec */
+            video_codec?: string | null;
+            /** Audio Codec */
+            audio_codec?: string | null;
+            /**
+             * Has Audio
+             * @default false
+             */
+            has_audio: boolean;
+            /**
+             * Size Bytes
+             * @default 0
+             */
+            size_bytes: number;
+            /** Tags */
+            tags?: string[];
+        };
+        /** LocalExportDoneIn */
+        LocalExportDoneIn: {
+            /** Size Bytes */
+            size_bytes: number;
+            /** Duration S */
+            duration_s: number;
+            /** Sha256 */
+            sha256?: string | null;
+        };
+        /** LocalExportFailIn */
+        LocalExportFailIn: {
+            /** Error */
+            error: string;
+        };
+        /** LocalSegmentIn */
+        LocalSegmentIn: {
+            /** Start S */
+            start_s: number;
+            /** End S */
+            end_s: number;
+            /** Text */
+            text: string;
+            /** Words */
+            words?: [
+                number,
+                number,
+                string
+            ][] | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -3065,48 +2122,6 @@ export interface components {
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
-            /** Memberships */
-            memberships: components["schemas"]["MembershipOut"][];
-        };
-        /** MemberOut */
-        MemberOut: {
-            /** Id */
-            id: string;
-            /** User Id */
-            user_id: string;
-            /** Email */
-            email: string;
-            /** Name */
-            name: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Last Login At */
-            last_login_at: string | null;
-        };
-        /** MemberUpdate */
-        MemberUpdate: {
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
-        };
-        /** MembershipOut */
-        MembershipOut: {
-            workspace: components["schemas"]["WorkspaceOut"];
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
         };
         /** NotificationOut */
         NotificationOut: {
@@ -3160,7 +2175,11 @@ export interface components {
         /** ProfileIn */
         ProfileIn: {
             /** Name */
-            name: string;
+            name?: string | null;
+            /** Default Language */
+            default_language?: string | null;
+            /** External Ai Consent */
+            external_ai_consent?: boolean | null;
         };
         /** ProjectIn */
         ProjectIn: {
@@ -3218,11 +2237,6 @@ export interface components {
              * @default 0
              */
             export_count: number;
-            /**
-             * Pending Approvals
-             * @default 0
-             */
-            pending_approvals: number;
             /** Thumbnail Asset Id */
             thumbnail_asset_id?: string | null;
         };
@@ -3250,8 +2264,18 @@ export interface components {
             name: string;
             /** Password */
             password: string;
-            /** Workspace Name */
-            workspace_name: string;
+        };
+        /** RenderAllIn */
+        RenderAllIn: {
+            /** Preset */
+            preset: string;
+        };
+        /** RenderAllOut */
+        RenderAllOut: {
+            /** Queued */
+            queued: number;
+            /** Skipped */
+            skipped: number;
         };
         /** ResetIn */
         ResetIn: {
@@ -3259,11 +2283,6 @@ export interface components {
             token: string;
             /** New Password */
             new_password: string;
-        };
-        /** RevokeIn */
-        RevokeIn: {
-            /** Reason */
-            reason: string;
         };
         /** SceneOut */
         SceneOut: {
@@ -3300,17 +2319,6 @@ export interface components {
         SegmentUpdate: {
             /** Text */
             text: string;
-        };
-        /** TerritoryIn */
-        TerritoryIn: {
-            /** Country Code */
-            country_code: string;
-            /**
-             * Mode
-             * @default include
-             * @enum {string}
-             */
-            mode: "include" | "exclude";
         };
         /** TokenIn */
         TokenIn: {
@@ -3378,22 +2386,6 @@ export interface components {
             /** Title */
             title: string;
             /**
-             * Rights Declaration
-             * @default false
-             */
-            rights_declaration: boolean;
-            /**
-             * Source Type
-             * @default self_produced
-             * @enum {string}
-             */
-            source_type: "self_produced" | "commissioned" | "licensed" | "public_domain" | "client_supplied";
-            /**
-             * Provenance Notes
-             * @default
-             */
-            provenance_notes: string;
-            /**
              * Description
              * @default
              */
@@ -3414,6 +2406,16 @@ export interface components {
              * @default false
              */
             email_verified: boolean;
+            /**
+             * Default Language
+             * @default en
+             */
+            default_language: string;
+            /**
+             * External Ai Consent
+             * @default false
+             */
+            external_ai_consent: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -3428,72 +2430,34 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /** WebhookIn */
-        WebhookIn: {
-            /** Endpoint Url */
-            endpoint_url: string;
-            /**
-             * Display Name
-             * @default Webhook
-             */
-            display_name: string;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
+        /**
+         * ViralOut
+         * @description Viral meter: 1-10 estimate for short-form (Instagram Reels, YouTube Shorts) with a plain breakdown.
+         */
+        ViralOut: {
+            /** Score */
+            score: number;
+            /** Label */
+            label: string;
+            /** Reels */
+            reels: number;
+            /** Shorts */
+            shorts: number;
+            /** Parts */
+            parts: components["schemas"]["ViralPart"][];
+            /** Tips */
+            tips: string[];
         };
-        /** WorkspaceContextOut */
-        WorkspaceContextOut: {
-            workspace: components["schemas"]["WorkspaceOut"];
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "rights_manager" | "editor" | "viewer";
-            /** Permissions */
-            permissions: string[];
-        };
-        /** WorkspaceCreate */
-        WorkspaceCreate: {
-            /** Name */
-            name: string;
-        };
-        /** WorkspaceOut */
-        WorkspaceOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
-            /** Plan */
-            plan: string;
-            /** Storage Quota Gb */
-            storage_quota_gb: number;
-            /** Processing Quota Minutes */
-            processing_quota_minutes: number;
-            /** Require Separate Approver */
-            require_separate_approver: boolean;
-            /** External Ai Consent */
-            external_ai_consent: boolean;
-            /** Default Language */
-            default_language: string;
-            /** Max Upload Mb */
-            max_upload_mb?: number | null;
-            /** Max Video Minutes */
-            max_video_minutes?: number | null;
-        };
-        /** WorkspaceUpdate */
-        WorkspaceUpdate: {
-            /** Name */
-            name?: string | null;
-            /** Require Separate Approver */
-            require_separate_approver?: boolean | null;
-            /** External Ai Consent */
-            external_ai_consent?: boolean | null;
-            /** Default Language */
-            default_language?: string | null;
+        /** ViralPart */
+        ViralPart: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /** Note */
+            note: string;
         };
     };
     responses: never;
@@ -3853,72 +2817,6 @@ export interface operations {
             };
         };
     };
-    invitation_info_api_invitations__token__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvitationInfo"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    accept_invitation_api_invitations__token__accept_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcceptInviteIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     contact_api_public_contact_post: {
         parameters: {
             query?: never;
@@ -3954,106 +2852,7 @@ export interface operations {
             };
         };
     };
-    create_workspace_api_workspaces_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceContextOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_workspace_api_workspaces__workspace_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceContextOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_workspace_api_workspaces__workspace_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    countries_api_reference_countries_get: {
+    engines_api_engines_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4069,19 +2868,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string;
-                    }[];
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
     };
-    engines_api_workspaces__workspace_id__engines_get: {
+    recheck_gpu_api_engines_gpu_recheck_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
             };
+        };
+    };
+    usage_api_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4097,24 +2916,13 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    usage_api_workspaces__workspace_id__usage_get: {
+    dashboard_api_dashboard_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4130,59 +2938,15 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    dashboard_api_workspaces__workspace_id__dashboard_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_api_workspaces__workspace_id__search_get: {
+    search_api_search_get: {
         parameters: {
             query: {
                 q: string;
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4209,16 +2973,14 @@ export interface operations {
             };
         };
     };
-    list_notifications_api_workspaces__workspace_id__notifications_get: {
+    list_notifications_api_notifications_get: {
         parameters: {
             query?: {
                 unread_only?: boolean;
                 limit?: number;
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4243,13 +3005,11 @@ export interface operations {
             };
         };
     };
-    unread_count_api_workspaces__workspace_id__notifications_unread_count_get: {
+    unread_count_api_notifications_unread_count_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4265,24 +3025,13 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    read_all_api_workspaces__workspace_id__notifications_read_all_post: {
+    read_all_api_notifications_read_all_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4294,24 +3043,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    read_one_api_workspaces__workspace_id__notifications__notification_id__read_post: {
+    read_one_api_notifications__notification_id__read_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 notification_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4335,363 +3074,7 @@ export interface operations {
             };
         };
     };
-    audit_log_api_workspaces__workspace_id__audit_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-                action?: string | null;
-            };
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_members_api_workspaces__workspace_id__members_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_invitations_api_workspaces__workspace_id__invitations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvitationOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    invite_member_api_workspaces__workspace_id__invitations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InviteIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvitationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    revoke_invitation_api_workspaces__workspace_id__invitations__invitation_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                invitation_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_member_api_workspaces__workspace_id__members__member_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                member_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_member_api_workspaces__workspace_id__members__member_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                member_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_keys_api_workspaces__workspace_id__api_keys_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeyOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_key_api_workspaces__workspace_id__api_keys_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApiKeyCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeyCreated"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    revoke_key_api_workspaces__workspace_id__api_keys__key_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_workspace_api_workspaces__workspace_id__delete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteWorkspaceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_projects_api_workspaces__workspace_id__projects_get: {
+    list_projects_api_projects_get: {
         parameters: {
             query?: {
                 q?: string | null;
@@ -4700,9 +3083,7 @@ export interface operations {
                 order?: "asc" | "desc";
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4727,13 +3108,11 @@ export interface operations {
             };
         };
     };
-    create_project_api_workspaces__workspace_id__projects_post: {
+    create_project_api_projects_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -4762,13 +3141,12 @@ export interface operations {
             };
         };
     };
-    read_project_api_workspaces__workspace_id__projects__project_id__get: {
+    read_project_api_projects__project_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4794,13 +3172,12 @@ export interface operations {
             };
         };
     };
-    delete_project_api_workspaces__workspace_id__projects__project_id__delete: {
+    delete_project_api_projects__project_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4824,13 +3201,12 @@ export interface operations {
             };
         };
     };
-    update_project_api_workspaces__workspace_id__projects__project_id__patch: {
+    update_project_api_projects__project_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4860,7 +3236,7 @@ export interface operations {
             };
         };
     };
-    project_activity_api_workspaces__workspace_id__projects__project_id__activity_get: {
+    project_activity_api_projects__project_id__activity_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -4868,7 +3244,6 @@ export interface operations {
             header?: never;
             path: {
                 project_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4894,21 +3269,17 @@ export interface operations {
             };
         };
     };
-    list_media_api_workspaces__workspace_id__media_get: {
+    list_media_api_media_get: {
         parameters: {
             query?: {
                 q?: string | null;
                 project_id?: string | null;
                 status?: string | null;
-                source_type?: string | null;
-                access_state?: string | null;
                 sort?: "created" | "title" | "duration" | "size";
                 order?: "asc" | "desc";
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4933,13 +3304,12 @@ export interface operations {
             };
         };
     };
-    read_media_api_workspaces__workspace_id__media__asset_id__get: {
+    read_media_api_media__asset_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4965,13 +3335,12 @@ export interface operations {
             };
         };
     };
-    delete_media_api_workspaces__workspace_id__media__asset_id__delete: {
+    delete_media_api_media__asset_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -4995,13 +3364,12 @@ export interface operations {
             };
         };
     };
-    update_media_api_workspaces__workspace_id__media__asset_id__patch: {
+    update_media_api_media__asset_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5031,19 +3399,18 @@ export interface operations {
             };
         };
     };
-    upload_media_api_workspaces__workspace_id__projects__project_id__media_post: {
+    upload_media_api_projects__project_id__media_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_upload_media_api_workspaces__workspace_id__projects__project_id__media_post"];
+                "multipart/form-data": components["schemas"]["Body_upload_media_api_projects__project_id__media_post"];
             };
         };
         responses: {
@@ -5067,7 +3434,178 @@ export interface operations {
             };
         };
     };
-    stream_media_api_workspaces__workspace_id__media__asset_id__stream_get: {
+    import_from_link_api_projects__project_id__imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_import_api_media__asset_id__import_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_local_media_api_projects__project_id__media_local_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalAssetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_local_analysis_api_media__asset_id__local_analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalAnalysisIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    local_analysis_failed_api_media__asset_id__local_analysis_failed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalExportFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_media_api_media__asset_id__stream_get: {
         parameters: {
             query?: {
                 variant?: "proxy" | "original";
@@ -5075,7 +3613,6 @@ export interface operations {
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5101,13 +3638,12 @@ export interface operations {
             };
         };
     };
-    media_thumbnail_api_workspaces__workspace_id__media__asset_id__thumbnail_get: {
+    media_thumbnail_api_media__asset_id__thumbnail_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5133,14 +3669,13 @@ export interface operations {
             };
         };
     };
-    scene_thumbnail_api_workspaces__workspace_id__media__asset_id__scenes__scene_id__thumbnail_get: {
+    scene_thumbnail_api_media__asset_id__scenes__scene_id__thumbnail_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
                 scene_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5166,13 +3701,12 @@ export interface operations {
             };
         };
     };
-    process_media_api_workspaces__workspace_id__media__asset_id__process_post: {
+    process_media_api_media__asset_id__process_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5202,7 +3736,7 @@ export interface operations {
             };
         };
     };
-    list_jobs_api_workspaces__workspace_id__jobs_get: {
+    list_jobs_api_jobs_get: {
         parameters: {
             query?: {
                 status?: string | null;
@@ -5211,9 +3745,7 @@ export interface operations {
                 limit?: number;
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -5238,13 +3770,12 @@ export interface operations {
             };
         };
     };
-    read_job_api_workspaces__workspace_id__jobs__job_id__get: {
+    read_job_api_jobs__job_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 job_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5270,13 +3801,12 @@ export interface operations {
             };
         };
     };
-    retry_job_api_workspaces__workspace_id__jobs__job_id__retry_post: {
+    retry_job_api_jobs__job_id__retry_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 job_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5302,13 +3832,12 @@ export interface operations {
             };
         };
     };
-    cancel_job_api_workspaces__workspace_id__jobs__job_id__cancel_post: {
+    cancel_job_api_jobs__job_id__cancel_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 job_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5334,13 +3863,12 @@ export interface operations {
             };
         };
     };
-    read_transcript_api_workspaces__workspace_id__media__asset_id__transcript_get: {
+    read_transcript_api_media__asset_id__transcript_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5366,19 +3894,18 @@ export interface operations {
             };
         };
     };
-    import_transcript_api_workspaces__workspace_id__media__asset_id__transcript_import_post: {
+    import_transcript_api_media__asset_id__transcript_import_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_import_transcript_api_workspaces__workspace_id__media__asset_id__transcript_import_post"];
+                "multipart/form-data": components["schemas"]["Body_import_transcript_api_media__asset_id__transcript_import_post"];
             };
         };
         responses: {
@@ -5402,14 +3929,13 @@ export interface operations {
             };
         };
     };
-    edit_segment_api_workspaces__workspace_id__media__asset_id__transcript_segments__segment_id__patch: {
+    edit_segment_api_media__asset_id__transcript_segments__segment_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
                 segment_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5439,13 +3965,12 @@ export interface operations {
             };
         };
     };
-    transcript_srt_api_workspaces__workspace_id__media__asset_id__transcript_srt_get: {
+    transcript_srt_api_media__asset_id__transcript_srt_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5471,13 +3996,12 @@ export interface operations {
             };
         };
     };
-    list_scenes_api_workspaces__workspace_id__media__asset_id__scenes_get: {
+    list_scenes_api_media__asset_id__scenes_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5503,13 +4027,12 @@ export interface operations {
             };
         };
     };
-    media_overview_api_workspaces__workspace_id__media__asset_id__overview_get: {
+    media_overview_api_media__asset_id__overview_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 asset_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5537,13 +4060,11 @@ export interface operations {
             };
         };
     };
-    limits_api_workspaces__workspace_id__limits_get: {
+    limits_api_limits_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -5557,24 +4078,14 @@ export interface operations {
                     "application/json": components["schemas"]["LimitsOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    start_upload_api_workspaces__workspace_id__projects__project_id__uploads_post: {
+    start_upload_api_projects__project_id__uploads_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 project_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5604,15 +4115,13 @@ export interface operations {
             };
         };
     };
-    list_uploads_api_workspaces__workspace_id__uploads_get: {
+    list_uploads_api_uploads_get: {
         parameters: {
             query?: {
                 project_id?: string | null;
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -5637,13 +4146,12 @@ export interface operations {
             };
         };
     };
-    get_upload_api_workspaces__workspace_id__uploads__upload_id__get: {
+    get_upload_api_uploads__upload_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 upload_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5669,13 +4177,12 @@ export interface operations {
             };
         };
     };
-    abort_upload_api_workspaces__workspace_id__uploads__upload_id__delete: {
+    abort_upload_api_uploads__upload_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 upload_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5699,7 +4206,7 @@ export interface operations {
             };
         };
     };
-    put_chunk_api_workspaces__workspace_id__uploads__upload_id__chunk_put: {
+    put_chunk_api_uploads__upload_id__chunk_put: {
         parameters: {
             query: {
                 offset: number;
@@ -5707,7 +4214,6 @@ export interface operations {
             header?: never;
             path: {
                 upload_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5733,13 +4239,12 @@ export interface operations {
             };
         };
     };
-    complete_upload_api_workspaces__workspace_id__uploads__upload_id__complete_post: {
+    complete_upload_api_uploads__upload_id__complete_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 upload_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5765,13 +4270,11 @@ export interface operations {
             };
         };
     };
-    presets_api_workspaces__workspace_id__export_presets_get: {
+    presets_api_export_presets_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -5785,18 +4288,9 @@ export interface operations {
                     "application/json": components["schemas"]["PresetOut"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    list_clips_api_workspaces__workspace_id__clips_get: {
+    list_clips_api_clips_get: {
         parameters: {
             query?: {
                 project_id?: string | null;
@@ -5805,9 +4299,7 @@ export interface operations {
                 limit?: number;
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -5832,13 +4324,11 @@ export interface operations {
             };
         };
     };
-    create_clip_api_workspaces__workspace_id__clips_post: {
+    create_clip_api_clips_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -5867,13 +4357,12 @@ export interface operations {
             };
         };
     };
-    read_clip_api_workspaces__workspace_id__clips__clip_id__get: {
+    read_clip_api_clips__clip_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5899,13 +4388,12 @@ export interface operations {
             };
         };
     };
-    delete_clip_api_workspaces__workspace_id__clips__clip_id__delete: {
+    delete_clip_api_clips__clip_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5929,13 +4417,12 @@ export interface operations {
             };
         };
     };
-    update_clip_api_workspaces__workspace_id__clips__clip_id__patch: {
+    update_clip_api_clips__clip_id__patch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -5965,13 +4452,117 @@ export interface operations {
             };
         };
     };
-    accept_clip_api_workspaces__workspace_id__clips__clip_id__accept_post: {
+    caption_layout_api_clips__clip_id__caption_layout_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_instructions_api_media__asset_id__instructions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstructionsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_parts_api_media__asset_id__ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    polish_clip_api_clips__clip_id__polish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
             };
             cookie?: never;
         };
@@ -5997,13 +4588,12 @@ export interface operations {
             };
         };
     };
-    reject_clip_api_workspaces__workspace_id__clips__clip_id__reject_post: {
+    auto_reframe_api_clips__clip_id__auto_reframe_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6029,13 +4619,210 @@ export interface operations {
             };
         };
     };
-    clip_subtitles_api_workspaces__workspace_id__clips__clip_id__subtitles_get: {
+    set_framing_api_clips__clip_id__framing_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FramingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_moments_api_media__asset_id__find_moments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindMomentsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    render_all_api_media__asset_id__render_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenderAllIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderAllOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exports_zip_api_media__asset_id__exports_zip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_clip_api_clips__clip_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_clip_api_clips__clip_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clip_subtitles_api_clips__clip_id__subtitles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
             };
             cookie?: never;
         };
@@ -6061,13 +4848,12 @@ export interface operations {
             };
         };
     };
-    get_captions_api_workspaces__workspace_id__clips__clip_id__captions_get: {
+    get_captions_api_clips__clip_id__captions_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6093,13 +4879,12 @@ export interface operations {
             };
         };
     };
-    put_captions_api_workspaces__workspace_id__clips__clip_id__captions_put: {
+    put_captions_api_clips__clip_id__captions_put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6129,13 +4914,12 @@ export interface operations {
             };
         };
     };
-    reset_captions_api_workspaces__workspace_id__clips__clip_id__captions_delete: {
+    reset_captions_api_clips__clip_id__captions_delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6161,13 +4945,12 @@ export interface operations {
             };
         };
     };
-    captions_srt_api_workspaces__workspace_id__clips__clip_id__captions_srt_get: {
+    captions_srt_api_clips__clip_id__captions_srt_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clip_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6193,42 +4976,7 @@ export interface operations {
             };
         };
     };
-    clip_rights_api_workspaces__workspace_id__clips__clip_id__rights_get: {
-        parameters: {
-            query?: {
-                use?: "social_short_form" | "promotional" | "educational" | "internal_review" | "broadcast" | "paid_advertising";
-                territory?: string;
-            };
-            header?: never;
-            path: {
-                clip_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_exports_api_workspaces__workspace_id__exports_get: {
+    list_exports_api_exports_get: {
         parameters: {
             query?: {
                 project_id?: string | null;
@@ -6237,9 +4985,7 @@ export interface operations {
                 limit?: number;
             };
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -6264,13 +5010,11 @@ export interface operations {
             };
         };
     };
-    request_export_api_workspaces__workspace_id__exports_post: {
+    request_export_api_exports_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                workspace_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -6299,13 +5043,82 @@ export interface operations {
             };
         };
     };
-    read_export_api_workspaces__workspace_id__exports__export_id__get: {
+    local_export_complete_api_exports__export_id__local_complete_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 export_id: string;
-                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalExportDoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    local_export_fail_api_exports__export_id__local_fail_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalExportFailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_export_api_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
             };
             cookie?: never;
         };
@@ -6331,26 +5144,23 @@ export interface operations {
             };
         };
     };
-    export_events_api_workspaces__workspace_id__exports__export_id__events_get: {
+    delete_export_api_exports__export_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 export_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ApprovalEventOut"][];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6363,85 +5173,12 @@ export interface operations {
             };
         };
     };
-    approve_export_api_workspaces__workspace_id__exports__export_id__approve_post: {
+    retry_export_api_exports__export_id__retry_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 export_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reject_export_api_workspaces__workspace_id__exports__export_id__reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                export_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    retry_export_api_workspaces__workspace_id__exports__export_id__retry_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                export_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6467,13 +5204,12 @@ export interface operations {
             };
         };
     };
-    stream_export_api_workspaces__workspace_id__exports__export_id__stream_get: {
+    stream_export_api_exports__export_id__stream_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 export_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6499,13 +5235,12 @@ export interface operations {
             };
         };
     };
-    download_export_api_workspaces__workspace_id__exports__export_id__download_get: {
+    download_export_api_exports__export_id__download_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 export_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6531,13 +5266,12 @@ export interface operations {
             };
         };
     };
-    export_captions_api_workspaces__workspace_id__exports__export_id__captions_srt_get: {
+    export_captions_api_exports__export_id__captions_srt_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 export_id: string;
-                workspace_id: string;
             };
             cookie?: never;
         };
@@ -6550,1185 +5284,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_holders_api_workspaces__workspace_id__rights_holders_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HolderOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_holder_api_workspaces__workspace_id__rights_holders_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HolderIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HolderOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_holder_api_workspaces__workspace_id__rights_holders__holder_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holder_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_holder_api_workspaces__workspace_id__rights_holders__holder_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holder_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HolderIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HolderOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_distributors_api_workspaces__workspace_id__distributors_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DistributorOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_distributor_api_workspaces__workspace_id__distributors_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DistributorIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DistributorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_distributor_api_workspaces__workspace_id__distributors__distributor_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                distributor_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_distributor_api_workspaces__workspace_id__distributors__distributor_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                distributor_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DistributorIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DistributorOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_licences_api_workspaces__workspace_id__licences_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-                asset_id?: string | null;
-                q?: string | null;
-                expiring_within_days?: number | null;
-            };
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_licence_api_workspaces__workspace_id__licences_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LicenceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_licence_api_workspaces__workspace_id__licences__licence_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_licence_api_workspaces__workspace_id__licences__licence_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LicenceUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_licence_api_workspaces__workspace_id__licences__licence_id__submit_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_licence_api_workspaces__workspace_id__licences__licence_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reject_licence_api_workspaces__workspace_id__licences__licence_id__reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    revoke_licence_route_api_workspaces__workspace_id__licences__licence_id__revoke_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RevokeIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    link_assets_api_workspaces__workspace_id__licences__licence_id__assets_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssetLinkIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    unlink_asset_api_workspaces__workspace_id__licences__licence_id__assets__asset_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                asset_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenceDetailOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    licence_events_api_workspaces__workspace_id__licences__licence_id__events_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApprovalEventOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_evidence_api_workspaces__workspace_id__licences__licence_id__evidence_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                licence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_add_evidence_api_workspaces__workspace_id__licences__licence_id__evidence_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EvidenceOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    download_evidence_api_workspaces__workspace_id__evidence__evidence_id__download_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                evidence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_evidence_api_workspaces__workspace_id__evidence__evidence_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                evidence_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_rights_api_workspaces__workspace_id__rights_check_get: {
-        parameters: {
-            query: {
-                asset_id: string;
-                use?: "social_short_form" | "promotional" | "educational" | "internal_review" | "broadcast" | "paid_advertising";
-                territory?: string;
-                duration_s?: number | null;
-            };
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rights_overview_api_workspaces__workspace_id__rights_overview_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    scan_expiry_api_workspaces__workspace_id__rights_scan_expiry_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_integrations_api_workspaces__workspace_id__integrations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntegrationOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_webhook_api_workspaces__workspace_id__integrations_webhook_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WebhookIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntegrationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_webhook_api_workspaces__workspace_id__integrations_webhook_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rotate_secret_api_workspaces__workspace_id__integrations_webhook_rotate_secret_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntegrationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    test_webhook_api_workspaces__workspace_id__integrations_webhook_test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntegrationOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_records_api_workspaces__workspace_id__distribution_records_get: {
-        parameters: {
-            query?: {
-                export_id?: string | null;
-                status?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DistributionRecordOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    distribute_api_workspaces__workspace_id__exports__export_id__distribute_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                export_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DistributeIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DistributionRecordOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    download_package_api_workspaces__workspace_id__distribution_records__record_id__package_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    analytics_api_workspaces__workspace_id__analytics_get: {
-        parameters: {
-            query?: {
-                days?: number;
-                project_id?: string | null;
-            };
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ingest_api_v1_analytics_events_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "x-api-key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnalyticsBatchIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
                 };
             };
             /** @description Validation Error */

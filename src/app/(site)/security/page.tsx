@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Security", description: "How CLIPFORGE protects your footage, your rights data and your accounts." };
+export const metadata: Metadata = { title: "Security", description: "How CLIPFORGE protects your footage and your account." };
 
 const SECTIONS = [
   {
@@ -11,8 +11,8 @@ const SECTIONS = [
     title: "Your footage stays on your infrastructure",
     items: [
       "Transcription (Whisper), scene detection, topic analysis and rendering run on the servers you deploy to, using open-source software. No footage or transcripts are sent to third-party AI services by default.",
-      "An optional external transcription provider exists. It is disabled unless the server has credentials AND a workspace admin switches on external AI processing; the setting is labelled as sending data off-machine.",
-      "Source files, proxies, thumbnails and exports are private. They are only reachable through the API after authentication, role and rights checks, or through short-lived signed links that are also rights-checked.",
+      "An optional external transcription provider exists. It is disabled unless the server has credentials AND you switch on external AI processing in your account settings; the setting is labelled as sending data off-machine.",
+      "Source files, proxies, thumbnails and exports are private. They are only reachable through the API after authentication, and only by the account that owns them.",
     ],
   },
   {
@@ -21,17 +21,17 @@ const SECTIONS = [
     items: [
       "Passwords are hashed with scrypt, screened against common and personal choices, and never stored or logged in plain text.",
       "Sessions use httpOnly, SameSite cookies. Changing a password or choosing “sign out other devices” invalidates every other session immediately.",
-      "Repeated failed sign-ins trigger rate limits and a temporary account lock. Password-reset and invitation links are signed, time-limited and single-use; reset responses never reveal whether an account exists.",
-      "Role-based access control (viewer, editor, rights manager, admin, owner) is enforced on the server for every request. Workspaces are isolated: a user outside a workspace receives the same “not found” as for a workspace that doesn't exist.",
+      "Repeated failed sign-ins trigger rate limits and a temporary account lock. Password-reset and email-verification links are signed, time-limited and single-use; reset responses never reveal whether an account exists.",
+      "Every project, video, clip and export belongs to one account, and that is enforced on the server for every request. Another user's item returns the same “not found” as one that doesn't exist.",
     ],
   },
   {
     icon: ShieldCheck,
-    title: "Rights controls that can't be bypassed from the browser",
+    title: "Nothing leaves without you",
     items: [
-      "Licence scope, territory, expiry, permitted use, derivative rights and clip-length caps are evaluated by the server when an export is requested, before and after rendering, at approval, on every download or stream, and on every distribution.",
-      "Revoking a licence suspends affected assets, invalidates dependent exports, cancels queued work and flags delivered packages for takedown — in a single transaction.",
-      "Nothing is published automatically. Distribution requires an approved export, a fresh rights check for the chosen territory and an explicit human confirmation.",
+      "Exports are rendered on request and available only to the account that created them. Download and streaming links require a signed-in session.",
+      "Deleting a video or project removes its clips, exports and stored files, and cancels any queued work for it.",
+      "Nothing is published automatically. CLIPFORGE produces files for you to download; it never posts to a platform on your behalf.",
     ],
   },
   {
@@ -41,16 +41,15 @@ const SECTIONS = [
       "Data is stored in PostgreSQL and in private object storage (S3-compatible) or on an encrypted volume. Deployers should enable encryption at rest for both; the object-storage integration requests server-side encryption by default.",
       "All traffic is intended to be served over HTTPS; production mode refuses to start without secure cookies and an https public URL. Security headers (HSTS, frame, content-type and referrer policies) are set.",
       "Uploads are validated: file-type allow-list, decoded as real video, size and duration limits, SHA-256 checksum, and generated storage keys so user-supplied filenames are never used as paths.",
-      "Deleting a workspace permanently erases its database records and all of its stored files.",
+      "Deleting a project permanently erases its database records and all of its stored files.",
     ],
   },
   {
     icon: ScrollText,
     title: "Auditability",
     items: [
-      "A tamper-evident trail records who uploaded, processed, edited, approved, downloaded, revoked and invited, with timestamps and IP addresses, and is available to workspace admins.",
-      "Every upload stores the ownership declaration with the user and time, and the file's SHA-256, so provenance questions have an answer.",
-      "Rendered packages include a rights certificate documenting the licence relied on and the checks passed.",
+      "An audit trail records sign-ins, uploads, processing, edits, exports, downloads and deletions, with timestamps and IP addresses.",
+      "Every upload stores the uploader, the time and the file's SHA-256, so provenance questions have an answer.",
     ],
   },
   {
@@ -69,7 +68,7 @@ export default function SecurityPage() {
       <p className="text-xs font-semibold uppercase tracking-wider text-accent-strong">Security overview</p>
       <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight">Designed so you can answer a client's due-diligence questions</h1>
       <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted">
-        CLIPFORGE handles other people's footage and the contracts that govern it. This page describes how the product behaves; where a protection depends on how you deploy it, we say so.
+        CLIPFORGE handles your recordings, some of which belong to your clients. This page describes how the product behaves; where a protection depends on how you deploy it, we say so.
       </p>
       <div className="mt-12 space-y-6">
         {SECTIONS.map(({ icon: Icon, title, items }) => (

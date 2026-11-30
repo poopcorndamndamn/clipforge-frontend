@@ -1,14 +1,16 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Captions, Check, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, ShieldCheck, SkipBack, Type, Wand2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { DecisionPanel } from "@/components/app/media-bits";
 import { ErrorState, KeyValue, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
 import { Timeline } from "@/components/app/timeline";
+import { CaptionPreview } from "@/components/app/caption-preview";
+import { ViralPanel } from "@/components/app/viral-meter";
+import { ANIMATIONS, CAPTION_STYLES, HIGHLIGHT_COLORS, type CaptionLine, lineAt } from "@/lib/captions";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress, Slider, Switch, Tabs, TabsList, TabsTrigger } from "@/components/ui/controls";
@@ -16,16 +18,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Field } from "@/components/ui/form";
 import { Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip } from "@/components/ui/menus";
-import { api, ApiError } from "@/lib/api";
-import { ASPECTS, EXPORT_STATUS, USE_CODES } from "@/lib/constants";
+import { api } from "@/lib/api";
+import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
+import { useVideoSource } from "@/lib/local/use-video-source";
+import { useLocalWork } from "@/lib/local/work";
+import { ASPECTS, EXPORT_STATUS } from "@/lib/constants";
+import { type FocusTrack, activeTrack, focusAt } from "@/lib/framing";
 import { cropFractions, focusFromPointer } from "@/lib/reframe";
-import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
-import type { Asset, Clip, Country, Cue, Decision, Export, Preset, Scene } from "@/lib/types";
+import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
+import type { Asset, Clip, Cue, Export, Preset, Scene } from "@/lib/types";
 import { CaptionEditor } from "@/components/app/caption-editor";
 import { cn, clamp, formatBytes, formatDuration, relativeTime } from "@/lib/utils";
 
-type Draft = Pick<Clip, "title" | "start_s" | "end_s" | "aspect_ratio" | "reframe_mode" | "focus_x" | "focus_y" | "zoom" | "subtitles_enabled" | "subtitle_position" | "subtitle_size" | "title_overlay">;
-const FIELDS: (keyof Draft)[] = ["title", "start_s", "end_s", "aspect_ratio", "reframe_mode", "focus_x", "focus_y", "zoom", "subtitles_enabled", "subtitle_position", "subtitle_size", "title_overlay"];
+type Draft = Pick<Clip, "title" | "start_s" | "end_s" | "aspect_ratio" | "reframe_mode" | "focus_x" | "focus_y" | "zoom" | "subtitles_enabled" | "subtitle_position" | "subtitle_size" | "title_overlay" | "caption_style" | "caption_opts">;
+const FIELDS: (keyof Draft)[] = ["title", "start_s", "end_s", "aspect_ratio", "reframe_mode", "focus_x", "focus_y", "zoom", "subtitles_enabled", "subtitle_position", "subtitle_size", "title_overlay", "caption_style", "caption_opts"];
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -41,24 +47,31 @@ function useWidth() {
 
 export default function ClipEditorPage() {
   const { id } = useParams<{ id: string }>();
-  const { wid, can } = useSession();
+  const { user } = useSession();
   const qc = useQueryClient();
-  const clipQ = useWsQuery<Clip>(["clip", id], `/clips/${id}`);
+  const clipQ = useApiQuery<Clip>(["clip", id], `/clips/${id}`);
   const clip = clipQ.data;
   const assetId = clip?.asset_id;
-  const assetQ = useWsQuery<Asset>(["media", assetId], assetId ? `/media/${assetId}` : null);
-  const scenesQ = useWsQuery<Scene[]>(["scenes", assetId], assetId && assetQ.data?.access_state === "active" ? `/media/${assetId}/scenes` : null);
+  const assetQ = useApiQuery<Asset>(["media", assetId], assetId ? `/media/${assetId}` : null);
+  const scenesQ = useApiQuery<Scene[]>(["scenes", assetId], assetId ? `/media/${assetId}/scenes` : null);
   const [liveCues, setLiveCues] = useState<Cue[]>([]);
-  const presetsQ = useWsQuery<Preset[]>(["presets"], "/export-presets", { staleTime: Infinity });
-  const exportsQ = useWsQuery<Export[]>(["exports", "clip", id], `/exports?clip_id=${id}`, {
+  const presetsQ = useApiQuery<Preset[]>(["presets"], "/export-presets", { staleTime: Infinity });
+  const layoutQ = useApiQuery<{ lines: CaptionLine[] }>(["caption-layout", id, clip?.updated_at], clip ? `/clips/${id}/caption-layout` : null);
+  const exportsQ = useApiQuery<Export[]>(["exports", "clip", id], `/exports?clip_id=${id}`, {
     refetchInterval: (q) => (q.state.data?.some((e) => e.status === "queued" || e.status === "rendering") ? 1200 : false),
   });
-  const countries = useQuery({ queryKey: ["countries"], queryFn: () => api.get<Country[]>("/reference/countries"), staleTime: Infinity });
   useCrumb(clip?.title);
 
   const asset = assetQ.data;
-  const suspended = !!asset && asset.access_state !== "active";
-  const canEdit = can("clip:write") && !suspended;
+  const canEdit = true;
+  const work = useLocalWork();
+  const source = useVideoSource(asset);
+  const [caps, setCaps] = useState<DeviceCaps | null>(null);
+  useEffect(() => void detectCaps().then(setCaps), []);
+  const deviceOk = !!caps && !blockingReason(caps);
+  const [renderOn, setRenderOn] = useState<"device" | "server">("device");
+  // Device-only videos can only be rendered here; uploaded ones can use either.
+  const onDevice = !!asset?.source_local || (deviceOk && renderOn === "device");
 
   // ---- local draft with debounced autosave --------------------------------------------------
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -79,16 +92,16 @@ export default function ClipEditorPage() {
     if (!Object.keys(patch).length) return;
     setSaveState("saving");
     try {
-      const updated = await api.patch<Clip>(`/workspaces/${wid}/clips/${id}`, patch);
-      // Keep the cached clip current: dependent queries (captions in range, live rights check) key off `updated_at`.
-      qc.setQueryData(["ws", wid, "clip", id], updated);
+      const updated = await api.patch<Clip>(`/clips/${id}`, patch);
+      // Keep the cached clip current: dependent queries (captions in range) key off `updated_at`.
+      qc.setQueryData(["u", user.id, "clip", id], updated);
       setSaveState("saved");
     } catch (e) {
       pending.current = { ...patch, ...pending.current };
       setSaveState("error");
       toast.error(e instanceof Error ? e.message : "Couldn't save");
     }
-  }, [wid, id, qc]);
+  }, [user.id, id, qc]);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
 
   const update = useCallback(
@@ -163,37 +176,103 @@ export default function ClipEditorPage() {
   }, [toggle, seek, update, canEdit, asset?.duration_s]);
 
   // ---- export panel state --------------------------------------------------------------------
-  const [use, setUse] = useState("social_short_form");
-  const [territory, setTerritory] = useState("WORLDWIDE");
   const [presetId, setPresetId] = useState<string>("");
-  const [blocked, setBlocked] = useState<Decision | null>(null);
   const [previewExport, setPreviewExport] = useState<Export | null>(null);
 
-  const presets = useMemo(() => (presetsQ.data ?? []).filter((p) => p.aspect === draft?.aspect_ratio), [presetsQ.data, draft?.aspect_ratio]);
+  const presets = useMemo(() => (presetsQ.data ?? []).filter((p) => p.aspect === draft?.aspect_ratio).sort((a, b) => b.width - a.width), [presetsQ.data, draft?.aspect_ratio]);
   useEffect(() => {
-    if (presets.length && !presets.some((p) => p.id === presetId)) setPresetId(presets[presets.length > 1 ? 1 : 0]!.id);
+    if (presets.length && !presets.some((p) => p.id === presetId)) setPresetId(presets[0]!.id); // the sharpest resolution first: 1080p
   }, [presets, presetId]);
 
-  const rights = useWsQuery<Decision>(["clip-rights", id, use, territory, clip?.updated_at], clip ? `/clips/${id}/rights?use=${use}&territory=${territory}` : null);
-  const requestExport = useWsMutation<void, Export>(
-    async (w) => {
+  const requestExport = useApiMutation<void, Export | null>(
+    async () => {
       if (timer.current) clearTimeout(timer.current);
       await flush();
-      return api.post(`/workspaces/${w}/exports`, { clip_id: id, preset: presetId, intended_use: use, target_territory: territory });
+      if (!onDevice) return api.post<Export>("/exports", { clip_id: id, preset: presetId });
+      if (!clip) return null;
+      const preset = presetsQ.data?.find((p) => p.id === presetId);
+      if (!preset) throw new Error("Choose a preset first.");
+      if (caps && blockingReason(caps)) throw new Error(blockingReason(caps)!);
+      let src = source.src;
+      if (!src) {
+        const r = await source.chooseFile();
+        if (!r.ok || !r.file) {
+          if (r.message) throw new Error(r.message);
+          return null; // the user closed the file picker
+        }
+        src = { kind: "file", file: r.file };
+      }
+      work.startRender(clip, preset, src);
+      return null;
     },
     {
-      success: "Render queued. You'll be able to review it once it finishes.",
+      success: (out) => (out ? "Render queued. Your MP4 appears below as soon as it finishes." : "Rendering on your device. The MP4 saves to your downloads when it finishes."),
       invalidate: [["exports"], ["jobs"], ["dashboard"]],
-      onSuccess: () => setBlocked(null),
-      silentError: true,
     },
   );
-  useEffect(() => {
-    const e = requestExport.error;
-    if (e instanceof ApiError && e.code === "rights_blocked") setBlocked(e.details as Decision);
-    else if (e) toast.error(e.message);
-  }, [requestExport.error]);
-  useEffect(() => setBlocked(null), [use, territory, draft?.start_s, draft?.end_s, presetId]);
+  // The camera path to play while previewing: only while the crop is still the one the analysis made.
+  const manualCrop = !!clip && !!draft && (draft.focus_x !== clip.focus_x || draft.focus_y !== clip.focus_y || draft.zoom !== clip.zoom);
+  const followTrack = useMemo(() => activeTrack(clip?.framing, draft?.reframe_mode ?? "crop", manualCrop), [clip?.framing, draft?.reframe_mode, manualCrop]);
+  // The analysis result is stored by the server already: put it into the draft and the cache without queueing a save
+  // (saving a crop value would count as the owner taking the crop into their own hands).
+  const adopt = useCallback(
+    (c: Clip) => {
+      qc.setQueryData(["u", user.id, "clip", id], c);
+      setDraft((d) => (d ? { ...d, focus_x: c.focus_x, focus_y: c.focus_y, zoom: c.zoom, start_s: c.start_s, end_s: c.end_s } : d));
+    },
+    [qc, user.id, id],
+  );
+  const autoReframe = useApiMutation<void, Clip>(
+    async () => {
+      if (timer.current) clearTimeout(timer.current);
+      await flush();
+      if (asset?.source_local) {
+        // The video stays on this device, so the faces are found here and only their positions go to the server.
+        let src = source.src;
+        if (!src) {
+          const r = await source.chooseFile();
+          if (!r.ok || !r.file) throw new Error(r.message ?? "Select the video file so CLIPFORGE can look for the speaker on your device.");
+          src = { kind: "file", file: r.file };
+        }
+        return work.findSpeaker(clip!, src);
+      }
+      return api.post<Clip>(`/clips/${id}/auto-reframe`);
+    },
+    {
+      success: (c) => (c.framing?.mode === "follow" ? "Following the speaker" : c.framing?.mode === "static" ? "Centred on the speaker" : "No speaker found: kept a steady centre crop"),
+      invalidate: [["clip"]],
+      onSuccess: adopt,
+    },
+  );
+  const polishClip = useApiMutation<void, Clip>(
+    async () => {
+      if (timer.current) clearTimeout(timer.current);
+      await flush();
+      return api.post<Clip>(`/clips/${id}/polish`);
+    },
+    {
+      success: "Cut tidied: it now starts and ends on a full sentence",
+      invalidate: [["clip"], ["caption-layout"], ["captions"]],
+      onSuccess: (c) => {
+        adopt(c);
+        seek(c.start_s);
+      },
+    },
+  );
+  const stopFollowing = useApiMutation<void, Clip>(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    await flush();
+    return api.patch<Clip>(`/clips/${id}`, { follow_speaker: false });
+  }, { success: "Stopped following. The crop stays where it is", invalidate: [["clip"]], onSuccess: adopt });
+  const opts = (draft?.caption_opts ?? {}) as { chunk?: number; highlight?: string; animation?: string; emoji?: boolean };
+  const setOpt = (key: string, value: unknown) => {
+    const next: Record<string, unknown> = { ...opts };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+    update({ caption_opts: Object.keys(next).length ? next : null });
+  };
+  const removeExport = useApiMutation<string>((exportId) => api.del(`/exports/${exportId}`), { invalidate: [["exports"]] });
+  const liveRender = work.tasks.some((t) => t.kind === "render" && t.href === `/editor/${id}` && t.stage !== "done" && t.stage !== "error");
 
   if (clipQ.error) return <ErrorState error={clipQ.error} onRetry={clipQ.refetch} title="Clip unavailable" />;
   if (!clip || !draft || !asset) return <PageSkeleton />;
@@ -202,7 +281,8 @@ export default function ClipEditorPage() {
   const aspect = ASPECTS.find((a) => a.value === draft.aspect_ratio)!;
   const sceneRanges = (scenesQ.data ?? []).map((s) => ({ start: s.start_s, end: s.end_s }));
   const exportsList = exportsQ.data ?? [];
-  const activeRender = exportsList.some((e) => e.status === "queued" || e.status === "rendering");
+  const isStale = (e: Export) => e.local && e.status === "rendering" && !liveRender; // the tab was closed mid-render
+  const activeRender = exportsList.some((e) => (e.status === "queued" || e.status === "rendering") && !isStale(e));
 
   return (
     <div className="-mt-2">
@@ -224,21 +304,11 @@ export default function ClipEditorPage() {
             from{" "}
             <Link href={`/media/${asset.id}`} className="underline-offset-2 hover:text-foreground hover:underline">
               {asset.title}
-            </Link>{" "}
-            · rights record <span className="font-mono">{clip.licence_reference}</span>
+            </Link>
           </p>
         </div>
         <SaveIndicator state={saveState} canEdit={canEdit} />
       </div>
-
-      {suspended && (
-        <div role="alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/30 bg-danger/[0.07] p-3.5 text-[13.5px]">
-          <ShieldCheck className="size-5 shrink-0 text-danger" />
-          <span>
-            The source asset is <b>{asset.access_state}</b>. This clip is read-only and can&apos;t be previewed or exported. {asset.access_state_reason}
-          </span>
-        </div>
-      )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">
@@ -257,44 +327,46 @@ export default function ClipEditorPage() {
               </Tabs>
               <span className="hidden text-xs text-subtle sm:block">Preview approximates the final render</span>
             </div>
-            {suspended ? (
-              <div className="checker grid h-72 place-items-center rounded-xl text-sm text-muted">Preview disabled</div>
-            ) : (
-              <Stage
-                wid={wid}
-                asset={asset}
-                video={video}
-                draft={draft}
-                aspect={aspect.ratio}
-                view={view}
-                cues={liveCues}
-                playhead={playhead}
-                onFocus={(f) => update(f)}
-                canEdit={canEdit}
-                onTime={(t) => {
-                  setPlayhead(t);
-                  const v = video.current;
-                  if (v && !v.paused && t >= endRef.current) {
-                    if (loopRef.current) {
-                      v.currentTime = startRef.current;
-                    } else {
-                      v.pause();
-                      v.currentTime = endRef.current;
-                    }
+            <Stage
+              asset={asset}
+              src={source.previewUrl}
+              onChooseFile={async () => {
+                const r = await source.chooseFile();
+                if (r.message) toast.error(r.message);
+              }}
+              video={video}
+              draft={draft}
+              aspect={aspect.ratio}
+              view={view}
+              cues={liveCues}
+              lines={layoutQ.data?.lines ?? []}
+              playhead={playhead}
+              track={followTrack}
+              onFocus={(f) => update(f)}
+              canEdit={canEdit}
+              onTime={(t) => {
+                setPlayhead(t);
+                const v = video.current;
+                if (v && !v.paused && t >= endRef.current) {
+                  if (loopRef.current) {
+                    v.currentTime = startRef.current;
+                  } else {
+                    v.pause();
+                    v.currentTime = endRef.current;
                   }
-                }}
-                onPlayState={setPlaying}
-              />
-            )}
+                }
+              }}
+              onPlayState={setPlaying}
+            />
             {/* transport */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Tooltip content="Play / pause (Space)">
-                <Button variant="primary" size="icon" onClick={toggle} aria-label={playing ? "Pause" : "Play"} disabled={suspended}>
+                <Button variant="primary" size="icon" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
                   {playing ? <Pause /> : <Play />}
                 </Button>
               </Tooltip>
               <Tooltip content="Back to clip start">
-                <Button variant="secondary" size="icon" onClick={() => seek(draft.start_s)} aria-label="Go to clip start" disabled={suspended}>
+                <Button variant="secondary" size="icon" onClick={() => seek(draft.start_s)} aria-label="Go to clip start">
                   <SkipBack />
                 </Button>
               </Tooltip>
@@ -307,6 +379,11 @@ export default function ClipEditorPage() {
                 {formatDuration(playhead, true)} <span className="text-subtle">/ {formatDuration(duration)}</span>
               </span>
               <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Tooltip content="Move the start and end so the clip opens on the first word of a sentence and ends on the last, with no cut-off words">
+                  <Button variant="secondary" size="sm" loading={polishClip.isPending} disabled={!canEdit} onClick={() => polishClip.mutate()}>
+                    <Scissors /> Tidy cut
+                  </Button>
+                </Tooltip>
                 <TimeField label="In" value={draft.start_s} min={0} max={draft.end_s - 1} disabled={!canEdit} onChange={(v) => update({ start_s: v })} onSet={() => update({ start_s: clamp(playhead, 0, draft.end_s - 1) })} />
                 <TimeField label="Out" value={draft.end_s} min={draft.start_s + 1} max={duration} disabled={!canEdit} onChange={(v) => update({ end_s: v })} onSet={() => update({ end_s: clamp(playhead, draft.start_s + 1, duration) })} />
                 <Badge tone="accent" className="tabular">
@@ -387,7 +464,30 @@ export default function ClipEditorPage() {
                   <SliderRow label="Horizontal focus" value={draft.focus_x} min={0} max={1} step={0.01} display={`${Math.round(draft.focus_x * 100)}%`} disabled={!canEdit} onChange={(v) => update({ focus_x: v })} />
                   <SliderRow label="Vertical focus" value={draft.focus_y} min={0} max={1} step={0.01} display={`${Math.round(draft.focus_y * 100)}%`} disabled={!canEdit} onChange={(v) => update({ focus_y: v })} />
                   <SliderRow label="Zoom" value={draft.zoom} min={1} max={3} step={0.05} display={`${draft.zoom.toFixed(2)}×`} disabled={!canEdit} onChange={(v) => update({ zoom: v })} />
-                  <p className="text-xs text-subtle">Tip: switch to “Source frame” and drag the rectangle to position the crop.</p>
+                  <div className="rounded-lg border border-border bg-surface-2 p-3 text-xs" data-testid="framing-status">
+                    {followTrack ? (
+                      <p className="text-foreground">
+                        {clip.framing?.method === "lips"
+                          ? "Following whoever is speaking: their lip movement is matched to the voice. Moving the sliders or dragging the crop ends this."
+                          : "Following the speaker with a smooth pan. Moving the sliders or dragging the crop ends this."}
+                      </p>
+                    ) : clip.framing && !manualCrop ? (
+                      <p className="text-foreground">{clip.framing.note || "The crop keeps a steady position."}</p>
+                    ) : (
+                      <p className="text-muted">Press the button to look for the speaker: it matches lip movement to the voice, and footage without a speaker keeps a steady crop.</p>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="secondary" size="sm" className="flex-1" loading={autoReframe.isPending} disabled={!canEdit} onClick={() => autoReframe.mutate()}>
+                      <Crop /> {clip.framing ? "Look again" : "Find the speaker"}
+                    </Button>
+                    {followTrack && (
+                      <Button variant="ghost" size="sm" loading={stopFollowing.isPending} disabled={!canEdit} onClick={() => stopFollowing.mutate()}>
+                        Stop following
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-xs text-subtle">Or switch to “Source frame” and drag the rectangle to position the crop yourself.</p>
                 </div>
               )}
             </div>
@@ -413,6 +513,68 @@ export default function ClipEditorPage() {
                       </SelectContent>
                     </Select>
                   </Field>
+                  <Field label="Caption style" htmlFor="sub-style" hint={CAPTION_STYLES.find((c) => c.value === draft.caption_style)?.hint}>
+                    <Select value={draft.caption_style} onValueChange={(v) => update({ caption_style: v })} disabled={!canEdit}>
+                      <SelectTrigger id="sub-style">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CAPTION_STYLES.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>
+                            {c.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Words per line" htmlFor="sub-chunk">
+                      <Select value={String(opts.chunk ?? "default")} onValueChange={(v) => setOpt("chunk", v === "default" ? undefined : Number(v))} disabled={!canEdit}>
+                        <SelectTrigger id="sub-chunk">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="default">Style default</SelectItem>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <SelectItem key={n} value={String(n)}>
+                              {n} word{n > 1 ? "s" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field label="Animation" htmlFor="sub-anim">
+                      <Select value={String(opts.animation ?? "default")} onValueChange={(v) => setOpt("animation", v === "default" ? undefined : v)} disabled={!canEdit}>
+                        <SelectTrigger id="sub-anim">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="default">Style default</SelectItem>
+                          {ANIMATIONS.map((a) => (
+                            <SelectItem key={a.value} value={a.value}>
+                              {a.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  </div>
+                  <Field label="Highlight colour" htmlFor="sub-color">
+                    <Select value={String(opts.highlight ?? "default")} onValueChange={(v) => setOpt("highlight", v === "default" ? undefined : v)} disabled={!canEdit}>
+                      <SelectTrigger id="sub-color">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="default">Style default</SelectItem>
+                        {HIGHLIGHT_COLORS.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>
+                            <span className="inline-block size-2.5 rounded-full align-middle" style={{ background: c.hex }} /> {c.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <ToggleRow label="Emojis" hint="Adds an emoji after words like money, fire, funny" checked={!!opts.emoji} disabled={!canEdit} onChange={(v) => setOpt("emoji", v ? true : undefined)} />
                   <SliderRow label="Size" value={draft.subtitle_size} min={32} max={96} step={2} display={`${draft.subtitle_size}`} disabled={!canEdit} onChange={(v) => update({ subtitle_size: v })} />
                 </>
               )}
@@ -425,9 +587,13 @@ export default function ClipEditorPage() {
             <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
               <Film className="size-4 text-accent-strong" /> Export
             </h2>
-            <p className="mb-4 text-xs text-muted">Rights are checked before rendering, after rendering, at approval and on every download.</p>
+            <p className="mb-4 text-xs text-muted">
+              {onDevice
+                ? "Your own GPU and CPU cut, reframe and caption the clip, then the H.264 MP4 saves to your downloads. Nothing is uploaded."
+                : "The server renders the trimmed, reframed and captioned clip as an H.264 MP4 you can download."}
+            </p>
             <div className="space-y-3.5">
-              <Field label="Preset" htmlFor="ex-preset">
+              <Field label="Resolution" htmlFor="ex-preset" hint="1080p is Full HD, the sharpest. 720p renders faster and makes smaller files.">
                 <Select value={presetId} onValueChange={setPresetId}>
                   <SelectTrigger id="ex-preset">
                     <SelectValue placeholder="Choose a preset" />
@@ -436,56 +602,28 @@ export default function ClipEditorPage() {
                     {presets.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.label}
+                        {p.id === presets[0]?.id ? " · best quality" : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Intended use" htmlFor="ex-use">
-                <Select value={use} onValueChange={setUse}>
-                  <SelectTrigger id="ex-use">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {USE_CODES.map((u) => (
-                      <SelectItem key={u.value} value={u.value}>
-                        {u.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Target territory" htmlFor="ex-terr">
-                <Select value={territory} onValueChange={setTerritory}>
-                  <SelectTrigger id="ex-terr">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="WORLDWIDE">Worldwide</SelectItem>
-                    {countries.data?.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <DecisionPanel decision={blocked ?? rights.data} />
-              {can("export:request") ? (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="w-full"
-                  loading={requestExport.isPending}
-                  disabled={suspended || !presetId || saveState === "saving" || (rights.data ? !rights.data.allowed : false)}
-                  onClick={() => requestExport.mutate()}
-                >
-                  <Wand2 /> Render export
-                </Button>
-              ) : (
-                <p className="text-xs text-muted">Your role can&apos;t request exports.</p>
+              {!asset.source_local && deviceOk && (
+                <Field label="Render on" htmlFor="ex-where">
+                  <Select value={renderOn} onValueChange={(v) => setRenderOn(v as "device" | "server")}>
+                    <SelectTrigger id="ex-where">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="device">This device (GPU/CPU)</SelectItem>
+                      <SelectItem value="server">The server</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
               )}
-              {rights.data && !rights.data.allowed && <p className="text-xs text-muted">Fix the issues above (shorten the clip, change use or territory) or ask a rights manager to update the licence.</p>}
+              <Button variant="primary" size="lg" className="w-full" loading={requestExport.isPending || liveRender} disabled={!presetId || saveState === "saving"} onClick={() => requestExport.mutate()}>
+                {onDevice ? <Cpu /> : <Wand2 />} Render export
+              </Button>
             </div>
           </Panel>
 
@@ -499,38 +637,39 @@ export default function ClipEditorPage() {
                   <li key={e.id} className="space-y-2 px-5 py-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-[13px] font-medium">{e.preset.replace(/_/g, " ")}</span>
-                      <StatusBadge map={EXPORT_STATUS} value={e.status} />
+                      {isStale(e) ? <Badge tone="warning">Interrupted</Badge> : <StatusBadge map={EXPORT_STATUS} value={e.status} />}
                     </div>
-                    {(e.status === "queued" || e.status === "rendering") && (
+                    {e.local && e.status === "rendering" && !isStale(e) && <p className="text-xs text-muted">Rendering on this device. Progress is in the sidebar.</p>}
+                    {!e.local && (e.status === "queued" || e.status === "rendering") && (
                       <div className="flex items-center gap-2">
                         <Progress value={e.progress} tone="blue" />
                         <span className="tabular w-9 text-right text-xs text-muted">{Math.round(e.progress * 100)}%</span>
                       </div>
                     )}
                     {e.error && <p className="text-xs text-danger">{e.error}</p>}
-                    {e.invalidated_reason && <p className="text-xs text-danger">{e.invalidated_reason}</p>}
                     <div className="flex items-center justify-between text-xs text-muted">
                       <span>
                         {relativeTime(e.created_at)}
                         {e.size_bytes > 0 && ` · ${formatBytes(e.size_bytes)}`}
                       </span>
                       <span className="flex gap-1">
-                        {(e.status === "pending_approval" || e.status === "approved") && (
-                          <Button variant="ghost" size="sm" onClick={() => setPreviewExport(e)}>
-                            <Play /> Preview
+                        {isStale(e) && (
+                          <Button variant="ghost" size="sm" onClick={() => removeExport.mutate(e.id)}>
+                            <Trash2 /> Remove
                           </Button>
                         )}
-                        {e.status === "approved" && can("export:download") && (
-                          <Button asChild variant="secondary" size="sm">
-                            <a href={`/api/workspaces/${wid}/exports/${e.id}/download`}>
-                              <Download /> Download
-                            </a>
-                          </Button>
-                        )}
-                        {e.status === "pending_approval" && (
-                          <Button asChild variant="secondary" size="sm">
-                            <Link href={`/distribution?export=${e.id}`}>Review</Link>
-                          </Button>
+                        {e.status === "ready" && e.local && <span className="py-1.5 text-xs text-muted">Saved on your device</span>}
+                        {e.status === "ready" && !e.local && (
+                          <>
+                            <Button variant="ghost" size="sm" onClick={() => setPreviewExport(e)}>
+                              <Play /> Preview
+                            </Button>
+                            <Button asChild variant="secondary" size="sm">
+                              <a href={`/api/exports/${e.id}/download`} download>
+                                <Download /> Download
+                              </a>
+                            </Button>
+                          </>
                         )}
                       </span>
                     </div>
@@ -538,6 +677,10 @@ export default function ClipEditorPage() {
                 ))}
               </ul>
             )}
+          </Panel>
+
+          <Panel className="p-5">
+            <ViralPanel viral={clip.viral} />
           </Panel>
 
           <Panel className="p-5">
@@ -558,7 +701,7 @@ export default function ClipEditorPage() {
           </DialogHeader>
           <div className="flex justify-center p-5">
             {previewExport && (
-              <video src={`/api/workspaces/${wid}/exports/${previewExport.id}/stream`} controls autoPlay className="max-h-[65vh] rounded-lg bg-black" />
+              <video src={`/api/exports/${previewExport.id}/stream`} controls autoPlay className="max-h-[65vh] rounded-lg bg-black" />
             )}
           </div>
         </DialogContent>
@@ -569,41 +712,66 @@ export default function ClipEditorPage() {
 
 /* ================================================================ Stage (live reframe preview) */
 function Stage({
-  wid,
   asset,
+  src,
+  onChooseFile,
   video,
   draft,
   aspect,
   view,
   cues,
+  lines,
   playhead,
+  track,
   onFocus,
   canEdit,
   onTime,
   onPlayState,
 }: {
-  wid: string;
   asset: Asset;
+  src: string | null;
+  onChooseFile: () => void;
   video: React.RefObject<HTMLVideoElement | null>;
   draft: Draft;
   aspect: number;
   view: "reframed" | "source";
   cues: Cue[];
+  lines: CaptionLine[];
   playhead: number;
+  track: FocusTrack | null;
   onFocus: (f: { focus_x: number; focus_y: number }) => void;
   canEdit: boolean;
   onTime: (t: number) => void;
   onPlayState: (p: boolean) => void;
 }) {
   const [boxRef, boxW] = useWidth();
-  const src = `/api/workspaces/${wid}/media/${asset.id}/stream`;
   const srcAspect = (asset.width ?? 16) / (asset.height ?? 9);
-  const frac = cropFractions(asset.width ?? 1920, asset.height ?? 1080, aspect, draft.focus_x, draft.focus_y, draft.zoom);
-  const caption = draft.subtitles_enabled ? cues.find((s) => playhead >= s.start && playhead < s.end) : undefined;
+  // While following, the crop is wherever the camera path says it is at the playhead.
+  const live = track ? focusAt(track, playhead) : { x: draft.focus_x, y: draft.focus_y };
+  const frac = cropFractions(asset.width ?? 1920, asset.height ?? 1080, aspect, live.x, live.y, draft.zoom);
+  const line = draft.subtitles_enabled ? lineAt(lines, playhead) : undefined;
+  const caption = draft.subtitles_enabled && !lines.length ? cues.find((s) => playhead >= s.start && playhead < s.end) : undefined;
   const showTitle = draft.title_overlay && playhead - draft.start_s < 3.5 && playhead >= draft.start_s;
-  const fx = `${draft.focus_x * 100}%`;
-  const fy = `${draft.focus_y * 100}%`;
+  const fx = `${live.x * 100}%`;
+  const fy = `${live.y * 100}%`;
   const dragging = useRef(false);
+
+  // The browser reports the playback time only a few times a second, which would make the camera step. While following,
+  // read the video's clock on every screen refresh instead and move the picture directly.
+  useEffect(() => {
+    const el = video.current;
+    if (!track || !el || view !== "reframed") return;
+    let raf = 0;
+    const tick = () => {
+      const f = focusAt(track, el.currentTime);
+      const pos = `${f.x * 100}% ${f.y * 100}%`;
+      el.style.objectPosition = pos;
+      el.style.transformOrigin = pos;
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [track, view, video]);
 
   const pointer = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canEdit || draft.reframe_mode !== "crop") return;
@@ -619,15 +787,23 @@ function Stage({
   const scale = boxW / 1080;
 
   return (
-    <div className="flex justify-center rounded-xl bg-[radial-gradient(circle_at_50%_0%,#1a1d2b,#0b0c12)] p-3">
+    <div className="flex justify-center rounded-xl bg-[radial-gradient(circle_at_50%_0%,#1d1c22,#0a0a0c)] p-3">
       <div ref={boxRef} className="relative overflow-hidden rounded-lg bg-black shadow-pop" style={containerStyle}>
-        {reframed && draft.reframe_mode === "blur_fit" && (
+        {!src && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface-2 p-4 text-center">
+            <p className="text-xs text-muted">This video is on your computer. Select it again to preview and render.</p>
+            <Button variant="primary" size="sm" onClick={onChooseFile}>
+              Select the video file
+            </Button>
+          </div>
+        )}
+        {reframed && draft.reframe_mode === "blur_fit" && asset.has_thumbnail && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/workspaces/${wid}/media/${asset.id}/thumbnail`} alt="" className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl" />
+          <img src={`/api/media/${asset.id}/thumbnail`} alt="" className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl" />
         )}
         <video
           ref={video}
-          src={src}
+          src={src ?? undefined}
           preload="auto"
           playsInline
           className="absolute inset-0 size-full"
@@ -663,13 +839,17 @@ function Stage({
             </span>
           </div>
         )}
-        {reframed && caption && (
+        {reframed && (line || caption) && (
           <div
-            className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-[6%]", draft.subtitle_position === "top" ? "top-[12%]" : draft.subtitle_position === "middle" ? "top-1/2 -translate-y-1/2" : "bottom-[9%]")}
+            className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-[6%]", draft.subtitle_position === "top" ? "top-[12%]" : draft.subtitle_position === "middle" ? "top-1/2 -translate-y-1/2" : aspect <= 0.59 ? "bottom-[20%]" : "bottom-[9%]")}
           >
-            <span className="text-center font-bold leading-tight text-white [text-shadow:0_0_4px_#000,0_0_2px_#000,0_1px_6px_#000]" style={{ fontSize: Math.max(10, draft.subtitle_size * scale) }}>
-              {caption.text}
-            </span>
+            {line ? (
+              <CaptionPreview line={line} time={playhead} fontPx={Math.max(10, draft.subtitle_size * scale)} />
+            ) : (
+              <span className="text-center font-bold leading-tight text-white [text-shadow:0_0_4px_#000,0_0_2px_#000,0_1px_6px_#000]" style={{ fontSize: Math.max(10, draft.subtitle_size * scale) }}>
+                {caption?.text}
+              </span>
+            )}
           </div>
         )}
       </div>

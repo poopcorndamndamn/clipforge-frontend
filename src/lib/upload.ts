@@ -5,7 +5,7 @@
  *  - The SERVER is the source of truth for the resume offset: after a dropped connection, a reload, or a 409, we ask it
  *    how many bytes it really has and continue from there.
  *  - Transient failures (network, 5xx, 429) retry with exponential backoff and pause while the browser is offline.
- *  - The upload id is remembered in localStorage per (workspace, project, file), so re-selecting the same file after a
+ *  - The upload id is remembered in localStorage per (user, project, file), so re-selecting the same file after a
  *    reload resumes instead of restarting.
  */
 import { api, ApiError } from "./api";
@@ -13,8 +13,6 @@ import type { Asset } from "./types";
 
 export type UploadMeta = {
   title: string;
-  source_type: string;
-  provenance_notes: string;
   description?: string;
   tags?: string[];
 };
@@ -56,7 +54,7 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string | null> {
 /** Tunable for tests; production keeps the default backoff. */
 export const uploadConfig = { baseDelayMs: 800 };
 
-export const uploadKey = (wid: string, projectId: string, f: File) => `cf:upload:${wid}:${projectId}:${f.name}:${f.size}:${f.lastModified}`;
+export const uploadKey = (userId: string, projectId: string, f: File) => `cf:upload:${userId}:${projectId}:${f.name}:${f.size}:${f.lastModified}`;
 
 function remembered(key: string): string | null {
   try {
@@ -92,10 +90,10 @@ async function withRetry<T>(fn: () => Promise<T>, opts: { signal?: AbortSignal; 
   }
 }
 
-async function putChunk(wid: string, id: string, offset: number, data: ArrayBuffer, digest: string | null, signal?: AbortSignal): Promise<UploadSession> {
+async function putChunk(id: string, offset: number, data: ArrayBuffer, digest: string | null, signal?: AbortSignal): Promise<UploadSession> {
   let res: Response;
   try {
-    res = await fetch(`/api/workspaces/${wid}/uploads/${id}/chunk?offset=${offset}`, {
+    res = await fetch(`/api/uploads/${id}/chunk?offset=${offset}`, {
       method: "PUT",
       body: data,
       credentials: "same-origin",
@@ -116,23 +114,22 @@ async function putChunk(wid: string, id: string, offset: number, data: ArrayBuff
 }
 
 export async function resumableUpload(opts: {
-  wid: string;
+  userId: string;
   projectId: string;
   file: File;
   meta: UploadMeta;
   signal?: AbortSignal;
   onProgress?: (p: UploadProgress) => void;
 }): Promise<Asset> {
-  const { wid, projectId, file, meta, signal } = opts;
-  const key = uploadKey(wid, projectId, file);
-  const base = `/workspaces/${wid}`;
+  const { userId, projectId, file, meta, signal } = opts;
+  const key = uploadKey(userId, projectId, file);
   let session: UploadSession | null = null;
 
   // 1. resume an earlier upload of this exact file, if the server still has it
   const prior = remembered(key);
   if (prior) {
     try {
-      const s = await api.get<UploadSession>(`${base}/uploads/${prior}`);
+      const s = await api.get<UploadSession>(`/uploads/${prior}`);
       if (s.status === "uploading" && s.size_bytes === file.size) session = s;
     } catch {
       remember(key, null);
@@ -140,13 +137,10 @@ export async function resumableUpload(opts: {
   }
   // 2. otherwise start a new session
   if (!session) {
-    session = await api.post<UploadSession>(`${base}/projects/${projectId}/uploads`, {
+    session = await api.post<UploadSession>(`/projects/${projectId}/uploads`, {
       filename: file.name,
       size_bytes: file.size,
       title: meta.title,
-      rights_declaration: true,
-      source_type: meta.source_type,
-      provenance_notes: meta.provenance_notes,
       description: meta.description ?? "",
       tags: meta.tags ?? [],
     });
@@ -170,7 +164,7 @@ export async function resumableUpload(opts: {
     const data = await file.slice(offset, Math.min(offset + chunk, file.size)).arrayBuffer();
     const digest = await sha256Hex(data);
     try {
-      const s = await withRetry(() => putChunk(wid, id, offset, data, digest, signal), {
+      const s = await withRetry(() => putChunk(id, offset, data, digest, signal), {
         signal,
         onRetry: (attempt, reason) => {
           retry = { attempt, reason };
@@ -194,16 +188,16 @@ export async function resumableUpload(opts: {
 
   // 4. finalise (server verifies size, probes the video, enforces duration limit, checksums, stores)
   emit("finalising");
-  const asset = await withRetry(() => api.post<Asset>(`${base}/uploads/${id}/complete`), { signal, max: 6 });
+  const asset = await withRetry(() => api.post<Asset>(`/uploads/${id}/complete`), { signal, max: 6 });
   remember(key, null);
   return asset;
 }
 
-export async function abortRemembered(wid: string, projectId: string, file: File) {
-  const key = uploadKey(wid, projectId, file);
+export async function abortRemembered(userId: string, projectId: string, file: File) {
+  const key = uploadKey(userId, projectId, file);
   const id = remembered(key);
   remember(key, null);
-  if (id) await api.del(`/workspaces/${wid}/uploads/${id}`).catch(() => undefined);
+  if (id) await api.del(`/uploads/${id}`).catch(() => undefined);
 }
 
 /** Best-effort duration read from the file's own metadata, so we can warn before sending gigabytes. */

@@ -39,13 +39,13 @@ export default function ContactPage() {
     <div className="mx-auto grid max-w-5xl gap-12 px-5 py-16 lg:grid-cols-[1fr_1.1fr]">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-accent-strong">Contact</p>
-        <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight">Tell us about your catalogue</h1>
+        <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight">Tell us what you want to clip</h1>
         <p className="mt-5 text-[15px] leading-relaxed text-muted">
-          Interested in a pilot, a security questionnaire, or raising your workspace limits? Send a note and a person will reply within one business day.
+          Interested in a pilot, a security questionnaire, or higher upload limits? Send a note and a person will reply within one business day.
         </p>
         <ul className="mt-8 space-y-3 text-[14px] text-muted">
           <li>• What kind of footage do you repurpose, and how long is it?</li>
-          <li>• Which licences or territory rules do you need enforced?</li>
+          <li>• Which formats do you publish to: vertical, square, landscape?</li>
           <li>• Where would you want it deployed?</li>
         </ul>
         {CONTACT_EMAIL && (

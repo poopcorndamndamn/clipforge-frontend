@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/menus";
 import { api } from "@/lib/api";
 import { JOB_STATUS } from "@/lib/constants";
-import { useSession, useWsMutation } from "@/lib/session";
+import { useApiMutation } from "@/lib/session";
 import type { Job } from "@/lib/types";
 import { formatDateTime, relativeTime } from "@/lib/utils";
 import { EmptyState } from "./page-bits";
@@ -16,9 +16,8 @@ import { EmptyState } from "./page-bits";
 const KIND: Record<string, string> = { process_source: "Process source", render_export: "Render export" };
 
 export function JobsTable({ jobs, showAsset = true }: { jobs: Job[]; showAsset?: boolean }) {
-  const { can } = useSession();
-  const retry = useWsMutation<string, Job>((wid, id) => api.post(`/workspaces/${wid}/jobs/${id}/retry`), { success: "Job re-queued — it will resume from the failed step" });
-  const cancel = useWsMutation<string, Job>((wid, id) => api.post(`/workspaces/${wid}/jobs/${id}/cancel`), { success: "Job cancelled" });
+  const retry = useApiMutation<string, Job>((id) => api.post(`/jobs/${id}/retry`), { success: "Job re-queued — it will resume from the failed step" });
+  const cancel = useApiMutation<string, Job>((id) => api.post(`/jobs/${id}/cancel`), { success: "Job cancelled" });
 
   if (!jobs.length) return <EmptyState compact icon={Clock3} title="No jobs yet" description="Processing and render jobs show up here with live progress." />;
   return (
@@ -55,22 +54,20 @@ export function JobsTable({ jobs, showAsset = true }: { jobs: Job[]; showAsset?:
                 <span className="tabular w-9 text-right text-xs text-muted">{Math.round(j.progress * 100)}%</span>
               </div>
             )}
-            {can("media:process") && (
-              <div className="flex gap-1.5">
-                {(j.status === "failed" || j.status === "cancelled") && (
-                  <Button variant="secondary" size="sm" loading={retry.isPending && retry.variables === j.id} onClick={() => retry.mutate(j.id)}>
-                    <RotateCcw /> Retry
+            <div className="flex gap-1.5">
+              {(j.status === "failed" || j.status === "cancelled") && (
+                <Button variant="secondary" size="sm" loading={retry.isPending && retry.variables === j.id} onClick={() => retry.mutate(j.id)}>
+                  <RotateCcw /> Retry
+                </Button>
+              )}
+              {(j.status === "queued" || j.status === "running") && (
+                <Tooltip content="Stop this job">
+                  <Button variant="ghost" size="sm" onClick={() => cancel.mutate(j.id)}>
+                    <Ban /> Cancel
                   </Button>
-                )}
-                {(j.status === "queued" || j.status === "running") && (
-                  <Tooltip content="Stop this job">
-                    <Button variant="ghost" size="sm" onClick={() => cancel.mutate(j.id)}>
-                      <Ban /> Cancel
-                    </Button>
-                  </Tooltip>
-                )}
-              </div>
-            )}
+                </Tooltip>
+              )}
+            </div>
           </div>
           {j.status === "failed" && j.error && (
             <div className="mt-2.5 flex gap-2 rounded-lg border border-danger/25 bg-danger/[0.06] px-3 py-2 text-xs text-danger">

@@ -7,18 +7,17 @@ import { useEffect, useState } from "react";
 import { AssetThumb } from "@/components/app/media-bits";
 import { EmptyState, ErrorState, PageHeader, Panel, SkeletonRows } from "@/components/app/page-bits";
 import { ProjectDialog } from "@/components/app/project-dialog";
-import { Badge, StatusBadge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/menus";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { PROJECT_STATUS } from "@/lib/constants";
-import { useSession, useWsQuery } from "@/lib/session";
+import { useApiQuery } from "@/lib/session";
 import type { Project } from "@/lib/types";
 import { formatDate, relativeTime } from "@/lib/utils";
 
 export default function ProjectsPage() {
-  const { can } = useSession();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -32,20 +31,18 @@ export default function ProjectsPage() {
 
   const params = new URLSearchParams({ status, sort, order: sort === "name" ? "asc" : "desc" });
   if (debounced) params.set("q", debounced);
-  const { data, error, isLoading, refetch } = useWsQuery<Project[]>(["projects", status, sort, debounced], `/projects?${params}`);
+  const { data, error, isLoading, refetch } = useApiQuery<Project[]>(["projects", status, sort, debounced], `/projects?${params}`);
   const filtered = !!debounced || status !== "all";
 
   return (
     <>
       <PageHeader
         title="Projects"
-        description="Each project groups source media, clips, exports and approvals for a client or campaign."
+        description="Each project groups source videos, clips and exports for a show, client or campaign."
         actions={
-          can("project:write") && (
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              <FolderPlus /> New project
-            </Button>
-          )
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <FolderPlus /> New project
+          </Button>
         }
       />
       <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -87,7 +84,7 @@ export default function ProjectsPage() {
           icon={FolderKanban}
           title={filtered ? "No projects match" : "No projects yet"}
           description={filtered ? "Try a different search or filter." : "Create your first project, then upload authorised source video to it."}
-          action={!filtered && can("project:write") ? <Button variant="primary" onClick={() => setCreating(true)}><FolderPlus /> New project</Button> : filtered ? <Button variant="secondary" onClick={() => (setQ(""), setStatus("all"))}>Clear filters</Button> : undefined}
+          action={!filtered ? <Button variant="primary" onClick={() => setCreating(true)}><FolderPlus /> New project</Button> : filtered ? <Button variant="secondary" onClick={() => (setQ(""), setStatus("all"))}>Clear filters</Button> : undefined}
         />
       ) : (
         <Panel className="overflow-hidden">
@@ -120,11 +117,6 @@ export default function ProjectsPage() {
                   <span className="tabular text-[13px]">{p.asset_count}</span>
                   <span className="tabular text-[13px]">
                     {p.clip_count}
-                    {p.pending_approvals > 0 && (
-                      <Badge tone="warning" className="ml-2">
-                        {p.pending_approvals} pending
-                      </Badge>
-                    )}
                   </span>
                   <span>
                     <StatusBadge map={PROJECT_STATUS} value={p.status} />

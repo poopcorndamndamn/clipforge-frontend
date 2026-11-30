@@ -10,7 +10,7 @@ type Options = {
   description?: ReactNode;
   confirmLabel?: string;
   tone?: "default" | "danger";
-  /** Ask for a written reason (e.g. revoking a licence). Resolved value is the reason text. */
+  /** Ask for a written reason (e.g. before deleting something). Resolved value is the reason text. */
   reasonLabel?: string;
   reasonRequired?: boolean;
 };

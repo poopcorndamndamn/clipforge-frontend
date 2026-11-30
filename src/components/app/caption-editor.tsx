@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { Tooltip } from "@/components/ui/menus";
 import { api } from "@/lib/api";
-import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
+import { useApiMutation, useApiQuery } from "@/lib/session";
 import type { Captions as CaptionTrack, Cue } from "@/lib/types";
 import { cn, clamp, formatDuration } from "@/lib/utils";
 import { EmptyState, Panel, PanelHeader } from "./page-bits";
@@ -46,8 +46,7 @@ export function CaptionEditor({
   onSeek: (t: number) => void;
   onCuesChange: (cues: Cue[]) => void;
 }) {
-  const { wid } = useSession();
-  const q = useWsQuery<CaptionTrack>(["captions", clipId, rangeKey], `/clips/${clipId}/captions`);
+  const q = useApiQuery<CaptionTrack>(["captions", clipId, rangeKey], `/clips/${clipId}/captions`);
   const [cues, setCues] = useState<Cue[]>([]);
   const [dirty, setDirty] = useState(false);
 
@@ -62,12 +61,12 @@ export function CaptionEditor({
   const edit = useCallback((next: Cue[]) => (setCues(next), setDirty(true)), []);
   const patch = (i: number, p: Partial<Cue>) => edit(cues.map((c, k) => (k === i ? { ...c, ...p } : c)));
 
-  const save = useWsMutation<void, CaptionTrack>((w) => api.put(`/workspaces/${w}/clips/${clipId}/captions`, { cues: cues.map((c) => ({ start: r2(c.start), end: r2(c.end), text: c.text.trim() })) }), {
+  const save = useApiMutation<void, CaptionTrack>(() => api.put(`/clips/${clipId}/captions`, { cues: cues.map((c) => ({ start: r2(c.start), end: r2(c.end), text: c.text.trim(), words: c.words ?? undefined })) }), {
     success: "Captions saved",
     invalidate: [["captions", clipId], ["clip", clipId]],
     onSuccess: (d) => (setDirty(false), setCues(d.cues)),
   });
-  const reset = useWsMutation<void, CaptionTrack>((w) => api.del(`/workspaces/${w}/clips/${clipId}/captions`), {
+  const reset = useApiMutation<void, CaptionTrack>(() => api.del(`/clips/${clipId}/captions`), {
     success: "Captions regenerated from the transcript",
     invalidate: [["captions", clipId], ["clip", clipId]],
     onSuccess: (d) => (setDirty(false), setCues(d.cues)),
@@ -84,15 +83,24 @@ export function CaptionEditor({
     const c = cues[i]!;
     if (playhead <= c.start + 0.3 || playhead >= c.end - 0.3) return;
     const words = c.text.split(" ");
-    const cut = Math.max(1, Math.min(words.length - 1, Math.round(words.length * ((playhead - c.start) / (c.end - c.start)))));
     if (words.length < 2) return;
-    edit([...cues.slice(0, i), { start: c.start, end: r2(playhead), text: words.slice(0, cut).join(" ") }, { start: r2(playhead), end: c.end, text: words.slice(cut).join(" ") }, ...cues.slice(i + 1)]);
+    // With real word timings, cut where the playhead is in the speech; otherwise estimate from the position in the cue.
+    const timed = c.words && c.words.length === words.length ? c.words : null;
+    const at = timed ? timed.findIndex((w) => w[0] >= playhead - 0.05) : Math.round(words.length * ((playhead - c.start) / (c.end - c.start)));
+    const cut = Math.max(1, Math.min(words.length - 1, at === -1 ? words.length - 1 : at));
+    edit([
+      ...cues.slice(0, i),
+      { start: c.start, end: r2(playhead), text: words.slice(0, cut).join(" "), words: timed?.slice(0, cut) },
+      { start: r2(playhead), end: c.end, text: words.slice(cut).join(" "), words: timed?.slice(cut) },
+      ...cues.slice(i + 1),
+    ]);
   };
   const merge = (i: number) => {
     const a = cues[i]!;
     const b = cues[i + 1];
     if (!b) return;
-    edit([...cues.slice(0, i), { start: a.start, end: b.end, text: `${a.text} ${b.text}`.trim() }, ...cues.slice(i + 2)]);
+    const joined = a.words && b.words ? [...a.words, ...b.words] : undefined;
+    edit([...cues.slice(0, i), { start: a.start, end: b.end, text: `${a.text} ${b.text}`.trim(), words: joined }, ...cues.slice(i + 2)]);
   };
 
   return (
@@ -108,7 +116,7 @@ export function CaptionEditor({
         actions={
           <>
             <Button asChild variant="ghost" size="sm">
-              <a href={`/api/workspaces/${wid}/clips/${clipId}/captions.srt`} download>
+              <a href={`/api/clips/${clipId}/captions.srt`} download>
                 <Download /> SRT
               </a>
             </Button>

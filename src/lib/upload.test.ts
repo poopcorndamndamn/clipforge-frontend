@@ -44,7 +44,7 @@ function fakeServer(opts: { chunkSize: number; failures?: ("network" | "500" | "
 }
 
 const file = (n: number) => new File([new Uint8Array(Array.from({ length: n }, (_, i) => i % 251))], "talk.mp4", { type: "video/mp4", lastModified: 1 });
-const meta = { title: "Talk", source_type: "self_produced", provenance_notes: "" };
+const meta = { title: "Talk" };
 
 beforeEach(() => {
   uploadConfig.baseDelayMs = 1;
@@ -58,7 +58,7 @@ describe("resumableUpload", () => {
     const srv = fakeServer({ chunkSize: 4 });
     vi.stubGlobal("fetch", srv.handler);
     const progress: number[] = [];
-    const asset = await resumableUpload({ wid: "w", projectId: "p", file: file(10), meta, onProgress: (p) => progress.push(p.received) });
+    const asset = await resumableUpload({ userId: "u", projectId: "p", file: file(10), meta, onProgress: (p) => progress.push(p.received) });
     expect(asset).toMatchObject({ id: "asset1" });
     expect(srv.sessions.get("up1")!.data).toEqual(Array.from({ length: 10 }, (_, i) => i % 251));
     expect(progress.at(-1)).toBe(10);
@@ -69,7 +69,7 @@ describe("resumableUpload", () => {
     const srv = fakeServer({ chunkSize: 4, failures: ["network", "500"] });
     vi.stubGlobal("fetch", srv.handler);
     const retries: number[] = [];
-    await resumableUpload({ wid: "w", projectId: "p", file: file(10), meta, onProgress: (p) => p.retry && retries.push(p.retry.attempt) });
+    await resumableUpload({ userId: "u", projectId: "p", file: file(10), meta, onProgress: (p) => p.retry && retries.push(p.retry.attempt) });
     expect(srv.sessions.get("up1")!.data.length).toBe(10);
     expect(retries.length).toBeGreaterThanOrEqual(2);
   });
@@ -77,7 +77,7 @@ describe("resumableUpload", () => {
   it("resyncs to the server's offset after a 409 instead of failing", async () => {
     const srv = fakeServer({ chunkSize: 4, failures: ["mismatch"] });
     vi.stubGlobal("fetch", srv.handler);
-    await resumableUpload({ wid: "w", projectId: "p", file: file(10), meta });
+    await resumableUpload({ userId: "u", projectId: "p", file: file(10), meta });
     expect(srv.sessions.get("up1")!.data).toEqual(Array.from({ length: 10 }, (_, i) => i % 251));
   });
 
@@ -87,14 +87,14 @@ describe("resumableUpload", () => {
     const f = file(12);
     // a previous page load got 8 of 12 bytes in, then the tab closed
     srv.sessions.set("old", { size: 12, received: 8, data: Array.from({ length: 8 }, (_, i) => i % 251), status: "uploading" });
-    localStorage.setItem(uploadKey("w", "p", f), "old");
+    localStorage.setItem(uploadKey("u", "p", f), "old");
     const phases: string[] = [];
-    await resumableUpload({ wid: "w", projectId: "p", file: f, meta, onProgress: (p) => phases.push(p.phase) });
+    await resumableUpload({ userId: "u", projectId: "p", file: f, meta, onProgress: (p) => phases.push(p.phase) });
     expect(phases[0]).toBe("resuming");
     expect(srv.calls.filter((c) => c.startsWith("POST") && c.endsWith("/uploads"))).toHaveLength(0); // no new session was created
     expect(srv.calls.filter((c) => c.startsWith("PUT")).map((c) => c.split("offset=")[1])).toEqual(["8"]); // only the missing tail was sent
     expect(srv.sessions.get("old")!.data).toHaveLength(12);
-    expect(localStorage.getItem(uploadKey("w", "p", f))).toBeNull(); // remembered id cleared on success
+    expect(localStorage.getItem(uploadKey("u", "p", f))).toBeNull(); // remembered id cleared on success
   });
 
   it("does not retry permanent errors", async () => {
@@ -103,7 +103,7 @@ describe("resumableUpload", () => {
       calls.push(`${init?.method ?? "GET"} ${String(input)}`);
       return new Response(JSON.stringify({ error: { code: "file_too_large", message: "too big" } }), { status: 413, headers: { "content-type": "application/json" } });
     });
-    await expect(resumableUpload({ wid: "w", projectId: "p", file: file(10), meta })).rejects.toMatchObject({ status: 413, code: "file_too_large" });
+    await expect(resumableUpload({ userId: "u", projectId: "p", file: file(10), meta })).rejects.toMatchObject({ status: 413, code: "file_too_large" });
     expect(calls).toHaveLength(1);
   });
 });

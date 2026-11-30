@@ -9,11 +9,11 @@ const FIXTURE = process.env.CF_FIXTURE ?? path.resolve(__dirname, "fixtures/spee
 test.describe("golden path in a real browser", () => {
   test.skip(!fs.existsSync(FIXTURE), `fixture video not found: ${FIXTURE} (set CF_FIXTURE; see backend/tests/e2e/make_long_video.py)`);
 
-  test("upload → rights → process → AI moments → edit captions → render 1:1 → approve → download → revoke", async ({ page, request }) => {
+  test("upload → process → AI moments → edit captions → render 1:1 → download", async ({ page, request }) => {
     test.setTimeout(25 * 60_000);
 
     // ------------------------------------------------------------ account + project
-    await registerViaUI(page, { workspace: "Golden Path Studio", name: "Gina Golden" });
+    await registerViaUI(page, { name: "Gina Golden" });
     await page.goto("/projects");
     await page.getByRole("button", { name: "New project" }).first().click();
     await page.getByLabel("Project name").fill("Golden Path Project");
@@ -21,24 +21,19 @@ test.describe("golden path in a real browser", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Golden Path Project" })).toBeVisible();
 
     // ------------------------------------------------------------ resumable upload through the real UI
-    await page.getByRole("button", { name: "Upload media" }).first().click();
+    await page.getByRole("button", { name: "Upload video" }).first().click();
+    // The default is "On this device"; this test covers the server pipeline, so switch to it (see on-device.spec.ts).
+    await page.getByRole("radio", { name: /Upload to server/ }).click();
     await page.locator('label input[type="file"]').first().setInputFiles(FIXTURE);
     await page.getByLabel("Title").fill("Playwright speech talk");
-    await page.getByRole("button", { name: "Upload & inspect" }).isDisabled(); // disabled until the ownership declaration is ticked
-    await page.getByRole("checkbox", { name: "Rights declaration" }).click();
     await page.getByRole("button", { name: "Upload & inspect" }).click();
     await expect(page.getByRole("heading", { name: "Upload complete" })).toBeVisible({ timeout: 120_000 });
     await expect(page.getByText(/Playwright speech talk · 1280×720/)).toBeVisible();
 
-    // processing is locked until rights exist
-    await page.getByRole("checkbox", { name: "We own this content outright" }).click();
-    await page.getByRole("button", { name: "Register ownership" }).click();
-    await expect(page.getByRole("heading", { name: "Upload complete" })).toBeHidden();
-
     // ------------------------------------------------------------ process with live, real progress
-    await page.getByRole("link", { name: /Playwright speech talk/ }).first().click();
+    await page.getByRole("button", { name: "Process now" }).click();
+    await expect(page).toHaveURL(/\/media\//);
     await expect(page.getByRole("heading", { level: 1, name: "Playwright speech talk" })).toBeVisible();
-    await page.getByRole("button", { name: "Process source" }).click();
     const seen = new Set<string>();
     const deadline = Date.now() + 15 * 60_000;
     while (Date.now() < deadline) {
@@ -61,7 +56,15 @@ test.describe("golden path in a real browser", () => {
     // ------------------------------------------------------------ AI moments with reasons
     await page.getByRole("tab", { name: /Suggested moments/ }).click();
     await expect(page.getByText("AI semantic").first()).toBeVisible();
-    expect(await page.getByRole("button", { name: "Edit clip" }).count()).toBeGreaterThanOrEqual(2);
+    const before = await page.getByRole("button", { name: "Edit clip" }).count();
+    expect(before).toBeGreaterThanOrEqual(2);
+
+    // ask for a part of the video in plain words: a time range with an edit ("cut the later half")
+    await page.getByLabel("Describe the part you want").fill("from 0:20 to 0:50, cut the later half");
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await expect(page.getByTestId("ask-result")).toContainText("0:20–0:50");
+    await expect(page.getByTestId("ask-result")).toContainText("first half");
+    await expect(page.getByRole("button", { name: "Edit clip" })).toHaveCount(before + 1);
     await page.getByRole("button", { name: "Preview" }).first().click(); // plays the moment in the real <video>
     // Playwright's bundled Chromium has no H.264 decoder, so frames can't be decoded here (readyState stays at 1). What we can
     // verify: the real proxy stream loaded (metadata + true duration) and the player seeked to the moment's start.
@@ -86,6 +89,16 @@ test.describe("golden path in a real browser", () => {
     await expect(page.getByText("Captions saved")).toBeVisible();
     await expect(page.getByText("Edited", { exact: true })).toBeVisible();
 
+    // tidy the cut: it must end on a whole sentence and must not throw away the caption edit made above
+    await page.getByRole("button", { name: "Tidy cut" }).click();
+    await expect(page.getByText(/Cut tidied/)).toBeVisible();
+    const texts = await page.getByLabel(/^Caption text \d+$/).evaluateAll((els) => els.map((e) => (e as HTMLTextAreaElement).value));
+    expect(texts, "the owner's caption edit survives a tidy cut").toContain("PLAYWRIGHT EDITED CAPTION");
+
+    // look for the speaker: the test video shows no people, so the crop must stay steady and say so
+    await page.getByRole("button", { name: /Find the speaker|Look again/ }).click();
+    await expect(page.getByTestId("framing-status")).toContainText(/No speaker on screen|steady/);
+
     await page.getByLabel("Trim start").focus();
     for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
     await page.getByRole("radio", { name: /1:1/ }).click();
@@ -93,19 +106,17 @@ test.describe("golden path in a real browser", () => {
     await page.getByRole("tab", { name: /Source frame/ }).click();
     await expect(page.locator("video")).toBeVisible();
 
-    await expect(page.getByText("Cleared by licence")).toBeVisible();
+    // This test covers the server render (a downloadable file on the server); on-device rendering has its own spec.
+    await page.getByRole("combobox", { name: /Render on/ }).click();
+    await page.getByRole("option", { name: "The server" }).click();
     await page.getByRole("button", { name: "Render export" }).click();
-    await expect(page.getByText("Pending approval").first()).toBeVisible({ timeout: 4 * 60_000 });
+    await expect(page.getByText("Ready", { exact: true }).first()).toBeVisible({ timeout: 4 * 60_000 });
 
-    // ------------------------------------------------------------ approval, download, verify the MP4
-    await page.getByRole("link", { name: "Review" }).first().click();
-    await expect(page).toHaveURL(/\/distribution\?export=/);
-    const exportId = new URL(page.url()).searchParams.get("export")!;
-    await page.getByRole("button", { name: "Approve", exact: true }).click();
-    await page.getByRole("button", { name: "Approve export" }).click();
-    await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
-
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /Download MP4/ }).click()]);
+    // ------------------------------------------------------------ download and verify the MP4
+    const link = page.getByRole("link", { name: "Download", exact: true }).first();
+    const href = (await link.getAttribute("href"))!;
+    const exportId = href.split("/").filter(Boolean).at(-2)!;
+    const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
     const out = path.join(os.tmpdir(), `pw-${Date.now()}.mp4`);
     await download.saveAs(out);
     const info = probeMp4(out);
@@ -115,21 +126,11 @@ test.describe("golden path in a real browser", () => {
     expect(info.hasAudio).toBe(true);
     fs.rmSync(out, { force: true });
 
-    // ------------------------------------------------------------ revoke: access closes everywhere
-    await page.goto("/rights");
-    await page.getByRole("link", { name: /OWN-/ }).first().click();
-    await page.getByRole("button", { name: "Revoke" }).click();
-    await page.getByLabel("Reason for revocation").fill("Contract terminated by the rights holder");
-    await page.getByRole("button", { name: "Revoke licence" }).click();
-    await expect(page.getByText(/Revoked/).first()).toBeVisible();
-
-    const wid = await page.evaluate(async () => ((await (await fetch("/api/auth/me")).json()) as { memberships: { workspace: { id: string } }[] }).memberships[0]!.workspace.id);
-    const blocked = await page.request.get(`/api/workspaces/${wid}/exports/${exportId}/download`);
-    expect(blocked.status()).toBe(403);
-    expect((await blocked.json()).error.code).toBe("export_invalidated");
-    void request;
-    await page.getByRole("link", { name: "Media Library" }).click();
-    await page.getByRole("link", { name: /Playwright speech talk/ }).first().click();
-    await expect(page.getByText(/This asset is suspended/)).toBeVisible();
+    // ------------------------------------------------------------ the export is listed, and is private to this account
+    await page.getByRole("link", { name: "Exports" }).first().click();
+    await expect(page).toHaveURL(/\/exports/);
+    await expect(page.getByRole("link", { name: /Download MP4/ }).first()).toBeVisible();
+    const anonymous = await request.get(`/api/exports/${exportId}/download`);
+    expect(anonymous.status()).toBe(401); // a fresh request context has no session cookie
   });
 });

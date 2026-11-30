@@ -119,7 +119,7 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
             className={cn("absolute inset-y-0 z-10 flex w-3.5 -translate-x-1/2 items-center justify-center bg-accent outline-offset-2", h === "in" ? "rounded-l-md" : "rounded-r-md", !disabled && "cursor-ew-resize")}
             style={{ left: pct(h === "in" ? start : end) }}
           >
-            <span className="h-5 w-0.5 rounded bg-[#0d0b1a]/60" />
+            <span className="h-5 w-0.5 rounded bg-on-accent/60" />
           </div>
         ))}
         {/* playhead */}

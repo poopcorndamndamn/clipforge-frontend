@@ -1,58 +1,106 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileVideo, ShieldCheck, Upload, X } from "lucide-react";
+import { CheckCircle2, Cpu, FileVideo, Upload, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Progress } from "@/components/ui/controls";
+import { Progress } from "@/components/ui/controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/form";
+import { Field, Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
+import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
+import { probeSource } from "@/lib/local/probe";
+import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
+import { detectImportLink, startLinkImport } from "@/lib/import-link";
+import { rememberSource } from "@/lib/local/source";
+import { useLocalWork } from "@/lib/local/work";
 import { abortRemembered, probeDuration, resumableUpload, type UploadProgress } from "@/lib/upload";
-import { SOURCE_TYPES } from "@/lib/constants";
-import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
-import type { Asset, Licence, Limits, Project, UploadSessionInfo } from "@/lib/types";
+import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
+import type { Asset, Job, Limits, Project, UploadSessionInfo } from "@/lib/types";
 import { cn, formatBytes, formatDuration } from "@/lib/utils";
 
 const DEFAULT_EXTS = [".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"];
 
 export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean; onOpenChange: (o: boolean) => void; projectId?: string }) {
-  const { wid, can } = useSession();
+  const { user } = useSession();
   const qc = useQueryClient();
-  const { data: projects } = useWsQuery<Project[]>(["projects", "all-active"], open ? "/projects?status=all" : null);
+  const router = useRouter();
+  const work = useLocalWork();
+  const [caps, setCaps] = useState<DeviceCaps | null>(null);
+  const [mode, setMode] = useState<"device" | "server">("device");
+  const deviceBlocked = caps ? blockingReason(caps) : null;
+  const { data: projects } = useApiQuery<Project[]>(["projects", "all-active"], open ? "/projects?status=all" : null);
   const [pid, setPid] = useState(projectId ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
-  const [sourceType, setSourceType] = useState("self_produced");
-  const [provenance, setProvenance] = useState("");
   const [transcript, setTranscript] = useState<File | null>(null);
-  const [declared, setDeclared] = useState(false);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Asset | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  const limits = useWsQuery<Limits>(["limits"], open ? "/limits" : null, { staleTime: 60_000 });
-  const pending = useWsQuery<UploadSessionInfo[]>(["uploads", "pending", pid], open && pid ? `/uploads?project_id=${pid}` : null);
+  const limits = useApiQuery<Limits>(["limits"], open ? "/limits" : null, { staleTime: 60_000 });
+  const pending = useApiQuery<UploadSessionInfo[]>(["uploads", "pending", pid], open && pid ? `/uploads?project_id=${pid}` : null);
   const maxBytes = limits.data?.max_upload_bytes ?? 2048 * 1024 * 1024;
   const maxMinutes = limits.data?.max_video_minutes ?? 60;
   const EXTS = limits.data?.allowed_extensions ?? DEFAULT_EXTS;
 
+  useEffect(() => {
+    if (!open) return;
+    void detectCaps().then((c) => {
+      setCaps(c);
+      if (blockingReason(c)) setMode("server");
+    });
+  }, [open]);
+
+  const [wishes, setWishes] = useState<Wishes>(emptyWishes);
+  /** Save the owner's optional wishes on the new video before it is processed. A failure here must not lose the video. */
+  const saveWishes = async (assetId: string) => {
+    if (!hasWishes(wishes)) return;
+    try {
+      await api.post(`/media/${assetId}/instructions`, wishesToRequest(wishes));
+    } catch (e) {
+      toast.warning(`Added, but your clip wishes were not saved: ${errorMessage(e)}`);
+    }
+  };
+
+  const [link, setLink] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
+  const detected = detectImportLink(link);
+
+  /** Download the video behind a YouTube / Google Drive link on the server, then it processes like an upload. */
+  const importLink = async (url: string) => {
+    if (!pid) return setError("Choose a project first.");
+    setLinkBusy(true);
+    setError(null);
+    try {
+      const res = await startLinkImport(url, pid);
+      await saveWishes(res.asset.id);
+      qc.invalidateQueries({ queryKey: ["u", user.id] });
+      onOpenChange(false);
+      router.push(`/media/${res.asset.id}`);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
   const reset = useCallback(() => {
+    setLink("");
+    setWishes(emptyWishes);
     setFile(null);
     setTitle("");
-    setProvenance("");
     setTranscript(null);
-    setDeclared(false);
     setProgress(null);
     setError(null);
     setDone(null);
     setBusy(false);
-    setSourceType("self_produced");
   }, []);
   useEffect(() => {
     if (open) {
@@ -68,36 +116,66 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     if (!f) return;
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
     if (!EXTS.includes(ext)) return setError(`Unsupported file type ${ext || ""}. Use ${EXTS.join(", ")}.`);
-    if (f.size > maxBytes) return setError(`That file is ${formatBytes(f.size)}. The limit for this workspace is ${formatBytes(maxBytes)}.`);
+    if (mode === "server" && f.size > maxBytes) return setError(`That file is ${formatBytes(f.size)}. The limit is ${formatBytes(maxBytes)}.`);
     setError(null);
     setFile(f);
     if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
-    const d = await probeDuration(f); // best effort: warn before sending gigabytes that the server would refuse
-    if (d && d > maxMinutes * 60 + 5) setError(`This video is ${formatDuration(d)} long. The limit is ${maxMinutes} minutes.`);
+    if (mode === "server") {
+      const d = await probeDuration(f); // best effort: warn before sending gigabytes that the server would refuse
+      if (d && d > maxMinutes * 60 + 5) setError(`This video is ${formatDuration(d)} long. The limit is ${maxMinutes} minutes.`);
+    }
+  };
+
+  /** Device mode: nothing is uploaded. The browser reads the file, registers its details, then analyses it in the background. */
+  const submitDevice = async () => {
+    if (!file || !pid) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const src = { kind: "file", file } as const;
+      const probe = await probeSource(src);
+      const asset = await api.post<Asset>(`/projects/${pid}/media/local`, {
+        title: title.trim(), filename: file.name, size_bytes: file.size, tags: [],
+        duration_s: probe.duration_s, width: probe.width, height: probe.height, fps: probe.fps,
+        video_codec: probe.video_codec, audio_codec: probe.audio_codec, has_audio: probe.has_audio,
+      });
+      await rememberSource(asset.id, { file });
+      await saveWishes(asset.id);
+      qc.invalidateQueries({ queryKey: ["u", user.id] });
+      work.startAnalysis(asset, src, probe);
+      onOpenChange(false);
+      router.push(`/media/${asset.id}`);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submit = async () => {
+    if (mode === "device") return submitDevice();
     if (!file || !pid) return;
     setBusy(true);
     setError(null);
     abort.current = new AbortController();
     try {
       const asset = await resumableUpload({
-        wid,
+        userId: user.id,
         projectId: pid,
         file,
-        meta: { title: title.trim(), source_type: sourceType, provenance_notes: provenance },
+        meta: { title: title.trim() },
         signal: abort.current.signal,
         onProgress: setProgress,
       });
       if (transcript) {
         const fd = new FormData();
         fd.set("file", transcript);
-        await api.upload(`/workspaces/${wid}/media/${asset.id}/transcript/import`, fd).catch((e) => toast.warning(`Uploaded, but the transcript wasn't imported: ${errorMessage(e)}`));
+        await api.upload(`/media/${asset.id}/transcript/import`, fd).catch((e) => toast.warning(`Uploaded, but the transcript wasn't imported: ${errorMessage(e)}`));
       }
+      await saveWishes(asset.id);
       setDone(asset);
-      qc.invalidateQueries({ queryKey: ["ws", wid] });
-      if (asset.duplicate_of) toast.warning("This file matches an existing asset in your workspace.");
+      qc.invalidateQueries({ queryKey: ["u", user.id] });
+      if (asset.duplicate_of) toast.warning("This file matches a video you already uploaded.");
     } catch (e) {
       const cancelled = e instanceof Error && e.message === "Upload cancelled";
       setError(cancelled ? "Upload paused. Select the same file again to resume where it stopped." : errorMessage(e));
@@ -106,20 +184,75 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     }
   };
 
-  const canSubmit = !!file && !!pid && title.trim().length > 0 && declared && !busy;
+  const canSubmit = !!file && !!pid && title.trim().length > 0 && !busy && !error?.startsWith("This video is");
 
   return (
     <Dialog open={open} onOpenChange={(o) => (busy ? undefined : onOpenChange(o))}>
       <DialogContent size="lg">
         {done ? (
-          <UploadDone asset={done} canRegister={can("rights:write")} onClose={() => onOpenChange(false)} />
+          <UploadDone asset={done} onClose={() => onOpenChange(false)} />
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Upload source video</DialogTitle>
-              <DialogDescription>Only upload content you own or are authorised to process. Files stay on your server.</DialogDescription>
+              <DialogTitle>Add a source video</DialogTitle>
+              <DialogDescription>
+                {mode === "device"
+                  ? "The video stays on your computer. Your own GPU and CPU find the moments and cut the clips."
+                  : "Long videos upload in resumable chunks and are processed on the server."}
+              </DialogDescription>
             </DialogHeader>
             <DialogBody className="space-y-5">
+              <div>
+                <label htmlFor="u-link" className="mb-1.5 block text-[13px] font-medium">
+                  Paste a YouTube or Google Drive link
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    id="u-link"
+                    value={link}
+                    placeholder="https://www.youtube.com/watch?v=…"
+                    disabled={linkBusy || busy}
+                    onChange={(e) => setLink(e.target.value)}
+                    onPaste={(e) => {
+                      const text = e.clipboardData.getData("text");
+                      if (detectImportLink(text)) {
+                        e.preventDefault();
+                        setLink(text.trim());
+                        void importLink(text.trim()); // pasting a valid link starts the download straight away
+                      }
+                    }}
+                  />
+                  <Button variant="secondary" disabled={!detected || !pid} loading={linkBusy} onClick={() => void importLink(link.trim())}>
+                    Import
+                  </Button>
+                </div>
+                <p className="mt-1 text-[11.5px] text-subtle">The server downloads it for you. Only import videos you have the right to use.</p>
+              </div>
+              <div role="radiogroup" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
+                {(
+                  [
+                    ["device", "On this device", "Fastest to start, no upload"],
+                    ["server", "Upload to server", "Process in the background"],
+                  ] as const
+                ).map(([value, label, hint]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === value}
+                    disabled={busy || (value === "device" && !!deviceBlocked)}
+                    onClick={() => (setMode(value), setError(null))}
+                    className={cn("rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50", mode === value ? "bg-surface-3 text-foreground shadow-sm" : "text-muted hover:text-foreground")}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      {value === "device" && <Cpu className="size-3.5 text-accent-strong" />}
+                      {label}
+                    </span>
+                    <span className="block text-[11.5px] text-subtle">{hint}</span>
+                  </button>
+                ))}
+              </div>
+              {deviceBlocked && <p className="text-[12.5px] text-warning">{deviceBlocked}</p>}
               <div
                 onDragOver={(e) => (e.preventDefault(), setDragOver(true))}
                 onDragLeave={() => setDragOver(false)}
@@ -134,18 +267,20 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                       <div className="text-xs text-muted">{formatBytes(file.size)}</div>
                     </div>
                     {!busy && (
-                      <Button variant="ghost" size="icon-sm" aria-label="Remove file" onClick={() => (void abortRemembered(wid, pid, file), setFile(null), setError(null))}>
+                      <Button variant="ghost" size="icon-sm" aria-label="Remove file" onClick={() => (void abortRemembered(user.id, pid, file), setFile(null), setError(null))}>
                         <X />
                       </Button>
                     )}
                   </div>
                 ) : (
+                  // The plain file input: opens the standard file chooser and also works for assistive tech and automated tests.
                   <label className="block cursor-pointer py-3">
                     <Upload className="mx-auto mb-2 size-6 text-muted" />
                     <span className="text-[13.5px] font-medium">Drop a video here, or </span>
                     <span className="text-[13.5px] font-medium text-accent-strong underline-offset-2 hover:underline">browse</span>
                     <p className="mt-1 text-xs text-subtle">
-                      {EXTS.map((e) => e.slice(1).toUpperCase()).join(", ")} · up to {formatBytes(maxBytes)} and {maxMinutes} minutes
+                      {EXTS.map((e) => e.slice(1).toUpperCase()).join(", ")}
+                      {mode === "server" ? ` · up to ${formatBytes(maxBytes)} and ${maxMinutes} minutes` : " · any length, nothing is uploaded"}
                     </p>
                     <input type="file" accept={EXTS.join(",")} className="sr-only" onChange={(e) => void pickFile(e.target.files?.[0])} />
                   </label>
@@ -170,36 +305,12 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 <Field label="Title" htmlFor="u-title">
                   <Input id="u-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} disabled={busy} />
                 </Field>
-                <Field label="Source" htmlFor="u-source" hint="How did you obtain this footage?">
-                  <Select value={sourceType} onValueChange={setSourceType} disabled={busy}>
-                    <SelectTrigger id="u-source">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SOURCE_TYPES.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Transcript (SRT / VTT)" htmlFor="u-srt" optional hint="Skip speech recognition by supplying captions.">
-                  <Input id="u-srt" type="file" accept=".srt,.vtt" disabled={busy} onChange={(e) => setTranscript(e.target.files?.[0] ?? null)} className="file:mr-3 file:border-0 file:bg-transparent file:text-xs file:text-muted" />
-                </Field>
+                {mode === "server" && (
+                  <Field label="Transcript (SRT / VTT)" htmlFor="u-srt" optional hint="Skip speech recognition by supplying captions.">
+                    <Input id="u-srt" type="file" accept=".srt,.vtt" disabled={busy} onChange={(e) => setTranscript(e.target.files?.[0] ?? null)} className="file:mr-3 file:border-0 file:bg-transparent file:text-xs file:text-muted" />
+                  </Field>
+                )}
               </div>
-              <Field label="Provenance notes" htmlFor="u-prov" optional hint="Where did it come from? Contract references, release forms, capture details.">
-                <Textarea id="u-prov" rows={2} value={provenance} onChange={(e) => setProvenance(e.target.value)} maxLength={4000} disabled={busy} />
-              </Field>
-
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-2/50 p-3.5">
-                <Checkbox checked={declared} onCheckedChange={(v) => setDeclared(v === true)} className="mt-0.5" disabled={busy} aria-label="Rights declaration" />
-                <span className="text-[13px] leading-relaxed">
-                  <span className="font-medium">I own this content or am authorised to process it.</span>{" "}
-                  <span className="text-muted">This declaration is recorded with my name and the time of upload.</span>
-                </span>
-              </label>
-
               {busy && progress && (
                 <div className="space-y-1.5" role="status" aria-live="polite">
                   <div className="flex justify-between gap-3 text-xs text-muted">
@@ -226,6 +337,15 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   {pending.data!.map((u) => `${u.filename} (${Math.round((u.received_bytes / u.size_bytes) * 100)}%)`).join(", ")}. Select the same file again to resume.
                 </div>
               )}
+              <details className="group rounded-lg border border-border bg-surface-2/40">
+                <summary className="cursor-pointer select-none px-3 py-2.5 text-[13px] font-medium">
+                  Customize your clips <span className="font-normal text-subtle">(optional)</span>
+                  {hasWishes(wishes) && <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-[11px] text-accent-strong">set</span>}
+                </summary>
+                <div className="border-t border-border p-3">
+                  <ClipWishes value={wishes} onChange={setWishes} disabled={busy || linkBusy} idPrefix="up" />
+                </div>
+              </details>
               {error && (
                 <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
                   {error}
@@ -243,7 +363,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 </Button>
               )}
               <Button variant="primary" disabled={!canSubmit} loading={busy} onClick={submit}>
-                Upload &amp; inspect
+                {mode === "device" ? "Add & analyse" : "Upload & inspect"}
               </Button>
             </DialogFooter>
           </>
@@ -253,24 +373,16 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   );
 }
 
-function UploadDone({ asset, canRegister, onClose }: { asset: Asset; canRegister: boolean; onClose: () => void }) {
-  const [holder, setHolder] = useState("");
-  const [owned, setOwned] = useState(false);
-  const register = useWsMutation<void, Licence>(
-    (wid) =>
-      api.post(`/workspaces/${wid}/licences`, {
-        reference: `OWN-${asset.id.slice(0, 8).toUpperCase()}`,
-        title: `Ownership: ${asset.title}`.slice(0, 300),
-        licence_type: "owned",
-        asset_ids: [asset.id],
-        derivative_rights: true,
-        worldwide: true,
-        permitted_uses: ["social_short_form", "promotional", "educational", "internal_review", "broadcast", "paid_advertising"],
-        terms_notes: holder ? `Owned by ${holder}. Registered at upload.` : "Owned content registered at upload.",
-        activate_now: true,
-      }),
-    { success: "Ownership registered — ready to process", invalidate: [["media"], ["licences"], ["rights"], ["dashboard"]], onSuccess: onClose },
-  );
+function UploadDone({ asset, onClose }: { asset: Asset; onClose: () => void }) {
+  const router = useRouter();
+  const start = useApiMutation<void, Job>(() => api.post(`/media/${asset.id}/process`, {}), {
+    success: "Processing started",
+    invalidate: [["media"], ["jobs"], ["dashboard"]],
+    onSuccess: () => {
+      onClose();
+      router.push(`/media/${asset.id}`);
+    },
+  });
   return (
     <>
       <DialogHeader>
@@ -284,43 +396,13 @@ function UploadDone({ asset, canRegister, onClose }: { asset: Asset; canRegister
       <DialogBody className="space-y-4">
         {asset.duplicate_of && (
           <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-[13px]">
-            An identical file already exists in this workspace.{" "}
+            An identical file was already uploaded.{" "}
             <Link className="font-medium underline" href={`/media/${asset.duplicate_of}`} onClick={onClose}>
               View the original
             </Link>
           </div>
         )}
-        <div className="rounded-xl border border-border bg-surface-2/50 p-4">
-          <div className="mb-1 flex items-center gap-2 text-[13.5px] font-medium">
-            <ShieldCheck className="size-4 text-accent-strong" /> Next: register rights
-          </div>
-          <p className="mb-3 text-[13px] text-muted">Processing is locked until this asset has a rights record. Every clip you create is linked to it.</p>
-          {canRegister ? (
-            <div className="space-y-3">
-              <label className="flex cursor-pointer items-start gap-3 text-[13px]">
-                <Checkbox checked={owned} onCheckedChange={(v) => setOwned(v === true)} className="mt-0.5" aria-label="We own this content outright" />
-                <span>We own this content outright (all uses, worldwide, with derivative rights)</span>
-              </label>
-              {owned && (
-                <Field label="Rights holder" htmlFor="u-holder" optional>
-                  <Input id="u-holder" value={holder} onChange={(e) => setHolder(e.target.value)} placeholder="Company or person who owns it" />
-                </Field>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" disabled={!owned} loading={register.isPending} onClick={() => register.mutate()}>
-                  Register ownership
-                </Button>
-                <Button asChild variant="secondary">
-                  <Link href={`/rights?new=1&asset=${asset.id}`} onClick={onClose}>
-                    Add a third-party licence…
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-[13px]">Ask a rights manager or admin to register the licence for this asset.</p>
-          )}
-        </div>
+        <p className="text-[13.5px] text-muted">Next, process it: CLIPFORGE transcribes the whole recording, finds scenes and suggests the best moments. This runs in the background and you can leave the page.</p>
       </DialogBody>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>
@@ -328,8 +410,11 @@ function UploadDone({ asset, canRegister, onClose }: { asset: Asset; canRegister
         </Button>
         <Button asChild variant="secondary">
           <Link href={`/media/${asset.id}`} onClick={onClose}>
-            Open asset
+            Open video
           </Link>
+        </Button>
+        <Button variant="primary" loading={start.isPending} onClick={() => start.mutate()}>
+          Process now
         </Button>
       </DialogFooter>
     </>

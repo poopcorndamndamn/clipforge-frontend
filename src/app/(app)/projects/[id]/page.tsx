@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Clapperboard, History, Library, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
+import { Archive, Clapperboard, Download, History, Library, MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,27 +14,26 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/menus";
 import { api } from "@/lib/api";
-import { EXPORT_STATUS, PROJECT_STATUS, labelForUse } from "@/lib/constants";
-import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
+import { EXPORT_STATUS, PROJECT_STATUS } from "@/lib/constants";
+import { useApiMutation, useApiQuery } from "@/lib/session";
 import type { ActivityItem, Asset, Clip, Export, Project } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatDuration, relativeTime } from "@/lib/utils";
 
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { can } = useSession();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [upload, setUpload] = useState(false);
-  const project = useWsQuery<Project>(["project", id], `/projects/${id}`);
-  const assets = useWsQuery<Asset[]>(["media", "project", id], `/media?project_id=${id}`);
-  const clips = useWsQuery<Clip[]>(["clips", "project", id], `/clips?project_id=${id}`);
-  const exports_ = useWsQuery<Export[]>(["exports", "project", id], `/exports?project_id=${id}`);
-  const activity = useWsQuery<ActivityItem[]>(["activity", id], `/projects/${id}/activity`);
+  const project = useApiQuery<Project>(["project", id], `/projects/${id}`);
+  const assets = useApiQuery<Asset[]>(["media", "project", id], `/media?project_id=${id}`);
+  const clips = useApiQuery<Clip[]>(["clips", "project", id], `/clips?project_id=${id}`);
+  const exports_ = useApiQuery<Export[]>(["exports", "project", id], `/exports?project_id=${id}`);
+  const activity = useApiQuery<ActivityItem[]>(["activity", id], `/projects/${id}/activity`);
   useCrumb(project.data?.name);
 
-  const setStatus = useWsMutation<string, Project>((wid, status) => api.patch(`/workspaces/${wid}/projects/${id}`, { status }), { success: "Project updated" });
-  const remove = useWsMutation<void>((wid) => api.del(`/workspaces/${wid}/projects/${id}`), { success: "Project deleted", onSuccess: () => router.replace("/projects") });
+  const setStatus = useApiMutation<string, Project>((status) => api.patch(`/projects/${id}`, { status }), { success: "Project updated" });
+  const remove = useApiMutation<void>(() => api.del(`/projects/${id}`), { success: "Project deleted", onSuccess: () => router.replace("/projects") });
 
   if (project.error) return <ErrorState error={project.error} onRetry={project.refetch} title="Project unavailable" />;
   if (!project.data) return <PageSkeleton />;
@@ -49,46 +48,42 @@ export default function ProjectDetailPage() {
         actions={
           <>
             <StatusBadge map={PROJECT_STATUS} value={p.status} />
-            {can("media:write") && p.status !== "archived" && (
+            {p.status !== "archived" && (
               <Button variant="primary" onClick={() => setUpload(true)}>
-                <Upload /> Upload media
+                <Upload /> Upload video
               </Button>
             )}
-            {can("project:write") && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon" aria-label="Project actions">
-                    <MoreHorizontal />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setEditing(true)}>
-                    <Pencil /> Edit details
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" aria-label="Project actions">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setEditing(true)}>
+                  <Pencil /> Edit details
+                </DropdownMenuItem>
+                {p.status !== "review" && <DropdownMenuItem onSelect={() => setStatus.mutate("review")}>Mark as in review</DropdownMenuItem>}
+                {p.status !== "active" && <DropdownMenuItem onSelect={() => setStatus.mutate("active")}>Mark as active</DropdownMenuItem>}
+                {p.status !== "archived" && (
+                  <DropdownMenuItem onSelect={() => setStatus.mutate("archived")}>
+                    <Archive /> Archive project
                   </DropdownMenuItem>
-                  {p.status !== "review" && <DropdownMenuItem onSelect={() => setStatus.mutate("review")}>Mark as in review</DropdownMenuItem>}
-                  {p.status !== "active" && <DropdownMenuItem onSelect={() => setStatus.mutate("active")}>Mark as active</DropdownMenuItem>}
-                  {p.status !== "archived" && (
-                    <DropdownMenuItem onSelect={() => setStatus.mutate("archived")}>
-                      <Archive /> Archive project
-                    </DropdownMenuItem>
-                  )}
-                  {can("settings:manage") && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        danger
-                        onSelect={async () => {
-                          const r = await confirm({ title: "Delete this project permanently?", description: "All its media, clips, exports and files will be removed. This can't be undone. Consider archiving instead.", confirmLabel: "Delete project", tone: "danger" });
-                          if (r.confirmed) remove.mutate();
-                        }}
-                      >
-                        <Trash2 /> Delete permanently
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+                )}
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    danger
+                    onSelect={async () => {
+                      const r = await confirm({ title: "Delete this project permanently?", description: "All its media, clips, exports and files will be removed. This can't be undone. Consider archiving instead.", confirmLabel: "Delete project", tone: "danger" });
+                      if (r.confirmed) remove.mutate();
+                    }}
+                  >
+                    <Trash2 /> Delete permanently
+                  </DropdownMenuItem>
+                </>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
       />
@@ -116,7 +111,7 @@ export default function ProjectDetailPage() {
             ) : activity.isLoading ? (
               <SkeletonRows rows={4} />
             ) : !activity.data?.length ? (
-              <EmptyState icon={History} title="No activity yet" description="Uploads, processing runs, edits, exports and approvals are recorded here permanently." />
+              <EmptyState icon={History} title="No activity yet" description="Uploads, processing runs, edits and exports are recorded here permanently." />
             ) : (
               <Panel>
                 <ol className="p-5">
@@ -155,7 +150,7 @@ export default function ProjectDetailPage() {
             ) : assets.isLoading ? (
               <SkeletonRows rows={3} />
             ) : !assets.data?.length ? (
-              <EmptyState icon={Upload} title="No media in this project" description="Upload authorised source video. You'll register its rights before processing." action={can("media:write") ? <Button variant="primary" onClick={() => setUpload(true)}><Upload /> Upload media</Button> : undefined} />
+              <EmptyState icon={Upload} title="No videos in this project" description="Upload a source video, then process it to get a transcript and suggested clips." action={<Button variant="primary" onClick={() => setUpload(true)}><Upload /> Upload video</Button>} />
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {assets.data.map((a) => (
@@ -182,7 +177,6 @@ export default function ProjectDetailPage() {
                         </div>
                         {c.status === "suggested" && <Badge tone="accent">Suggested</Badge>}
                         {c.status === "exported" && <Badge tone="success">Exported</Badge>}
-                        <span className="font-mono text-xs text-subtle">{c.licence_reference}</span>
                       </Link>
                     </li>
                   ))}
@@ -202,13 +196,17 @@ export default function ProjectDetailPage() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[13.5px] font-medium">{e.clip_title}</div>
                         <div className="truncate text-xs text-muted">
-                          {e.preset.replace(/_/g, " ")} · {labelForUse(e.intended_use)} · {e.target_territory === "WORLDWIDE" ? "Worldwide" : e.target_territory} · {relativeTime(e.created_at)}
+                          {e.preset.replace(/_/g, " ")} · {relativeTime(e.created_at)}
                         </div>
                       </div>
                       <StatusBadge map={EXPORT_STATUS} value={e.status} />
-                      <Button asChild variant="ghost" size="sm">
-                        <Link href={`/distribution?export=${e.id}`}>Open</Link>
-                      </Button>
+                      {e.status === "ready" && (
+                        <Button asChild variant="secondary" size="sm">
+                          <a href={`/api/exports/${e.id}/download`} download>
+                            <Download /> MP4
+                          </a>
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -225,7 +223,6 @@ export default function ProjectDetailPage() {
               <KeyValue label="Due">{p.due_date ? formatDate(p.due_date) : "—"}</KeyValue>
               <KeyValue label="Created">{formatDate(p.created_at)}</KeyValue>
               <KeyValue label="Updated">{relativeTime(p.updated_at)}</KeyValue>
-              <KeyValue label="Pending approvals">{p.pending_approvals}</KeyValue>
             </dl>
           </Panel>
         </aside>

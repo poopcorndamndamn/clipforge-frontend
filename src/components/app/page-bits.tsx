@@ -42,7 +42,7 @@ export function PageHeader({
     <header className={cn("mb-6 flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="min-w-0 space-y-1">
         {eyebrow && <div className="text-xs font-medium uppercase tracking-wider text-subtle">{eyebrow}</div>}
-        <h1 className="truncate text-[22px] font-semibold leading-tight tracking-tight">{title}</h1>
+        <h1 className="display-md truncate text-[30px]">{title}</h1>
         {description && <p className="max-w-2xl text-[13.5px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

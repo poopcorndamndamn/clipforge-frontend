@@ -1,24 +1,24 @@
 "use client";
 
-import { Clapperboard, Lock, Sparkles } from "lucide-react";
+import { ViralBadge } from "@/components/app/viral-meter";
+import { Clapperboard, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/app/page-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/controls";
-import { useSession, useWsQuery } from "@/lib/session";
+import { useApiQuery } from "@/lib/session";
 import type { Clip } from "@/lib/types";
 import { formatDuration, relativeTime } from "@/lib/utils";
 
 export default function EditorIndexPage() {
-  const { can } = useSession();
   const [tab, setTab] = useState("draft,exported");
-  const clips = useWsQuery<Clip[]>(["clips", "all", tab], `/clips?status=${tab}`);
+  const clips = useApiQuery<Clip[]>(["clips", "all", tab], `/clips?status=${tab}`);
 
   return (
     <>
-      <PageHeader title="Clip Editor" description="Trim, reframe to 9:16 and caption clips, then render them through the rights gate. Pick a clip to open it." />
+      <PageHeader title="Clip Editor" description="Trim, reframe to 9:16, 1:1 or 16:9 and caption clips, then render them as MP4. Pick a clip to open it." />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-5">
           <TabsTrigger value="draft,exported" aria-controls={undefined}>Your clips</TabsTrigger>
@@ -44,7 +44,7 @@ export default function EditorIndexPage() {
         />
       ) : (
         <Panel>
-          <PanelHeader title={tab === "suggested" ? "Ranked by score" : "Recently edited"} description={`${clips.data.length} item${clips.data.length === 1 ? "" : "s"}`} />
+          <PanelHeader title={tab === "suggested" ? "Ranked by viral score" : "Recently edited"} description={`${clips.data.length} item${clips.data.length === 1 ? "" : "s"}`} />
           <ul className="divide-y divide-border">
             {clips.data.map((c) => (
               <li key={c.id}>
@@ -58,13 +58,8 @@ export default function EditorIndexPage() {
                     {formatDuration(c.start_s)}–{formatDuration(c.end_s)} · {Math.round(c.end_s - c.start_s)}s
                   </span>
                   <Badge tone="neutral">{c.aspect_ratio}</Badge>
-                  {c.asset_access_state && c.asset_access_state !== "active" ? (
-                    <Badge tone="danger">
-                      <Lock className="size-3" /> {c.asset_access_state}
-                    </Badge>
-                  ) : c.status === "suggested" ? (
-                    <Badge tone="accent">score {Math.round((c.score ?? 0) * 100)}</Badge>
-                  ) : c.status === "exported" ? (
+                  <ViralBadge viral={c.viral} />
+                  {c.status === "suggested" ? null : c.status === "exported" ? (
                     <Badge tone="success">Exported</Badge>
                   ) : (
                     <Badge tone="neutral">Draft</Badge>
@@ -76,7 +71,6 @@ export default function EditorIndexPage() {
           </ul>
         </Panel>
       )}
-      {!can("clip:write") && <p className="mt-4 text-xs text-muted">Your role is read-only: you can preview clips but not edit or export them.</p>}
     </>
   );
 }

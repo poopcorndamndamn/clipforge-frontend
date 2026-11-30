@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { detectImportLink } from "./import-link";
+
+const DRIVE_ID = "1aBcDeFgHiJkLmNoPqRsTuVwXyZ_0123456";
+
+describe("detectImportLink", () => {
+  it.each([
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://youtu.be/dQw4w9WgXcQ?si=abc",
+    "youtu.be/dQw4w9WgXcQ",
+    "https://m.youtube.com/shorts/dQw4w9WgXcQ",
+    "  https://www.youtube.com/embed/dQw4w9WgXcQ  ",
+  ])("accepts YouTube video link %s", (text) => {
+    expect(detectImportLink(text)?.kind).toBe("youtube");
+  });
+
+  it.each([
+    `https://drive.google.com/file/d/${DRIVE_ID}/view?usp=sharing`,
+    `https://drive.google.com/open?id=${DRIVE_ID}`,
+    `https://drive.google.com/uc?export=download&id=${DRIVE_ID}`,
+    `https://docs.google.com/file/d/${DRIVE_ID}/edit`,
+  ])("accepts Drive file link %s", (text) => {
+    expect(detectImportLink(text)?.kind).toBe("drive");
+  });
+
+  it.each([
+    "",
+    "hello world",
+    "https://example.com/watch?v=dQw4w9WgXcQ",
+    "https://youtube.com.evil.example.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com/",
+    "https://www.youtube.com/playlist?list=PL123",
+    "https://www.youtube.com/@channel",
+    `https://drive.google.com/drive/folders/${DRIVE_ID}`,
+    "https://drive.google.com/drive/my-drive",
+    "file:///C:/video.mp4",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ and some words",
+  ])("ignores %s", (text) => {
+    expect(detectImportLink(text)).toBeNull();
+  });
+});

@@ -18,7 +18,7 @@ test.describe("responsive layout (phone viewport)", () => {
 
   test("app screens fit the screen and navigation opens as a drawer", async ({ page }) => {
     await registerViaUI(page);
-    for (const route of ["/dashboard", "/projects", "/media", "/rights", "/distribution", "/analytics", "/team", "/settings", "/editor"]) {
+    for (const route of ["/dashboard", "/projects", "/media", "/exports", "/settings", "/editor"]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -27,7 +27,7 @@ test.describe("responsive layout (phone viewport)", () => {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible();
-    await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Rights & Licences" }).click();
-    await expect(page).toHaveURL(/\/rights/);
+    await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Exports" }).click();
+    await expect(page).toHaveURL(/\/exports/);
   });
 });

@@ -1,127 +1,31 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Bell, Check, ChevronsUpDown, ChevronRight, Loader2, LogOut, Menu, Plus, Search, X } from "lucide-react";
+import { Bell, ChevronRight, Loader2, LogOut, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Logo } from "@/components/brand/logo";
+import { ParticleField } from "@/components/fx/particle-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/controls";
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, Input } from "@/components/ui/form";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, Popover, PopoverAnchor, PopoverContent, PopoverTrigger, Tooltip } from "@/components/ui/menus";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Popover, PopoverAnchor, PopoverContent, PopoverTrigger, Tooltip } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
-import { NAV, ROLE_LABELS } from "@/lib/constants";
-import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
-import type { Dashboard, Job, Notification, SearchHit, WorkspaceContext } from "@/lib/types";
+import { NAV } from "@/lib/constants";
+import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
+import type { Job, Notification, SearchHit } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 import { Avatar, CrumbProvider, Kbd, useCrumbLabel } from "./page-bits";
 import { ConfirmProvider } from "./confirm";
+import { LocalWorkIndicator } from "./local-work-indicator";
 
-function Logo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={cn("size-7", className)} aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#171a24" stroke="#353b4d" />
-      <path d="M9 21.5V10.5l7 4.2 7-4.2v11" fill="none" stroke="#8b7cff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="16" cy="21.5" r="2" fill="#4c8dff" />
-    </svg>
-  );
-}
-
-/* ================================================================ Create workspace */
-const wsSchema = z.object({ name: z.string().trim().min(2, "Use at least 2 characters").max(120) });
-function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const qc = useQueryClient();
-  const { switchWorkspace } = useSession();
-  const form = useForm<z.infer<typeof wsSchema>>({ resolver: zodResolver(wsSchema), defaultValues: { name: "" } });
-  const [busy, setBusy] = useState(false);
-  const submit = form.handleSubmit(async (v) => {
-    setBusy(true);
-    try {
-      const ctx = await api.post<WorkspaceContext>("/workspaces", v);
-      await qc.invalidateQueries({ queryKey: ["me"] });
-      toast.success(`Workspace “${ctx.workspace.name}” created`);
-      onOpenChange(false);
-      form.reset();
-      switchWorkspace(ctx.workspace.id);
-    } catch (e) {
-      form.setError("name", { message: errorMessage(e) });
-    } finally {
-      setBusy(false);
-    }
-  });
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm">
-        <form onSubmit={submit}>
-          <DialogHeader>
-            <DialogTitle>Create workspace</DialogTitle>
-            <DialogDescription>Workspaces keep clients, media and rights records fully separate.</DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            <Field label="Workspace name" htmlFor="ws-name" error={form.formState.errors.name?.message}>
-              <Input id="ws-name" autoFocus placeholder="e.g. Northlight Media" {...form.register("name")} aria-invalid={!!form.formState.errors.name} />
-            </Field>
-          </DialogBody>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={busy}>
-              Create workspace
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 /* ================================================================ Sidebar */
-function WorkspaceSwitcher() {
-  const { workspace, workspaces, switchWorkspace, role } = useSession();
-  const [creating, setCreating] = useState(false);
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface-2/60 px-2.5 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-2" aria-label="Switch workspace">
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/15 text-[11px] font-bold text-accent-strong">{workspace.name.slice(0, 2).toUpperCase()}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium">{workspace.name}</span>
-              <span className="block truncate text-[11px] text-subtle">{ROLE_LABELS[role]}</span>
-            </span>
-            <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-60">
-          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
-          {workspaces.map((m) => (
-            <DropdownMenuItem key={m.workspace.id} onSelect={() => m.workspace.id !== workspace.id && switchWorkspace(m.workspace.id)}>
-              <span className="grid size-5 place-items-center rounded bg-accent/15 text-[9px] font-bold text-accent-strong">{m.workspace.name.slice(0, 2).toUpperCase()}</span>
-              <span className="flex-1 truncate">{m.workspace.name}</span>
-              {m.workspace.id === workspace.id && <Check className="!text-accent-strong" />}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)}>
-            <Plus /> Create workspace
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} />
-    </>
-  );
-}
-
 function JobsIndicator() {
-  const { data } = useWsQuery<Job[]>(["jobs", "active"], "/jobs?status=queued,running&limit=20", { refetchInterval: (q) => ((q.state.data?.length ?? 0) > 0 ? 2500 : 12_000) });
+  const { data } = useApiQuery<Job[]>(["jobs", "active"], "/jobs?status=queued,running&limit=20", { refetchInterval: (q) => ((q.state.data?.length ?? 0) > 0 ? 2500 : 12_000) });
   if (!data?.length) return null;
   const running = data.find((j) => j.status === "running") ?? data[0]!;
   return (
@@ -138,16 +42,10 @@ function JobsIndicator() {
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { data: dash } = useWsQuery<Dashboard>(["dashboard"], "/dashboard", { refetchInterval: 30_000 });
-  const badge: Record<string, number> = {
-    "/rights": dash?.pending_licences.length ?? 0,
-    "/distribution": dash?.pending_exports.length ?? 0,
-  };
   return (
     <nav aria-label="Main" className="space-y-0.5">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(href + "/");
-        const n = badge[href] ?? 0;
         return (
           <Link
             key={href}
@@ -156,12 +54,11 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors",
-              active ? "bg-surface-3 text-foreground" : "text-muted hover:bg-surface-2 hover:text-foreground",
+              active ? "bg-surface-3 text-foreground shadow-[inset_2px_0_0_var(--accent)]" : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
             <Icon className={cn("size-4 shrink-0", active ? "text-accent-strong" : "text-subtle group-hover:text-muted")} />
             <span className="flex-1 truncate">{label}</span>
-            {n > 0 && <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-warning/15 px-1.5 text-[11px] font-semibold text-warning">{n}</span>}
           </Link>
         );
       })}
@@ -175,12 +72,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col gap-4 p-3">
       <div className="flex items-center gap-2.5 px-1 pt-1">
         <Logo />
-        <span className="text-[15px] font-semibold tracking-tight">CLIPFORGE</span>
+        <span className="display-md text-[19px] tracking-[0.02em]">CLIPFORGE</span>
       </div>
-      <WorkspaceSwitcher />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SidebarNav onNavigate={onNavigate} />
       </div>
+      <LocalWorkIndicator />
       <JobsIndicator />
       <div className="flex items-center gap-2.5 border-t border-border px-1 pt-3">
         <Avatar name={user.name} />
@@ -204,10 +101,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   projects: "Projects",
   media: "Media Library",
   editor: "Clip Editor",
-  rights: "Rights & Licences",
-  distribution: "Distribution",
-  analytics: "Analytics",
-  team: "Team",
+  exports: "Exports",
   settings: "Settings",
 };
 
@@ -232,7 +126,7 @@ function Breadcrumbs() {
 }
 
 function GlobalSearch() {
-  const { wid } = useSession();
+  const { user } = useSession();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -257,8 +151,8 @@ function GlobalSearch() {
   }, []);
 
   const { data, isFetching } = useQuery({
-    queryKey: ["ws", wid, "search", debounced],
-    queryFn: () => api.get<SearchHit[]>(`/workspaces/${wid}/search?q=${encodeURIComponent(debounced)}`),
+    queryKey: ["u", user.id, "search", debounced],
+    queryFn: () => api.get<SearchHit[]>(`/search?q=${encodeURIComponent(debounced)}`),
     enabled: debounced.length >= 2,
   });
   useEffect(() => setActive(0), [data]);
@@ -296,8 +190,8 @@ function GlobalSearch() {
               role="combobox"
               aria-expanded={open}
               aria-controls="global-search-results"
-              aria-label="Search projects, media, clips and licences"
-              placeholder="Search projects, media, licences…"
+              aria-label="Search projects, media and clips"
+              placeholder="Search projects, media, clips…"
               className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-14 text-sm placeholder:text-subtle hover:border-border-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
             />
             <span className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 sm:block">
@@ -334,14 +228,14 @@ function GlobalSearch() {
 }
 
 function NotificationsMenu() {
-  const { wid } = useSession();
+  const { user } = useSession();
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const { data: unread } = useWsQuery<{ count: number }>(["notifications", "count"], "/notifications/unread-count", { refetchInterval: 20_000 });
-  const { data: items, isLoading } = useWsQuery<Notification[]>(["notifications", "list"], open ? "/notifications?limit=25" : null);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["ws", wid, "notifications"] });
-  const markAll = useWsMutation(async (w) => api.post(`/workspaces/${w}/notifications/read-all`), { invalidate: [["notifications"]] });
+  const { data: unread } = useApiQuery<{ count: number }>(["notifications", "count"], "/notifications/unread-count", { refetchInterval: 20_000 });
+  const { data: items, isLoading } = useApiQuery<Notification[]>(["notifications", "list"], open ? "/notifications?limit=25" : null);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["u", user.id, "notifications"] });
+  const markAll = useApiMutation(async () => api.post("/notifications/read-all"), { invalidate: [["notifications"]] });
   const sev: Record<string, string> = { critical: "bg-danger", warning: "bg-warning", info: "bg-blue" };
 
   return (
@@ -350,7 +244,7 @@ function NotificationsMenu() {
         <PopoverTrigger asChild>
           <Button variant="ghost" size="icon" aria-label={`Notifications${unread?.count ? `, ${unread.count} unread` : ""}`} className="relative">
             <Bell />
-            {!!unread?.count && <span className="tabular absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-[#0d0b1a]">{unread.count > 9 ? "9+" : unread.count}</span>}
+            {!!unread?.count && <span className="tabular absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{unread.count > 9 ? "9+" : unread.count}</span>}
           </Button>
         </PopoverTrigger>
       </Tooltip>
@@ -369,7 +263,7 @@ function NotificationsMenu() {
               key={n.id}
               className={cn("flex w-full gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors last:border-0 hover:bg-surface-3", !n.read_at && "bg-accent/[0.04]")}
               onClick={async () => {
-                if (!n.read_at) await api.post(`/workspaces/${wid}/notifications/${n.id}/read`).catch(() => undefined);
+                if (!n.read_at) await api.post(`/notifications/${n.id}/read`).catch(() => undefined);
                 refresh();
                 setOpen(false);
                 if (n.link) router.push(n.link);
@@ -425,7 +319,7 @@ function VerifyBanner() {
 }
 
 function ProfileMenu() {
-  const { user, logout, role } = useSession();
+  const { user, logout } = useSession();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -437,16 +331,10 @@ function ProfileMenu() {
         <div className="px-2.5 py-2">
           <div className="text-[13px] font-medium">{user.name}</div>
           <div className="truncate text-xs text-muted">{user.email}</div>
-          <Badge tone="accent" className="mt-2">
-            {ROLE_LABELS[role]}
-          </Badge>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/settings">Workspace settings</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/team">Team &amp; roles</Link>
+          <Link href="/settings">Account settings</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem danger onSelect={() => logout()}>
@@ -467,11 +355,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <CrumbProvider>
       <ConfirmProvider>
-        <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-[#0d0b1a] focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
           Skip to content
         </a>
-        <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="sticky top-0 hidden h-screen border-r border-border bg-background lg:block">
+        <ParticleField variant="ambient" />
+        <div className="relative z-10 min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+          <aside className="sticky top-0 hidden h-screen border-r border-border bg-background/85 lg:block">
             <SidebarContent />
           </aside>
           <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>

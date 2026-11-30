@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { api } from "@/lib/api";
-import { useWsMutation } from "@/lib/session";
+import { useApiMutation } from "@/lib/session";
 import type { Project } from "@/lib/types";
 import { dayToIso, isoToDay } from "@/lib/utils";
 
@@ -26,10 +26,10 @@ export function ProjectDialog({ open, onOpenChange, project, onSaved }: { open: 
     if (open) form.reset({ name: project?.name ?? "", client_name: project?.client_name ?? "", description: project?.description ?? "", due_day: isoToDay(project?.due_date) });
   }, [open, project, form]);
 
-  const save = useWsMutation<Values, Project>(
-    (wid, v) => {
+  const save = useApiMutation<Values, Project>(
+    (v) => {
       const body = { name: v.name, client_name: v.client_name, description: v.description, due_date: v.due_day ? dayToIso(v.due_day, true) : null };
-      return project ? api.patch(`/workspaces/${wid}/projects/${project.id}`, body) : api.post(`/workspaces/${wid}/projects`, body);
+      return project ? api.patch(`/projects/${project.id}`, body) : api.post("/projects", body);
     },
     {
       success: (p) => (project ? "Project updated" : `Project “${p.name}” created`),
@@ -47,7 +47,7 @@ export function ProjectDialog({ open, onOpenChange, project, onSaved }: { open: 
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate>
           <DialogHeader>
             <DialogTitle>{project ? "Edit project" : "New project"}</DialogTitle>
-            <DialogDescription>Projects group source media, clips and exports for one client or campaign.</DialogDescription>
+            <DialogDescription>A project groups source videos, clips and exports for one show, client or campaign.</DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
             <Field label="Project name" htmlFor="p-name" error={e.name?.message}>

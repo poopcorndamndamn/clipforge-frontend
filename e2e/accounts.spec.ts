@@ -2,19 +2,18 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { STRONG, registerViaUI, uniqueEmail } from "./helpers";
 
-test.describe("accounts and team", () => {
+test.describe("accounts", () => {
   test("registration enforces the password policy, then lands in the app", async ({ page }) => {
     await page.goto("/register");
-    await page.getByLabel("Workspace name").fill("Policy Studio");
     await page.getByLabel("Your name").fill("Policy Tester");
-    await page.getByLabel("Work email").fill(uniqueEmail("policy"));
+    await page.getByLabel("Email", { exact: true }).fill(uniqueEmail("policy"));
     await page.getByLabel("Password", { exact: true }).fill("password123");
-    await page.getByRole("button", { name: "Create workspace" }).click();
+    await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText(/too common/i);
     await page.getByLabel("Password", { exact: true }).fill(STRONG);
-    await page.getByRole("button", { name: "Create workspace" }).click();
+    await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Pat".slice(0, 0) + "Policy");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Policy");
     // unconfirmed email is called out
     await expect(page.getByText("Confirm your email address")).toBeVisible();
   });
@@ -57,58 +56,32 @@ test.describe("accounts and team", () => {
     await expect(page.getByText(/Password changed/)).toBeVisible();
   });
 
-  test("invite a teammate, accept in a fresh browser, and role limits apply", async ({ page, browser }) => {
-    await registerViaUI(page, { workspace: "Invite Studio" });
-    await page.goto("/team");
-    await page.getByRole("button", { name: "Invite member" }).click();
-    const invitee = uniqueEmail("viewer");
-    await page.getByLabel("Email").fill(invitee);
-    await page.locator("#m-role").click();
-    await page.getByRole("option", { name: "Viewer" }).click();
-    await page.getByRole("button", { name: "Create invitation" }).click();
-    await expect(page.getByText("Email delivery isn't configured")).toBeVisible(); // honest: no SMTP in this test environment
-    const link = (await page.locator("code").filter({ hasText: "/invite/" }).textContent())!.trim();
-    await page.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByText("Pending invitations")).toBeVisible();
-
-    const ctx = await browser.newContext();
-    const guest = await ctx.newPage();
-    await guest.goto(link.replace(/^https?:\/\/[^/]+/, ""));
-    await expect(guest.getByRole("heading", { level: 1 })).toContainText("Join Invite Studio");
-    await guest.getByLabel("Your name").fill("Vee Viewer");
-    await guest.getByLabel("Choose a password").fill("Orchid-Lantern-Basalt-31");
-    await guest.getByRole("button", { name: /Create account/ }).click();
-    await expect(guest).toHaveURL(/\/dashboard/);
-    await expect(guest.getByRole("button", { name: "New project" })).toHaveCount(0); // viewers can't create projects
-    await guest.goto("/team");
-    await expect(guest.getByRole("button", { name: "Invite member" })).toHaveCount(0);
-    // the link is single-use
-    const again = await ctx.newPage();
-    await again.goto(link.replace(/^https?:\/\/[^/]+/, ""));
-    await expect(again.getByText("invalid, expired or was already used")).toBeVisible();
-    await ctx.close();
-  });
-
-  test("workspace switching never leaks data between workspaces", async ({ page }) => {
-    await registerViaUI(page, { workspace: "Alpha Studio" });
+  test("one user's projects are invisible to another user", async ({ page, browser }) => {
+    await registerViaUI(page, { name: "Alpha Owner" });
     await page.goto("/projects");
     await page.getByRole("button", { name: "New project" }).first().click();
     await page.getByLabel("Project name").fill("Alpha Secret Project");
     await page.getByRole("button", { name: "Create project" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Alpha Secret Project" })).toBeVisible();
-    await page.getByRole("button", { name: "Switch workspace" }).click();
-    await page.getByRole("menuitem", { name: "Create workspace" }).click();
-    await page.getByLabel("Workspace name").fill("Beta Studio");
-    await page.getByRole("button", { name: "Create workspace" }).click();
-    await expect(page.getByRole("button", { name: "Switch workspace" })).toContainText("Beta Studio");
-    await page.goto("/projects");
-    await expect(page.getByText("No projects yet")).toBeVisible();
-    await expect(page.getByText("Alpha Secret Project")).toHaveCount(0);
+    const projectId = new URL(page.url()).pathname.split("/").pop()!;
+
+    const other = await browser.newContext();
+    const guest = await other.newPage();
+    await registerViaUI(guest, { name: "Beta Owner" });
+    await guest.goto("/projects");
+    await expect(guest.getByText("No projects yet")).toBeVisible();
+    await expect(guest.getByText("Alpha Secret Project")).toHaveCount(0);
+    // asking for the other user's project by id looks exactly like asking for one that does not exist
+    const direct = await guest.request.get(`/api/projects/${projectId}`);
+    expect(direct.status()).toBe(404);
+    const missing = await guest.request.get("/api/projects/00000000-0000-0000-0000-000000000000");
+    expect(missing.status()).toBe(404);
+    await other.close();
   });
 
   test("dashboard and settings have no serious accessibility violations", async ({ page }) => {
     await registerViaUI(page);
-    for (const route of ["/dashboard", "/projects", "/settings", "/team"]) {
+    for (const route of ["/dashboard", "/projects", "/exports", "/settings"]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle");
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

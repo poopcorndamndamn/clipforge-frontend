@@ -2,6 +2,8 @@
 
 import { AppShell } from "@/components/app/app-shell";
 import { PageSkeleton } from "@/components/app/page-bits";
+import { PasteImport } from "@/components/app/paste-import";
+import { LocalWorkProvider } from "@/lib/local/work";
 import { SessionProvider } from "@/lib/session";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -13,7 +15,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       }
     >
-      <AppShell>{children}</AppShell>
+      <LocalWorkProvider>
+        <PasteImport />
+        <AppShell>{children}</AppShell>
+      </LocalWorkProvider>
     </SessionProvider>
   );
 }

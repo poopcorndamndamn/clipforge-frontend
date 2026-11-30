@@ -1,23 +1,28 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* CLIPFORGE design tokens — deep charcoal, layered surfaces, one restrained violet accent. */
+/*
+  CLIPFORGE design tokens.
+  Thesis: a cutting room lit by one forge. Warm near-black ink, paper-white type, a single ember accent that only
+  ever marks a cut or an action. Cool pale is reserved for raw footage (the particle stream).
+*/
 :root {
-  --bg: #090a0f;
-  --surface: #11131b;
-  --surface-2: #171a24;
-  --surface-3: #1f2332;
-  --border: #262a36;
-  --border-strong: #353b4d;
-  --fg: #f4f5f8;
-  --muted: #9298a8;
-  --subtle: #868ca1;
-  --accent: #8b7cff;
-  --accent-strong: #a69bff;
-  --blue: #4c8dff;
-  --success: #3fcf9b;
+  --bg: #08080a;
+  --surface: #101013;
+  --surface-2: #17171c;
+  --surface-3: #202027;
+  --border: #26262e;
+  --border-strong: #3b3b47;
+  --fg: #efece6;
+  --muted: #a09da7;
+  --subtle: #928f9b;
+  --accent: #ff5b2e;
+  --accent-strong: #ff8658;
+  --on-accent: #160a05;
+  --blue: #6db4ff;
+  --success: #4fd69c;
   --warning: #f2b552;
-  --danger: #ff6b7a;
+  --danger: #ff5d6c;
   color-scheme: dark;
 }
 
@@ -33,16 +38,20 @@
   --color-subtle: var(--subtle);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
   --color-blue: var(--blue);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --shadow-pop: 0 12px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--border);
+  --font-display: "Archivo Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Sharper than the usual rounded-everything: film gear has edges. */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --shadow-pop: 0 18px 50px -12px rgb(0 0 0 / 0.75), 0 0 0 1px var(--border);
   --shadow-lift: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
 }
 
@@ -62,7 +71,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 * {
@@ -72,26 +81,57 @@ body {
 
 /* Visible, consistent keyboard focus everywhere. */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle ambient glow behind hero surfaces — restrained, single hue. */
+/* Display type: Archivo on its width axis. Condensed + heavy reads like a slate or a poster, not a SaaS template. */
+.display {
+  font-family: var(--font-display);
+  font-stretch: 76%;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+.display-md {
+  font-family: var(--font-display);
+  font-stretch: 84%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+/* Timecode voice: mono, small, tabular. */
+.timecode {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* A ruler of frame ticks: used as a hairline that reads as a timeline. */
+.ticks {
+  background-image: repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px 12px);
+  mask-image: linear-gradient(to bottom, #000 0 100%);
+}
+
+/* Ambient forge glow behind a surface: one hue, low, off-centre. */
 .glow {
   background:
-    radial-gradient(60% 80% at 15% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
     var(--surface);
 }
 
 .checker {
   background-image:
-    linear-gradient(45deg, #1b1e29 25%, transparent 25%), linear-gradient(-45deg, #1b1e29 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #1b1e29 75%), linear-gradient(-45deg, transparent 75%, #1b1e29 75%);
+    linear-gradient(45deg, #1b1b22 25%, transparent 25%), linear-gradient(-45deg, #1b1b22 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b1b22 75%), linear-gradient(-45deg, transparent 75%, #1b1b22 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
@@ -102,6 +142,36 @@ body {
   }
 }
 
+/* Scroll reveal: elements start hidden only after JS marks them pending, so no-JS and SSR render fully visible. */
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.reveal-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* The playhead: a thin ember line that sweeps a ruler once. */
+@keyframes playhead {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  6%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -109,4 +179,24 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  .reveal-pending {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Caption entrance animations (match the ASS tags the server renders: pop 72% -> 112% -> 100%, fade 140 ms). */
+@keyframes cf-caption-pop {
+  0% { transform: scale(0.72); }
+  52% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes cf-caption-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.cf-caption-pop { animation: cf-caption-pop 210ms ease-out both; }
+.cf-caption-fade { animation: cf-caption-fade 140ms linear both; }
+@media (prefers-reduced-motion: reduce) {
+  .cf-caption-pop, .cf-caption-fade { animation: none; }
 }

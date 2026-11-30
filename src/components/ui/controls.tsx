@@ -21,7 +21,7 @@ export const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitive.R
       )}
       {...p}
     >
-      <SwitchPrimitive.Thumb className="pointer-events-none block size-4 translate-x-0.5 rounded-full bg-foreground shadow transition-transform data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-[#0d0b1a]" />
+      <SwitchPrimitive.Thumb className="pointer-events-none block size-4 translate-x-0.5 rounded-full bg-foreground shadow transition-transform data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-on-accent" />
     </SwitchPrimitive.Root>
   ),
 );
@@ -38,7 +38,7 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof CheckboxPrimiti
       {...p}
     >
       <CheckboxPrimitive.Indicator>
-        <Check className="size-3 text-[#0d0b1a]" strokeWidth={3} />
+        <Check className="size-3 text-on-accent" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   ),

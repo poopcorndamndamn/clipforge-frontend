@@ -2,25 +2,17 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api, ApiError, errorMessage } from "./api";
-import type { Me, WorkspaceContext, Role, User, Workspace } from "./types";
+import type { Me, User } from "./types";
 
 type SessionValue = {
   user: User;
-  workspaces: { workspace: Workspace; role: Role }[];
-  workspace: Workspace;
-  wid: string;
-  role: Role;
-  permissions: string[];
-  can: (permission: string) => boolean;
-  switchWorkspace: (id: string) => void;
   logout: () => Promise<void>;
 };
 
 const Ctx = createContext<SessionValue | null>(null);
-const LS_KEY = "cf:workspace";
 
 export function useSession(): SessionValue {
   const v = useContext(Ctx);
@@ -31,16 +23,6 @@ export function useSession(): SessionValue {
 export function SessionProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const qc = useQueryClient();
   const router = useRouter();
-  const [stored, setStored] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      setStored(localStorage.getItem(LS_KEY));
-    } catch {
-      /* storage unavailable: fall back to first workspace */
-    }
-  }, []);
-
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/auth/me"), retry: false, staleTime: 60_000 });
 
   useEffect(() => {
@@ -55,32 +37,6 @@ export function SessionProvider({ children, fallback }: { children: ReactNode; f
   useEffect(() => {
     if (me.error instanceof ApiError && me.error.status === 401) router.replace("/login");
   }, [me.error, router]);
-
-  const memberships = me.data?.memberships;
-  const wid = useMemo(() => {
-    if (!memberships?.length) return null;
-    return memberships.find((m) => m.workspace.id === stored)?.workspace.id ?? memberships[0]!.workspace.id;
-  }, [memberships, stored]);
-
-  const wsCtx = useQuery({
-    queryKey: ["ws", wid, "context"],
-    queryFn: () => api.get<WorkspaceContext>(`/workspaces/${wid}`),
-    enabled: !!wid,
-    staleTime: 30_000,
-  });
-
-  const switchWorkspace = useCallback(
-    (id: string) => {
-      setStored(id);
-      try {
-        localStorage.setItem(LS_KEY, id);
-      } catch {
-        /* ignore */
-      }
-      router.push("/dashboard");
-    },
-    [router],
-  );
 
   const logout = useCallback(async () => {
     await api.post("/auth/logout").catch(() => undefined);
@@ -101,39 +57,24 @@ export function SessionProvider({ children, fallback }: { children: ReactNode; f
       </div>
     );
   }
-  if (!me.data || !wid || !wsCtx.data || !memberships) return <>{fallback}</>;
+  if (!me.data) return <>{fallback}</>;
 
-  const value: SessionValue = {
-    user: me.data.user,
-    workspaces: memberships,
-    workspace: wsCtx.data.workspace,
-    wid,
-    role: wsCtx.data.role,
-    permissions: wsCtx.data.permissions,
-    can: (p) => wsCtx.data.permissions.includes(p),
-    switchWorkspace,
-    logout,
-  };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user: me.data.user, logout }}>{children}</Ctx.Provider>;
 }
 
-/** Workspace-scoped query: keys are namespaced by workspace id so switching workspaces never leaks data. */
-export function useWsQuery<T>(
+/** Query for the signed-in user's data. Keys are namespaced by user id so a different account never sees cached data. */
+export function useApiQuery<T>(
   key: (string | number | boolean | null | undefined)[],
   path: string | null,
   options?: Omit<UseQueryOptions<T, ApiError, T, QueryKey>, "queryKey" | "queryFn">,
 ) {
-  const { wid } = useSession();
+  const { user } = useSession();
   return useQuery<T, ApiError, T, QueryKey>({
-    queryKey: ["ws", wid, ...key],
-    queryFn: () => api.get<T>(`/workspaces/${wid}${path}`),
+    queryKey: ["u", user.id, ...key],
+    queryFn: () => api.get<T>(path as string),
     enabled: path !== null,
     ...options,
   });
-}
-
-export function wsUrl(wid: string, path: string) {
-  return `/api/workspaces/${wid}${path}`;
 }
 
 type MutationOpts<TOut> = {
@@ -143,15 +84,15 @@ type MutationOpts<TOut> = {
   silentError?: boolean;
 };
 
-/** Workspace-scoped mutation with automatic invalidation + toasts. */
-export function useWsMutation<TIn = void, TOut = unknown>(fn: (wid: string, input: TIn) => Promise<TOut>, opts: MutationOpts<TOut> = {}) {
-  const { wid } = useSession();
+/** Mutation with automatic cache invalidation + toasts. Invalidates everything for this user unless told which keys. */
+export function useApiMutation<TIn = void, TOut = unknown>(fn: (input: TIn) => Promise<TOut>, opts: MutationOpts<TOut> = {}) {
+  const { user } = useSession();
   const qc = useQueryClient();
   return useMutation<TOut, ApiError, TIn>({
-    mutationFn: (input) => fn(wid, input),
+    mutationFn: fn,
     onSuccess: (out) => {
-      for (const k of opts.invalidate ?? []) qc.invalidateQueries({ queryKey: ["ws", wid, ...k] });
-      if (!opts.invalidate) qc.invalidateQueries({ queryKey: ["ws", wid] });
+      for (const k of opts.invalidate ?? []) qc.invalidateQueries({ queryKey: ["u", user.id, ...k] });
+      if (!opts.invalidate) qc.invalidateQueries({ queryKey: ["u", user.id] });
       if (opts.success) toast.success(typeof opts.success === "function" ? opts.success(out) : opts.success);
       opts.onSuccess?.(out);
     },

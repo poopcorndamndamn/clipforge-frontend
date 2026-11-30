@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/types";
@@ -13,15 +14,6 @@ import { cn } from "@/lib/utils";
 export const COMPANY = process.env.NEXT_PUBLIC_COMPANY_NAME || "CLIPFORGE";
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
 
-export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#171a24" stroke="#353b4d" />
-      <path d="M9 21.5V10.5l7 4.2 7-4.2v11" fill="none" stroke="#8b7cff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="16" cy="21.5" r="2" fill="#4c8dff" />
-    </svg>
-  );
-}
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
@@ -39,11 +31,11 @@ export function SiteHeader() {
   const signedIn = !!me.data;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/55 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
         <Link href="/" className="flex items-center gap-2.5" aria-label={`${COMPANY} home`}>
           <Logo />
-          <span className="text-[15px] font-semibold tracking-tight">CLIPFORGE</span>
+          <span className="display-md text-[20px] tracking-[0.02em]">CLIPFORGE</span>
         </Link>
         <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 md:flex">
           {NAV.map((n) => (
@@ -63,7 +55,7 @@ export function SiteHeader() {
                 <Link href="/login">Sign in</Link>
               </Button>
               <Button asChild variant="primary" size="sm">
-                <Link href="/register">Create workspace</Link>
+                <Link href="/register">Create account</Link>
               </Button>
             </>
           )}
@@ -90,7 +82,7 @@ export function SiteHeader() {
                   <Link href="/login">Sign in</Link>
                 </Button>
                 <Button asChild variant="primary" className="flex-1">
-                  <Link href="/register">Create workspace</Link>
+                  <Link href="/register">Create account</Link>
                 </Button>
               </>
             )}
@@ -103,18 +95,18 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-surface/40">
+    <footer className="relative border-t border-border/60 bg-background/70">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
             <Logo size={24} />
-            <span className="text-[15px] font-semibold">CLIPFORGE</span>
+            <span className="display-md text-[18px] tracking-[0.02em]">CLIPFORGE</span>
           </div>
-          <p className="max-w-xs text-[13px] leading-relaxed text-muted">Rights-aware video repurposing for agencies, podcast networks, distributors and publishers.</p>
+          <p className="max-w-xs text-[13px] leading-relaxed text-muted">Turn hour-long video into short-form clips: transcripts, AI-ranked moments, captions and MP4 exports.</p>
         </div>
         <FooterCol title="Product" links={[["How it works", "/#how-it-works"], ["Features", "/#features"], ["Pilot programme", "/#pilot"], ["FAQ", "/#faq"]]} />
         <FooterCol title="Trust" links={[["Security", "/security"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
-        <FooterCol title="Company" links={[["Contact", "/contact"], ["Sign in", "/login"], ["Create workspace", "/register"]]} />
+        <FooterCol title="Company" links={[["Contact", "/contact"], ["Sign in", "/login"], ["Create account", "/register"]]} />
       </div>
       <div className="border-t border-border/70 px-5 py-5 text-center text-xs text-subtle">
         © {new Date().getFullYear()} {COMPANY}. All rights reserved.
@@ -126,7 +118,7 @@ export function SiteFooter() {
 function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
     <div>
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-subtle">{title}</h2>
+      <h2 className="timecode mb-3 text-[11px] uppercase text-subtle">{title}</h2>
       <ul className="space-y-2">
         {links.map(([l, h]) => (
           <li key={l}>

@@ -4,7 +4,8 @@ import nextTs from "eslint-config-next/typescript";
 const config = [
   ...nextVitals,
   ...nextTs,
-  { ignores: [".next/**", "node_modules/**", "src/lib/api-types.ts", "next-env.d.ts"] },
+  // public/vendor is third-party runtime copied by scripts/vendor-local-ai.mjs; public/local/whisper.worker.js is a plain static worker.
+  { ignores: [".next/**", "node_modules/**", "src/lib/api-types.ts", "next-env.d.ts", "public/vendor/**", "public/local/**"] },
   {
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],

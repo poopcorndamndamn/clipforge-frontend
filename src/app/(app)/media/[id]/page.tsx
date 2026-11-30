@@ -4,6 +4,9 @@ import {
   CheckCircle2,
   CircleDashed,
   Clapperboard,
+  Cpu,
+  Download,
+  Search,
   FileText,
   Loader2,
   MinusCircle,
@@ -11,47 +14,51 @@ import {
   Pencil,
   Play,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
   XCircle,
 } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
+import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
 import { JobsTable } from "@/components/app/jobs-table";
-import { DecisionPanel } from "@/components/app/media-bits";
+import { ViralBadge } from "@/components/app/viral-meter";
 import { EmptyState, ErrorState, KeyValue, PageHeader, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/form";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip } from "@/components/ui/menus";
-import { api } from "@/lib/api";
-import { ASSET_STATUS, LICENCE_STATUS, STEP_LABELS, STEP_ORDER, USE_CODES, sourceLabel } from "@/lib/constants";
-import { useSession, useWsMutation, useWsQuery } from "@/lib/session";
-import type { Asset, Clip, Country, Decision, Engines, Job, Licence, PipelineStep, Scene, Transcript } from "@/lib/types";
-import { cn, formatBytes, formatDate, formatDateTime, formatDuration } from "@/lib/utils";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menus";
+import { api, errorMessage } from "@/lib/api";
+import { probeSource } from "@/lib/local/probe";
+import { useVideoSource } from "@/lib/local/use-video-source";
+import { useLocalWork } from "@/lib/local/work";
+import { ASSET_STATUS, STEP_LABELS, STEP_ORDER } from "@/lib/constants";
+import { useApiMutation, useApiQuery } from "@/lib/session";
+import type { Asset, Clip, Engines, Job, PipelineStep, Preset, Scene, Transcript } from "@/lib/types";
+import { cn, formatBytes, formatDate, formatDuration } from "@/lib/utils";
 
 export default function MediaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { wid, can } = useSession();
   const confirm = useConfirm();
   const video = useRef<HTMLVideoElement>(null);
+  const work = useLocalWork();
   const stopAt = useRef<number | null>(null);
   const [playhead, setPlayhead] = useState(0);
   const [editing, setEditing] = useState(false);
   const [inOut, setInOut] = useState<{ start: number | null; end: number | null }>({ start: null, end: null });
   const [clipTitle, setClipTitle] = useState("");
 
-  const busyJob = (jobs?: Job[]) => jobs?.some((j) => j.kind === "process_source" && (j.status === "queued" || j.status === "running"));
-  const jobs = useWsQuery<Job[]>(["jobs", "asset", id], `/jobs?asset_id=${id}&limit=20`, { refetchInterval: (q) => (busyJob(q.state.data) ? 1500 : 8000) });
-  const processing = busyJob(jobs.data);
+  const busyJob = (jobs?: Job[]) => jobs?.some((j) => (j.kind === "process_source" || j.kind === "import_link") && (j.status === "queued" || j.status === "running"));
+  const jobs = useApiQuery<Job[]>(["jobs", "asset", id], `/jobs?asset_id=${id}&limit=20`, { refetchInterval: (q) => (busyJob(q.state.data) ? 1500 : 8000) });
+  const processing = busyJob(jobs.data) || work.isAnalyzing(id);
   // When a job finishes the per-resource polls switch off; fetch their final state once so the page never shows stale "processing".
   const qc = useQueryClient();
   const wasProcessing = useRef(false);
@@ -61,29 +68,55 @@ export default function MediaDetailPage() {
     }
     wasProcessing.current = !!processing;
   }, [processing, qc]);
-  const asset = useWsQuery<Asset>(["media", id], `/media/${id}`, { refetchInterval: processing ? 2000 : false });
-  const suspended = asset.data?.access_state !== "active";
-  const ready = asset.data && !suspended;
-  const transcript = useWsQuery<Transcript>(["transcript", id], ready ? `/media/${id}/transcript` : null, { refetchInterval: processing ? 3000 : false });
-  const scenes = useWsQuery<Scene[]>(["scenes", id], ready ? `/media/${id}/scenes` : null, { refetchInterval: processing ? 3000 : false });
-  const moments = useWsQuery<Clip[]>(["clips", "asset", id], `/clips?asset_id=${id}`, { refetchInterval: processing ? 3000 : false });
-  const licences = useWsQuery<Licence[]>(["licences", "asset", id], `/licences?asset_id=${id}`);
-  const engines = useWsQuery<Engines>(["engines"], "/engines");
+  const asset = useApiQuery<Asset>(["media", id], `/media/${id}`, { refetchInterval: processing ? 2000 : false });
+  const ready = !!asset.data;
+  const source = useVideoSource(asset.data);
+  const localTask = work.tasks.find((t) => t.id === `analyze:${id}`);
+  const transcript = useApiQuery<Transcript>(["transcript", id], ready ? `/media/${id}/transcript` : null, { refetchInterval: processing ? 3000 : false });
+  const scenes = useApiQuery<Scene[]>(["scenes", id], ready ? `/media/${id}/scenes` : null, { refetchInterval: processing ? 3000 : false });
+  const moments = useApiQuery<Clip[]>(["clips", "asset", id], `/clips?asset_id=${id}`, { refetchInterval: processing ? 3000 : false });
+  const engines = useApiQuery<Engines>(["engines"], "/engines");
   useCrumb(asset.data?.title);
 
-  const run = useWsMutation<{ steps?: string[]; force?: boolean }, Job>((w, b) => api.post(`/workspaces/${w}/media/${id}/process`, b), { success: "Processing started", invalidate: [["jobs"], ["media"]] });
-  const accept = useWsMutation<string, Clip>((w, cid) => api.post(`/workspaces/${w}/clips/${cid}/accept`), { onSuccess: (c) => router.push(`/editor/${c.id}`), invalidate: [["clips"]] });
-  const dismiss = useWsMutation<string, Clip>((w, cid) => api.post(`/workspaces/${w}/clips/${cid}/reject`), { success: "Suggestion dismissed", invalidate: [["clips"]] });
-  const createClip = useWsMutation<{ start: number; end: number; title: string }, Clip>(
-    (w, v) => api.post(`/workspaces/${w}/clips`, { asset_id: id, title: v.title, start_s: v.start, end_s: v.end }),
+  const run = useApiMutation<{ steps?: string[]; force?: boolean }, Job>((b) => api.post(`/media/${id}/process`, b), { success: "Processing started", invalidate: [["jobs"], ["media"]] });
+  const accept = useApiMutation<string, Clip>((cid) => api.post(`/clips/${cid}/accept`), { onSuccess: (c) => router.push(`/editor/${c.id}`), invalidate: [["clips"]] });
+  const dismiss = useApiMutation<string, Clip>((cid) => api.post(`/clips/${cid}/reject`), { success: "Suggestion dismissed", invalidate: [["clips"]] });
+  const createClip = useApiMutation<{ start: number; end: number; title: string }, Clip>(
+    (v) => api.post("/clips", { asset_id: id, title: v.title, start_s: v.start, end_s: v.end }),
     { onSuccess: (c) => router.push(`/editor/${c.id}`) },
   );
-  const remove = useWsMutation<void>((w) => api.del(`/workspaces/${w}/media/${id}`), { success: "Media deleted", onSuccess: () => router.replace("/media") });
-  const importSrt = useWsMutation<File, Transcript>(
-    (w, f) => {
+  const [query, setQuery] = useState("");
+  const [wishes, setWishes] = useState<Wishes>(emptyWishes);
+  const [understood, setUnderstood] = useState<string[]>([]);
+  const instruct = useApiMutation<{ regenerate?: boolean; apply_to_existing?: boolean }, { understood: string[]; clips: Clip[] }>(
+    (flags) => api.post(`/media/${id}/instructions`, wishesToRequest(wishes, flags)),
+    {
+      invalidate: [["clips"], ["media"]],
+      success: (r) => (r.clips.length ? `Found ${r.clips.length} clip${r.clips.length === 1 ? "" : "s"} with your wishes` : "Saved. New clips will follow your wishes."),
+      onSuccess: (r) => setUnderstood(r.understood),
+    },
+  );
+  const presetsQ = useApiQuery<Preset[]>(["presets"], "/export-presets", { staleTime: Infinity });
+  const [askLines, setAskLines] = useState<{ understood: string[]; notes: string[] } | null>(null);
+  const findMoments = useApiMutation<string, { understood: string[]; notes?: string[]; clips: Clip[] }>((q) => api.post(`/media/${id}/ask`, { text: q }), {
+    success: (r) => (r.clips.length ? `Made ${r.clips.length} clip${r.clips.length === 1 ? "" : "s"} from what you asked for` : "Nothing matched: see the note below"),
+    invalidate: [["clips"]],
+    onSuccess: (r) => {
+      setAskLines({ understood: r.understood, notes: r.notes ?? [] });
+      if (r.clips.length) setQuery("");
+    },
+  });
+  const renderAllServer = useApiMutation<string, { queued: number; skipped: number }>((preset) => api.post(`/media/${id}/render-all`, { preset }), {
+    success: (r) => (r.queued ? `Rendering ${r.queued} clip${r.queued === 1 ? "" : "s"} on the server` : "Every clip already has a render in this resolution"),
+    invalidate: [["exports"], ["jobs"]],
+  });
+  const retryImport = useApiMutation<void>(() => api.post(`/media/${id}/import/retry`), { success: "Download restarted", invalidate: [["media"], ["jobs"]] });
+  const remove = useApiMutation<void>(() => api.del(`/media/${id}`), { success: "Video deleted", onSuccess: () => router.replace("/media") });
+  const importSrt = useApiMutation<File, Transcript>(
+    (f) => {
       const fd = new FormData();
       fd.set("file", f);
-      return api.upload(`/workspaces/${w}/media/${id}/transcript/import`, fd);
+      return api.upload(`/media/${id}/transcript/import`, fd);
     },
     { success: "Transcript imported", invalidate: [["transcript"], ["media"]] },
   );
@@ -91,10 +124,66 @@ export default function MediaDetailPage() {
   if (asset.error) return <ErrorState error={asset.error} onRetry={asset.refetch} title="Media unavailable" />;
   if (!asset.data) return <PageSkeleton />;
   const a = asset.data;
-  const noRights = (licences.data?.length ?? 0) === 0 && !licences.isLoading;
-  const suggested = (moments.data ?? []).filter((c) => c.status === "suggested").sort((x, y) => (y.score ?? 0) - (x.score ?? 0));
+
+  /** Device-only videos are analysed by this browser: transcribe on the GPU/CPU, then the server ranks the moments. */
+  const runLocal = async () => {
+    let src = source.src;
+    if (!src) {
+      const r = await source.chooseFile();
+      if (!r.ok || !r.file) {
+        if (r.message) toast.error(r.message);
+        return;
+      }
+      src = { kind: "file", file: r.file };
+    }
+    try {
+      work.startAnalysis(a, src, await probeSource(src));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+  const bestPreset = (presetsQ.data ?? []).filter((p) => p.aspect === "9:16").sort((x, y) => y.width - x.width)[0];
+
+  /** Render every clip at the best resolution: on this device for device-only videos, otherwise on the server. */
+  const renderAll = async () => {
+    if (!bestPreset) return;
+    const all = (moments.data ?? []).filter((c) => c.status !== "rejected");
+    if (!a.source_local) return renderAllServer.mutate(bestPreset.id);
+    let src = source.src;
+    if (!src) {
+      const r = await source.chooseFile();
+      if (!r.ok || !r.file) {
+        if (r.message) toast.error(r.message);
+        return;
+      }
+      src = { kind: "file", file: r.file };
+    }
+    for (const c of all) work.startRender(c, bestPreset, src);
+    toast.success(`Rendering ${all.length} clip${all.length === 1 ? "" : "s"} on your device. Each saves to your downloads.`);
+  };
+
+  const downloadZip = async () => {
+    const res = await fetch(`/api/media/${id}/exports.zip`, { credentials: "same-origin" });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      return void toast.error(body?.error?.message ?? "Could not build the ZIP.");
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${a.title.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 50) || "clips"}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  const startProcessing = (body: { steps?: string[]; force?: boolean }) => (a.source_local ? void runLocal() : run.mutate(body));
+  const suggested = (moments.data ?? []).filter((c) => c.status === "suggested").sort((x, y) => (y.viral?.score ?? y.score ?? 0) - (x.viral?.score ?? x.score ?? 0));
   const clips = (moments.data ?? []).filter((c) => c.status !== "suggested");
-  const activeJob = jobs.data?.find((j) => j.kind === "process_source" && (j.status === "running" || j.status === "queued"));
+  const activeJob = jobs.data?.find((j) => (j.kind === "process_source" || j.kind === "import_link") && (j.status === "running" || j.status === "queued"));
+  const importState = (a.pipeline_state as Record<string, { status?: string; detail?: string }>).import;
+  const waitingForLink = a.status === "importing" || (a.status === "failed" && importState?.status === "failed");
   const lastFailed = jobs.data?.find((j) => j.kind === "process_source" && j.status === "failed");
   const state = (a.pipeline_state ?? {}) as Record<string, PipelineStep>;
 
@@ -109,29 +198,16 @@ export default function MediaDetailPage() {
   return (
     <>
       <PageHeader
-        eyebrow={a.project_name ?? "Media"}
+        eyebrow={a.project_name ?? "Video"}
         title={a.title}
         description={`${a.original_filename} · ${a.width}×${a.height} · ${a.fps ? Math.round(a.fps) + " fps · " : ""}${formatDuration(a.duration_s)} · ${formatBytes(a.size_bytes)}`}
         actions={
           <>
             <StatusBadge map={ASSET_STATUS} value={a.status} />
-            {can("media:process") && !suspended && (
-              <>
-                {noRights ? (
-                  <Tooltip content="Processing is locked until a rights record exists for this asset">
-                    <span>
-                      <Button variant="primary" disabled>
-                        <Sparkles /> Process
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : (
-                  <Button variant="primary" loading={run.isPending || !!processing} onClick={() => run.mutate({})}>
-                    <Sparkles /> {a.status === "ready" ? "Resume / re-check" : lastFailed ? "Retry processing" : "Process source"}
-                  </Button>
-                )}
-              </>
-            )}
+            <Button variant="primary" loading={run.isPending || !!processing} onClick={() => startProcessing({})}>
+              {a.source_local ? <Cpu /> : <Sparkles />}{" "}
+              {a.source_local ? (a.status === "ready" ? "Re-analyse on this device" : "Analyse on this device") : a.status === "ready" ? "Resume / re-check" : lastFailed ? "Retry processing" : "Process video"}
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" aria-label="Media actions">
@@ -139,12 +215,10 @@ export default function MediaDetailPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
-                {can("media:write") && (
-                  <DropdownMenuItem onSelect={() => setEditing(true)}>
-                    <Pencil /> Edit metadata
-                  </DropdownMenuItem>
-                )}
-                {can("media:process") && !suspended && !noRights && (
+                <DropdownMenuItem onSelect={() => setEditing(true)}>
+                  <Pencil /> Edit details
+                </DropdownMenuItem>
+                {!a.source_local && (
                   <>
                     <DropdownMenuItem disabled={!!processing} onSelect={() => run.mutate({ steps: ["suggest"], force: true })}>
                       <RefreshCw /> Regenerate suggestions
@@ -157,73 +231,79 @@ export default function MediaDetailPage() {
                     </DropdownMenuItem>
                   </>
                 )}
-                {can("settings:manage") && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      danger
-                      onSelect={async () => {
-                        const r = await confirm({ title: "Delete this media permanently?", description: "The original, proxy, thumbnails, clips and exports will be deleted. The deletion is recorded in the audit log.", confirmLabel: "Delete media", tone: "danger" });
-                        if (r.confirmed) remove.mutate();
-                      }}
-                    >
-                      <Trash2 /> Delete media
-                    </DropdownMenuItem>
-                  </>
-                )}
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    danger
+                    onSelect={async () => {
+                      const r = await confirm({ title: "Delete this video permanently?", description: a.source_local ? "The clips and export records will be deleted. The video file on your computer is not touched. This cannot be undone." : "The original, proxy, thumbnails, clips and exports will be deleted. This cannot be undone.", confirmLabel: "Delete video", tone: "danger" });
+                      if (r.confirmed) remove.mutate();
+                    }}
+                  >
+                    <Trash2 /> Delete video
+                  </DropdownMenuItem>
+                </>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
         }
       />
 
-      {suspended && (
-        <div role="alert" className="mb-5 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/[0.07] p-4">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-danger" />
-          <div className="text-[13.5px]">
-            <div className="font-medium">This asset is {a.access_state}. Playback, processing and exports are disabled.</div>
-            <div className="mt-0.5 text-muted">{a.access_state_reason ?? "All of its licences were revoked."} A rights manager can attach a new licence to restore access.</div>
-          </div>
-        </div>
-      )}
-      {noRights && !suspended && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning/[0.07] p-4 text-[13.5px]">
-          <ShieldCheck className="size-5 shrink-0 text-warning" />
-          <div className="min-w-0 flex-1">
-            <div className="font-medium">No rights record yet</div>
-            <div className="text-muted">Register ownership or a licence before this asset can be processed or clipped.</div>
-          </div>
-          {can("rights:write") && (
-            <Button asChild variant="secondary">
-              <Link href={`/rights?new=1&asset=${a.id}`}>Register rights</Link>
-            </Button>
-          )}
-        </div>
-      )}
-
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {/* player */}
-          <div className="overflow-hidden rounded-xl border border-border bg-black">
-            {suspended ? (
-              <div className="checker grid aspect-video place-items-center text-sm text-muted">Playback disabled</div>
-            ) : (
-              <video
-                ref={video}
-                src={`/api/workspaces/${wid}/media/${id}/stream`}
-                controls
-                preload="metadata"
-                className="aspect-video w-full bg-black"
-                onTimeUpdate={(e) => {
-                  const t = e.currentTarget.currentTime;
-                  setPlayhead(t);
-                  if (stopAt.current != null && t >= stopAt.current) {
-                    e.currentTarget.pause();
-                    stopAt.current = null;
-                  }
-                }}
-              />
+          {waitingForLink && (
+            <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-surface-2 px-6 text-center">
+              {a.status === "importing" ? (
+                <>
+                  <Loader2 className="size-6 animate-spin text-accent-strong" />
+                  <p className="text-[14px] font-medium">Downloading from the link…</p>
+                  <p className="text-xs text-muted" aria-live="polite">{activeJob?.message || activeJob?.stage || "Starting"}{activeJob ? ` · ${Math.round(activeJob.progress * 100)}%` : ""}</p>
+                  <p className="text-xs text-subtle">It is processed automatically when the download finishes. You can leave this page.</p>
+                </>
+              ) : (
+                <>
+                  <p className="max-w-md text-[13.5px] text-danger">{importState?.detail ?? "The download failed."}</p>
+                  <Button variant="primary" loading={retryImport.isPending} onClick={() => retryImport.mutate()}>
+                    <RefreshCw /> Retry download
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+          <div className={cn("overflow-hidden rounded-xl border border-border bg-black", waitingForLink && "hidden")}>
+            {source.needsFile && (
+              <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-surface-2 px-6 text-center">
+                <p className="max-w-md text-[13.5px] text-muted">
+                  This video lives on your computer, not on our servers. Select <span className="font-medium text-foreground">{a.original_filename}</span> again to play it and cut clips.
+                </p>
+                <Button
+                  variant="primary"
+                  onClick={async () => {
+                    const r = await source.chooseFile();
+                    if (r.message) toast.error(r.message);
+                  }}
+                >
+                  Select the video file
+                </Button>
+              </div>
             )}
+            <video
+              ref={video}
+              src={source.previewUrl ?? undefined}
+              hidden={source.needsFile}
+              controls
+              preload="metadata"
+              className="aspect-video w-full bg-black"
+              onTimeUpdate={(e) => {
+                const t = e.currentTarget.currentTime;
+                setPlayhead(t);
+                if (stopAt.current != null && t >= stopAt.current) {
+                  e.currentTarget.pause();
+                  stopAt.current = null;
+                }
+              }}
+            />
           </div>
 
           <Tabs defaultValue="moments">
@@ -237,39 +317,107 @@ export default function MediaDetailPage() {
               <TabsTrigger value="scenes">
                 Scenes <Badge>{scenes.data?.length ?? 0}</Badge>
               </TabsTrigger>
-              <TabsTrigger value="rights">Rights &amp; provenance</TabsTrigger>
               <TabsTrigger value="jobs">Jobs</TabsTrigger>
             </TabsList>
 
             {/* Moments ----------------------------------------------------- */}
             <TabsContent value="moments" className="space-y-5">
-              {can("clip:write") && !suspended && (
-                <Panel className="p-4">
-                  <div className="mb-3 text-[13px] font-medium">Create a clip from the player</div>
-                  <div className="flex flex-wrap items-end gap-3">
-                    <Button variant="secondary" size="sm" onClick={() => setInOut((s) => ({ ...s, start: playhead }))}>
-                      Set in · <span className="tabular">{inOut.start != null ? formatDuration(inOut.start, true) : "—"}</span>
-                    </Button>
-                    <Button variant="secondary" size="sm" onClick={() => setInOut((s) => ({ ...s, end: playhead }))}>
-                      Set out · <span className="tabular">{inOut.end != null ? formatDuration(inOut.end, true) : "—"}</span>
-                    </Button>
-                    <div className="min-w-48 flex-1">
-                      <label htmlFor="clip-title" className="sr-only">
-                        Clip title
-                      </label>
-                      <Input id="clip-title" placeholder="Clip title" value={clipTitle} onChange={(e) => setClipTitle(e.target.value)} />
+              <details className="group rounded-xl border border-border bg-surface">
+                <summary className="cursor-pointer select-none px-4 py-3 text-[13px] font-medium">
+                  Describe how you want your clips <span className="font-normal text-subtle">(optional)</span>
+                </summary>
+                <div className="space-y-4 border-t border-border p-4">
+                  <ClipWishes value={wishes} onChange={setWishes} disabled={instruct.isPending} idPrefix="vid" />
+                  {understood.length > 0 && (
+                    <div className="rounded-lg border border-border bg-surface-2/60 p-3">
+                      <div className="mb-1.5 text-xs font-medium">Here is what I understood</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {understood.map((u) => (
+                          <Badge key={u} tone="accent">
+                            {u}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
-                    <Button
-                      variant="primary"
-                      loading={createClip.isPending}
-                      disabled={inOut.start == null || inOut.end == null || inOut.end <= inOut.start || !clipTitle.trim() || noRights}
-                      onClick={() => createClip.mutate({ start: inOut.start!, end: inOut.end!, title: clipTitle.trim() })}
-                    >
-                      <Clapperboard /> Create &amp; edit
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="primary" size="sm" loading={instruct.isPending && instruct.variables?.regenerate === true} disabled={!hasWishes(wishes) || a.status !== "ready"} onClick={() => instruct.mutate({ regenerate: true })}>
+                      Find new clips with this
+                    </Button>
+                    <Button variant="secondary" size="sm" loading={instruct.isPending && instruct.variables?.apply_to_existing === true} disabled={!hasWishes(wishes)} onClick={() => instruct.mutate({ apply_to_existing: true })}>
+                      Restyle my existing clips
                     </Button>
                   </div>
-                </Panel>
-              )}
+                </div>
+              </details>
+              <Panel className="space-y-3 p-4">
+                <div className="text-[13px] font-medium">Ask for a part of the video</div>
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (query.trim().length >= 2) findMoments.mutate(query.trim());
+                  }}
+                >
+                  <label htmlFor="find-q" className="sr-only">
+                    Describe the part you want
+                  </label>
+                  <Input id="find-q" placeholder="e.g. the part about pricing · from 12:30 to 14:10 · the last 2 minutes, cut the first half" value={query} onChange={(e) => setQuery(e.target.value)} disabled={a.status !== "ready"} />
+                  <Button type="submit" variant="secondary" loading={findMoments.isPending} disabled={query.trim().length < 2 || a.status !== "ready"}>
+                    <Search /> Find
+                  </Button>
+                </form>
+                {askLines && (
+                  <div className="space-y-1 text-xs" data-testid="ask-result">
+                    {askLines.understood.map((u) => (
+                      <p key={u} className="text-muted">
+                        {u}
+                      </p>
+                    ))}
+                    {askLines.notes.map((n) => (
+                      <p key={n} className="text-warning">
+                        {n}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  <Button variant="secondary" size="sm" loading={renderAllServer.isPending} disabled={a.status !== "ready" || !(moments.data ?? []).some((c) => c.status !== "rejected")} onClick={renderAll}>
+                    <Cpu /> Render all clips
+                  </Button>
+                  {!a.source_local && (
+                    <Button variant="ghost" size="sm" onClick={downloadZip}>
+                      <Download /> Download all as ZIP
+                    </Button>
+                  )}
+                  <span className="text-xs text-subtle">Renders in {bestPreset?.label ?? "the best resolution"}.</span>
+                </div>
+              </Panel>
+              <Panel className="p-4">
+                <div className="mb-3 text-[13px] font-medium">Create a clip from the player</div>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Button variant="secondary" size="sm" onClick={() => setInOut((s) => ({ ...s, start: playhead }))}>
+                    Set in · <span className="tabular">{inOut.start != null ? formatDuration(inOut.start, true) : "—"}</span>
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setInOut((s) => ({ ...s, end: playhead }))}>
+                    Set out · <span className="tabular">{inOut.end != null ? formatDuration(inOut.end, true) : "—"}</span>
+                  </Button>
+                  <div className="min-w-48 flex-1">
+                    <label htmlFor="clip-title" className="sr-only">
+                      Clip title
+                    </label>
+                    <Input id="clip-title" placeholder="Clip title" value={clipTitle} onChange={(e) => setClipTitle(e.target.value)} />
+                  </div>
+                  <Button
+                    variant="primary"
+                    loading={createClip.isPending}
+                    disabled={inOut.start == null || inOut.end == null || inOut.end <= inOut.start || !clipTitle.trim()}
+                    onClick={() => createClip.mutate({ start: inOut.start!, end: inOut.end!, title: clipTitle.trim() })}
+                  >
+                    <Clapperboard /> Create &amp; edit
+                  </Button>
+                </div>
+              </Panel>
               {moments.isLoading ? null : suggested.length === 0 ? (
                 <EmptyState
                   compact
@@ -297,28 +445,19 @@ export default function MediaDetailPage() {
                             <span>
                               {formatDuration(c.start_s)} – {formatDuration(c.end_s)} · {Math.round(c.end_s - c.start_s)}s
                             </span>
-                            <span className="flex items-center gap-1.5">
-                              <span className="h-1 w-16 overflow-hidden rounded-full bg-surface-3">
-                                <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round((c.score ?? 0) * 100)}%` }} />
-                              </span>
-                              score {Math.round((c.score ?? 0) * 100)}
-                            </span>
+                            <ViralBadge viral={c.viral} />
                           </div>
                         </div>
                         <div className="flex shrink-0 gap-1.5">
                           <Button variant="ghost" size="sm" onClick={() => seek(c.start_s, true, c.end_s)}>
                             <Play /> Preview
                           </Button>
-                          {can("clip:write") && (
-                            <>
-                              <Button variant="ghost" size="sm" onClick={() => dismiss.mutate(c.id)}>
-                                Dismiss
-                              </Button>
-                              <Button variant="primary" size="sm" loading={accept.isPending && accept.variables === c.id} onClick={() => accept.mutate(c.id)}>
-                                Edit clip
-                              </Button>
-                            </>
-                          )}
+                          <Button variant="ghost" size="sm" onClick={() => dismiss.mutate(c.id)}>
+                            Dismiss
+                          </Button>
+                          <Button variant="primary" size="sm" loading={accept.isPending && accept.variables === c.id} onClick={() => accept.mutate(c.id)}>
+                            Edit clip
+                          </Button>
                         </div>
                       </div>
                     </li>
@@ -354,8 +493,8 @@ export default function MediaDetailPage() {
                 transcript={transcript.data}
                 loading={transcript.isLoading}
                 playhead={playhead}
-                canEdit={can("clip:write") && !suspended}
-                canImport={can("media:process") && !suspended}
+                canEdit
+                canImport
                 onSeek={(t) => seek(t, true)}
                 onImport={(f) => importSrt.mutate(f)}
                 importing={importSrt.isPending}
@@ -379,7 +518,7 @@ export default function MediaDetailPage() {
                         <div className="aspect-video bg-surface-2">
                           {s.has_thumbnail && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={`/api/workspaces/${wid}/media/${id}/scenes/${s.id}/thumbnail`} alt={`Scene ${s.idx + 1}`} loading="lazy" className="size-full object-cover" />
+                            <img src={`/api/media/${id}/scenes/${s.id}/thumbnail`} alt={`Scene ${s.idx + 1}`} loading="lazy" className="size-full object-cover" />
                           )}
                         </div>
                         <div className="tabular flex justify-between px-2.5 py-2 text-xs">
@@ -395,11 +534,6 @@ export default function MediaDetailPage() {
               )}
             </TabsContent>
 
-            {/* Rights ---------------------------------------------------------- */}
-            <TabsContent value="rights" className="space-y-5">
-              <RightsTab asset={a} licences={licences.data ?? []} />
-            </TabsContent>
-
             <TabsContent value="jobs">
               <Panel>
                 <JobsTable jobs={jobs.data ?? []} showAsset={false} />
@@ -411,24 +545,47 @@ export default function MediaDetailPage() {
         {/* pipeline ---------------------------------------------------------- */}
         <aside className="space-y-4">
           <Panel>
-            <PanelHeader title="Processing pipeline" description={activeJob ? activeJob.stage : a.status === "ready" ? "All steps complete" : "Runs locally on this machine"} />
+            <PanelHeader title="Processing pipeline" description={localTask && localTask.stage !== "done" ? localTask.detail : activeJob ? activeJob.stage : a.status === "ready" ? "All steps complete" : a.source_local ? "Runs on your GPU and CPU" : "Runs locally on this machine"} />
             <ol className="p-2">
-              {STEP_ORDER.map((s) => {
+              {(a.source_local ? STEP_ORDER.filter((s) => s === "transcribe" || s === "suggest") : STEP_ORDER).map((s) => {
                 const st = state[s];
-                const status: string = st?.status ?? "pending";
+                const localRunning = !!localTask && localTask.stage !== "done" && localTask.stage !== "error";
+                const status: string = localRunning && (s === "transcribe" ? localTask.stage !== "saving" : localTask.stage === "saving") ? "running" : (st?.status ?? "pending");
                 return (
                   <li key={s} className="flex gap-3 rounded-lg px-3 py-2.5">
                     <StepIcon status={status} />
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-medium">{STEP_LABELS[s]}</div>
                       <div className={cn("truncate text-xs", status === "failed" ? "text-danger" : "text-muted")} title={st?.detail}>
-                        {st?.detail || (status === "pending" ? "Waiting" : "")}
+                        {status === "running" && localTask && s === "transcribe" ? localTask.detail : st?.detail || (status === "pending" ? "Waiting" : "")}
                       </div>
                     </div>
                   </li>
                 );
               })}
             </ol>
+            {localTask && localTask.stage !== "done" && (
+              <div className="border-t border-border px-5 py-3">
+                {localTask.stage === "error" ? (
+                  <p className="text-xs text-danger">{localTask.error}</p>
+                ) : (
+                  <>
+                    <div className="mb-1.5 flex justify-between text-xs text-muted">
+                      <span>On this device</span>
+                      <span className="tabular">{Math.round(localTask.fraction * 100)}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                      <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${localTask.fraction * 100}%` }} />
+                    </div>
+                    <p className="mt-2 text-xs text-muted" aria-live="polite">
+                      {localTask.detail}
+                      {localTask.etaS != null && localTask.etaS > 3 && ` · about ${formatDuration(localTask.etaS)} left`}
+                    </p>
+                    <p className="mt-1 text-[11.5px] text-subtle">Keep this tab open. You can browse other pages meanwhile.</p>
+                  </>
+                )}
+              </div>
+            )}
             {activeJob && (
               <div className="border-t border-border px-5 py-3">
                 <div className="mb-1.5 flex justify-between text-xs text-muted">
@@ -445,11 +602,9 @@ export default function MediaDetailPage() {
               <div className="border-t border-border p-4 text-xs">
                 <div className="mb-2 font-medium text-danger">Last run failed</div>
                 <div className="mb-3 line-clamp-3 font-mono text-muted">{lastFailed.error}</div>
-                {can("media:process") && (
-                  <Button size="sm" variant="secondary" onClick={() => run.mutate({})}>
-                    <RefreshCw /> Resume from failed step
-                  </Button>
-                )}
+                <Button size="sm" variant="secondary" onClick={() => run.mutate({})}>
+                  <RefreshCw /> Resume from failed step
+                </Button>
               </div>
             )}
           </Panel>
@@ -461,8 +616,10 @@ export default function MediaDetailPage() {
               <KeyValue label="Frame rate">{a.fps ? `${a.fps} fps` : "—"}</KeyValue>
               <KeyValue label="Video codec">{a.video_codec ?? "—"}</KeyValue>
               <KeyValue label="Audio">{a.has_audio ? (a.audio_codec ?? "yes") : "none"}</KeyValue>
-              <KeyValue label="Uploaded">{formatDate(a.created_at)}</KeyValue>
-              <KeyValue label="By">{a.uploaded_by_name ?? "—"}</KeyValue>
+              <KeyValue label={a.source_local ? "Added" : "Uploaded"}>{formatDate(a.created_at)}</KeyValue>
+              <KeyValue label={a.source_local ? "Stored" : "SHA-256"}>
+                {a.source_local ? <span className="text-muted">On your computer only</span> : <code className="break-all font-mono text-[11px] text-muted">{a.sha256}</code>}
+              </KeyValue>
             </dl>
           </Panel>
         </aside>
@@ -510,8 +667,7 @@ function TranscriptView({
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const { wid } = useSession();
-  const save = useWsMutation<{ id: string; text: string }, unknown>((w, v) => api.patch(`/workspaces/${w}/media/${assetId}/transcript/segments/${v.id}`, { text: v.text }), {
+  const save = useApiMutation<{ id: string; text: string }, unknown>((v) => api.patch(`/media/${assetId}/transcript/segments/${v.id}`, { text: v.text }), {
     success: "Line updated",
     invalidate: [["transcript"]],
     onSuccess: () => setEditingId(null),
@@ -554,7 +710,7 @@ function TranscriptView({
         <div className="flex gap-2">
           {canImport && fileInput}
           <Button asChild variant="secondary" size="sm">
-            <a href={`/api/workspaces/${wid}/media/${assetId}/transcript.srt`} download>
+            <a href={`/api/media/${assetId}/transcript.srt`} download>
               Download SRT
             </a>
           </Button>
@@ -606,108 +762,21 @@ function TranscriptView({
   );
 }
 
-/* ================================================================ Rights tab */
-function RightsTab({ asset, licences }: { asset: Asset; licences: Licence[] }) {
-  const [use, setUse] = useState("social_short_form");
-  const [territory, setTerritory] = useState("WORLDWIDE");
-  const { data: countryList } = useCountries();
-  const check = useWsQuery<Decision>(["rights-check", asset.id, use, territory], licences.length ? `/rights/check?asset_id=${asset.id}&use=${use}&territory=${territory}` : null);
-  return (
-    <>
-      <Panel>
-        <PanelHeader title="Provenance" description="Recorded at upload and never editable after the fact" />
-        <dl className="divide-y divide-border px-5">
-          <KeyValue label="Source">{sourceLabel(asset.source_type)}</KeyValue>
-          <KeyValue label="Ownership declaration">{asset.rights_declared_at ? `Confirmed ${formatDateTime(asset.rights_declared_at)} by ${asset.uploaded_by_name ?? "uploader"}` : "Not recorded"}</KeyValue>
-          <KeyValue label="SHA-256">
-            <code className="break-all font-mono text-xs text-muted">{asset.sha256}</code>
-          </KeyValue>
-          <KeyValue label="Notes">{asset.provenance_notes || <span className="text-subtle">None</span>}</KeyValue>
-        </dl>
-      </Panel>
-      <Panel>
-        <PanelHeader title="Licences covering this asset" actions={<Button asChild variant="ghost" size="sm"><Link href={`/rights?asset=${asset.id}`}>Manage</Link></Button>} />
-        {licences.length === 0 ? (
-          <EmptyState compact icon={ShieldCheck} title="No licences" description="Register ownership or a third-party licence to unlock processing." className="m-4 border-0" />
-        ) : (
-          <ul className="divide-y divide-border">
-            {licences.map((l) => (
-              <li key={l.id}>
-                <Link href={`/rights/${l.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-2/50">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-mono text-[13px] font-medium">{l.reference}</div>
-                    <div className="truncate text-xs text-muted">{l.title}</div>
-                  </div>
-                  <span className="text-xs text-muted">{l.valid_to ? `to ${formatDate(l.valid_to)}` : "Perpetual"}</span>
-                  <StatusBadge map={LICENCE_STATUS} value={l.status} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      {licences.length > 0 && (
-        <Panel className="p-5">
-          <h3 className="mb-1 text-sm font-semibold">Try a use case</h3>
-          <p className="mb-4 text-xs text-muted">Run the same rights check that gates exports, without rendering anything.</p>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2">
-            <Field label="Intended use" htmlFor="rc-use">
-              <Select value={use} onValueChange={setUse}>
-                <SelectTrigger id="rc-use">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {USE_CODES.map((u) => (
-                    <SelectItem key={u.value} value={u.value}>
-                      {u.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Territory" htmlFor="rc-terr">
-              <Select value={territory} onValueChange={setTerritory}>
-                <SelectTrigger id="rc-terr">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="WORLDWIDE">Worldwide</SelectItem>
-                  {countryList?.map((c) => (
-                    <SelectItem key={c.code} value={c.code}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-          <DecisionPanel decision={check.data} />
-        </Panel>
-      )}
-    </>
-  );
-}
-
-function useCountries() {
-  return useQuery({ queryKey: ["countries"], queryFn: () => api.get<Country[]>("/reference/countries"), staleTime: Infinity });
-}
-
 /* ================================================================ Edit metadata */
 function EditMetaDialog({ asset, open, onOpenChange }: { asset: Asset; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [title, setTitle] = useState(asset.title);
   const [desc, setDesc] = useState(asset.description);
   const [tags, setTags] = useState(asset.tags.join(", "));
-  const [prov, setProv] = useState(asset.provenance_notes);
-  const save = useWsMutation<void, Asset>(
-    (w) => api.patch(`/workspaces/${w}/media/${asset.id}`, { title: title.trim(), description: desc, tags: tags.split(",").map((t) => t.trim()).filter(Boolean), provenance_notes: prov }),
-    { success: "Metadata saved", onSuccess: () => onOpenChange(false) },
+  const save = useApiMutation<void, Asset>(
+    () => api.patch(`/media/${asset.id}`, { title: title.trim(), description: desc, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) }),
+    { success: "Details saved", onSuccess: () => onOpenChange(false) },
   );
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (o) { setTitle(asset.title); setDesc(asset.description); setTags(asset.tags.join(", ")); setProv(asset.provenance_notes); } onOpenChange(o); }}>
+    <Dialog open={open} onOpenChange={(o) => { if (o) { setTitle(asset.title); setDesc(asset.description); setTags(asset.tags.join(", ")); } onOpenChange(o); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit metadata</DialogTitle>
-          <DialogDescription>The ownership declaration and file checksum can&apos;t be changed.</DialogDescription>
+          <DialogTitle>Edit details</DialogTitle>
+          <DialogDescription>The file itself and its checksum can&apos;t be changed.</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-4">
           <Field label="Title" htmlFor="em-title">
@@ -718,9 +787,6 @@ function EditMetaDialog({ asset, open, onOpenChange }: { asset: Asset; open: boo
           </Field>
           <Field label="Tags" htmlFor="em-tags" hint="Comma separated">
             <Input id="em-tags" value={tags} onChange={(e) => setTags(e.target.value)} />
-          </Field>
-          <Field label="Provenance notes" htmlFor="em-prov" optional>
-            <Textarea id="em-prov" value={prov} onChange={(e) => setProv(e.target.value)} rows={3} />
           </Field>
         </DialogBody>
         <DialogFooter>

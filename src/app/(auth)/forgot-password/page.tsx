@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
           <p>
             If an account exists for <b>{form.getValues("email")}</b>, a reset link is on its way. It's valid for one hour and works once.
           </p>
-          <p className="text-muted">Nothing arrived? Check spam, or ask your workspace admin to confirm the address on your account.</p>
+          <p className="text-muted">Nothing arrived? Check spam, or make sure you used the address you signed up with.</p>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4" noValidate>

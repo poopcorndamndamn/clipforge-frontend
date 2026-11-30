@@ -37,7 +37,7 @@ export default function LoginPage() {
   });
 
   return (
-    <AuthShell title="Sign in" subtitle="Welcome back. Pick up where your team left off.">
+    <AuthShell title="Sign in" subtitle="Welcome back. Pick up where you left off.">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {formError && (
           <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
@@ -68,16 +68,11 @@ export default function LoginPage() {
       {DEMO && (
         <div className="mt-6 rounded-xl border border-border bg-surface p-4">
           <div className="mb-2 flex items-center gap-2 text-[13px] font-medium">
-            <Info className="size-4 text-blue" /> Demo workspace
+            <Info className="size-4 text-blue" /> Demo account
           </div>
-          <p className="mb-3 text-xs text-muted">Seeded with synthetic, non-explicit footage. Sign in as a role to see what each can do.</p>
+          <p className="mb-3 text-xs text-muted">Seeded with synthetic, non-explicit footage so you can try every screen.</p>
           <div className="grid gap-1.5">
-            {[
-              ["demo@clipforge.dev", "Owner"],
-              ["rights@clipforge.dev", "Rights manager"],
-              ["editor@clipforge.dev", "Editor"],
-              ["viewer@clipforge.dev", "Viewer"],
-            ].map(([email, role]) => (
+            {[["demo@clipforge.dev", "Demo user"]].map(([email, role]) => (
               <button
                 key={email}
                 type="button"
@@ -99,7 +94,7 @@ export default function LoginPage() {
       <p className="mt-6 text-center text-[13px] text-muted">
         New to CLIPFORGE?{" "}
         <Link href="/register" className="font-medium text-accent-strong hover:underline">
-          Create a workspace
+          Create an account
         </Link>
       </p>
     </AuthShell>
