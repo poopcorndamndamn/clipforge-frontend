@@ -175,6 +175,12 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
   const input = await openInput(job.src);
   // Black bars baked into the footage must not end up inside the 9:16 window: crop from the real picture only.
   const picture = job.reframe_mode === "crop" ? await detectBars(input, job.start_s, job.end_s).catch(() => null) : null;
+  // The video's true picture size. Every crop below is worked out from THIS shape and applied to the frame as fractions, so even
+  // if a browser or hardware decoder hands `process` a frame that was already resized to some other shape (a phone's decoder
+  // can), the window still lands on the right part of the picture and is drawn back at the right proportions: never squeezed.
+  const track = await input.getPrimaryVideoTrack().catch(() => null);
+  const trueW = track?.displayWidth || 0;
+  const trueH = track?.displayHeight || 0;
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new Target() });
   try {
     const conversion = await Conversion.init({
@@ -196,24 +202,29 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
         process: (sample) => {
           if (timeBase === null) timeBase = sample.timestamp >= job.start_s - 0.5 && job.start_s > 1 ? job.start_s : 0;
           const t = sample.timestamp - timeBase + job.start_s; // source time of this frame
-          const sw = sample.displayWidth;
+          const sw = sample.displayWidth; // the frame as it arrived (may not have the video's own shape)
           const sh = sample.displayHeight;
+          const vw = trueW || sw; // the shape the picture really has
+          const vh = trueH || sh;
           if (job.reframe_mode === "blur_fit" && blurCtx && blurCanvas) {
-            const cover = Math.max(blurW / sw, blurH / sh);
-            sample.draw(blurCtx, (blurW - sw * cover) / 2, (blurH - sh * cover) / 2, sw * cover, sh * cover);
+            const cover = Math.max(blurW / vw, blurH / vh);
+            sample.draw(blurCtx, (blurW - vw * cover) / 2, (blurH - vh * cover) / 2, vw * cover, vh * cover);
             ctx.drawImage(blurCanvas, 0, 0, W, H);
             ctx.fillStyle = "rgba(0,0,0,0.28)";
             ctx.fillRect(0, 0, W, H);
-            const fit = Math.min(W / sw, H / sh);
-            sample.draw(ctx, (W - sw * fit) / 2, (H - sh * fit) / 2, sw * fit, sh * fit);
+            const fit = Math.min(W / vw, H / vh);
+            sample.draw(ctx, (W - vw * fit) / 2, (H - vh * fit) / 2, vw * fit, vh * fit);
           } else {
             const at = job.track ? focusAt(job.track, t) : { x: job.focus_x, y: job.focus_y }; // the camera follows the speaker frame by frame
-            const px = picture ? picture.x * sw : 0;
-            const py = picture ? picture.y * sh : 0;
-            const pw = picture ? picture.w * sw : sw;
-            const ph = picture ? picture.h * sh : sh;
+            // Crop in the video's true shape (vw x vh), then map the window onto the frame as fractions (sw x sh).
+            const pw = picture ? picture.w * vw : vw;
+            const ph = picture ? picture.h * vh : vh;
             const f = cropFractions(pw, ph, W / H, at.x, at.y, job.zoom);
-            sample.draw(ctx, px + f.x * pw, py + f.y * ph, f.w * pw, f.h * ph, 0, 0, W, H);
+            const fx = (picture ? picture.x : 0) + f.x * (picture ? picture.w : 1);
+            const fy = (picture ? picture.y : 0) + f.y * (picture ? picture.h : 1);
+            const fw = f.w * (picture ? picture.w : 1);
+            const fh = f.h * (picture ? picture.h : 1);
+            sample.draw(ctx, fx * sw, fy * sh, fw * sw, fh * sh, 0, 0, W, H);
           }
           const rel = t - job.start_s;
           if (job.title && rel >= 0.2 && rel <= Math.min(3.5, duration)) drawTitle(ctx, job.title, W, H);
