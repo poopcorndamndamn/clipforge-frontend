@@ -239,7 +239,10 @@ export default function ClipEditorPage() {
       return api.post<Clip>(`/clips/${id}/auto-reframe`);
     },
     {
-      success: (c) => (c.framing?.mode === "follow" ? "Following the speaker" : c.framing?.mode === "static" ? "Centred on the speaker" : "No speaker found: kept a steady centre crop"),
+      success: (c) => {
+        const action = c.framing?.method === "subject";
+        return c.framing?.mode === "follow" ? (action ? "Following the main action" : "Following the speaker") : c.framing?.mode === "static" ? (action ? "Centred on the main action" : "Centred on the speaker") : "Nothing stood out: kept a steady centre crop";
+      },
       invalidate: [["clip"]],
       onSuccess: adopt,
     },
@@ -467,14 +470,16 @@ export default function ClipEditorPage() {
                   <div className="rounded-lg border border-border bg-surface-2 p-3 text-xs" data-testid="framing-status">
                     {followTrack ? (
                       <p className="text-foreground">
-                        {clip.framing?.method === "lips"
-                          ? "Following whoever is speaking: their lip movement is matched to the voice. Moving the sliders or dragging the crop ends this."
-                          : "Following the speaker with a smooth pan. Moving the sliders or dragging the crop ends this."}
+                        {clip.framing?.method === "subject"
+                          ? "Nobody is speaking on screen, so the crop follows the main action (what stands out and moves) with a smooth pan. Moving the sliders or dragging the crop ends this."
+                          : clip.framing?.method === "lips"
+                            ? "Following whoever is speaking: their lip movement is matched to the voice, and the main action when nobody is. Moving the sliders or dragging the crop ends this."
+                            : "Following the speaker with a smooth pan. Moving the sliders or dragging the crop ends this."}
                       </p>
                     ) : clip.framing && !manualCrop ? (
                       <p className="text-foreground">{clip.framing.note || "The crop keeps a steady position."}</p>
                     ) : (
-                      <p className="text-muted">Press the button to look for the speaker: it matches lip movement to the voice, and footage without a speaker keeps a steady crop.</p>
+                      <p className="text-muted">Press the button to find what to frame: it follows whoever is speaking (lip movement matched to the voice), or the main action when nobody is.</p>
                     )}
                   </div>
                   <div className="flex gap-2">

@@ -95,9 +95,9 @@ test.describe("golden path in a real browser", () => {
     const texts = await page.getByLabel(/^Caption text \d+$/).evaluateAll((els) => els.map((e) => (e as HTMLTextAreaElement).value));
     expect(texts, "the owner's caption edit survives a tidy cut").toContain("PLAYWRIGHT EDITED CAPTION");
 
-    // look for the speaker: the test video shows no people, so the crop must stay steady and say so
+    // look for the speaker: the test video shows no people, so the crop either stays steady or follows the action, and says so
     await page.getByRole("button", { name: /Find the speaker|Look again/ }).click();
-    await expect(page.getByTestId("framing-status")).toContainText(/No speaker on screen|steady/);
+    await expect(page.getByTestId("framing-status")).toContainText(/No speaker on screen|steady|main action|stays in one place|Following the main action/);
 
     await page.getByLabel("Trim start").focus();
     for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");

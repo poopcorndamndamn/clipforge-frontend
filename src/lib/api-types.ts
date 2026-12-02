@@ -1901,6 +1901,10 @@ export interface components {
              * @default []
              */
             faces: (number | null)[][];
+            /** Grid */
+            grid?: number[] | null;
+            /** Cut */
+            cut?: number | null;
         };
         /** FindMomentsIn */
         FindMomentsIn: {
