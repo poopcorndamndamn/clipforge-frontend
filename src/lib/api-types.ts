@@ -601,6 +601,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{asset_id}/visual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Visual Scores
+         * @description The browser looked at the frames of a video that stays on the device and scored how well each matches the owner's request.
+         */
+        post: operations["save_visual_scores_api_media__asset_id__visual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{asset_id}/local-analysis/failed": {
         parameters: {
             query?: never;
@@ -2059,6 +2079,7 @@ export interface components {
          * @description What the user's browser worked out: transcript, quiet stretches and scene cuts. The server only ranks moments.
          */
         LocalAnalysisIn: {
+            visual?: components["schemas"]["LocalVisualIn"] | null;
             /** Engine */
             engine: string;
             /**
@@ -2141,6 +2162,21 @@ export interface components {
                 number,
                 string
             ][] | null;
+        };
+        /**
+         * LocalVisualIn
+         * @description How well each sampled frame matches the owner's request ("full of cars"), worked out in the browser. Numbers only, never pictures.
+         */
+        LocalVisualIn: {
+            /** Topic */
+            topic: string;
+            /** Step */
+            step: number;
+            /** Scores */
+            scores?: [
+                number,
+                number
+            ][];
         };
         /** LoginIn */
         LoginIn: {
@@ -3622,6 +3658,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AssetOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_visual_scores_api_media__asset_id__visual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalVisualIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

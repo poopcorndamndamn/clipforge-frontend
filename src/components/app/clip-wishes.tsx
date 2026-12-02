@@ -67,7 +67,7 @@ export function ClipWishes({ value, onChange, disabled, idPrefix = "wish" }: { v
         label="Describe how you want your clips"
         htmlFor={`${idPrefix}-prompt`}
         optional
-        hint="For example: five 30 second funny clips, big yellow captions, 3 words at a time, with emojis and a pop animation."
+        hint="Say what to look for and how it should look. For example: five 30 second clips full of cars, big yellow captions, 3 words at a time, with a pop animation. I look at the pictures, not only the words."
       >
         <Textarea
           id={`${idPrefix}-prompt`}
@@ -75,7 +75,7 @@ export function ClipWishes({ value, onChange, disabled, idPrefix = "wish" }: { v
           maxLength={1000}
           value={value.prompt}
           disabled={disabled}
-          placeholder="Short clips about saving money, neon green captions in the middle, no emojis"
+          placeholder="Clips full of cars, neon green captions in the middle, no emojis"
           onChange={(e) => set({ prompt: e.target.value })}
         />
       </Field>

@@ -7,6 +7,7 @@ import type { BufferTarget } from "mediabunny";
 import type { CaptionLine } from "../captions";
 import { type FocusTrack, focusAt } from "../framing";
 import { cropFractions } from "../reframe";
+import { detectBars } from "./bars";
 import { type VideoSource, openInput } from "./source";
 
 export interface RenderCue {
@@ -172,6 +173,8 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
 
   const { BufferTarget: Target, Conversion, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
   const input = await openInput(job.src);
+  // Black bars baked into the footage must not end up inside the 9:16 window: crop from the real picture only.
+  const picture = job.reframe_mode === "crop" ? await detectBars(input, job.start_s, job.end_s).catch(() => null) : null;
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new Target() });
   try {
     const conversion = await Conversion.init({
@@ -179,9 +182,9 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
       output,
       trim: { start: job.start_s, end: job.end_s },
       video: {
-        width: W,
-        height: H,
-        fit: "fill",
+        // No width/height/fit here on purpose: mediabunny would squash the whole source frame into W x H BEFORE `process`
+        // runs, and the crop below would then cut a window out of an already-squeezed picture (faces came out stretched).
+        // `process` receives the frame at its natural size and does the crop and scale itself.
         frameRate: job.preset.fps,
         codec: "avc",
         // 1080-wide presets get the higher bitrate; 720-wide clips look the same on phones at a much smaller size.
@@ -205,8 +208,12 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
             sample.draw(ctx, (W - sw * fit) / 2, (H - sh * fit) / 2, sw * fit, sh * fit);
           } else {
             const at = job.track ? focusAt(job.track, t) : { x: job.focus_x, y: job.focus_y }; // the camera follows the speaker frame by frame
-            const f = cropFractions(sw, sh, W / H, at.x, at.y, job.zoom);
-            sample.draw(ctx, f.x * sw, f.y * sh, f.w * sw, f.h * sh, 0, 0, W, H);
+            const px = picture ? picture.x * sw : 0;
+            const py = picture ? picture.y * sh : 0;
+            const pw = picture ? picture.w * sw : sw;
+            const ph = picture ? picture.h * sh : sh;
+            const f = cropFractions(pw, ph, W / H, at.x, at.y, job.zoom);
+            sample.draw(ctx, px + f.x * pw, py + f.y * ph, f.w * pw, f.h * ph, 0, 0, W, H);
           }
           const rel = t - job.start_s;
           if (job.title && rel >= 0.2 && rel <= Math.min(3.5, duration)) drawTitle(ctx, job.title, W, H);

@@ -337,9 +337,9 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   {pending.data!.map((u) => `${u.filename} (${Math.round((u.received_bytes / u.size_bytes) * 100)}%)`).join(", ")}. Select the same file again to resume.
                 </div>
               )}
-              <details className="group rounded-lg border border-border bg-surface-2/40">
+              <details open className="group rounded-lg border border-border bg-surface-2/40">
                 <summary className="cursor-pointer select-none px-3 py-2.5 text-[13px] font-medium">
-                  Customize your clips <span className="font-normal text-subtle">(optional)</span>
+                  Describe the clips you want <span className="font-normal text-subtle">(optional)</span>
                   {hasWishes(wishes) && <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-[11px] text-accent-strong">set</span>}
                 </summary>
                 <div className="border-t border-border p-3">

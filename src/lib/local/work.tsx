@@ -19,6 +19,7 @@ import { readVerdict } from "./benchmark";
 import { planEngine } from "./plan";
 import { readPrefs } from "./prefs";
 import { renderClip, saveBlob, sha256Hex } from "./render";
+import { type VisualScores, scoreVisual, topicToSee } from "./visual";
 import type { VideoSource } from "./source";
 
 export interface LocalTask {
@@ -106,8 +107,21 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
               patch(id, { stage: "working", fraction, detail, etaS: fraction > 0.04 && fraction < 1 ? (elapsed * (1 - fraction)) / fraction : null });
             },
           });
+          // If the owner asked for something to SEE ("clips full of cars"), look at the pictures too: the words may never mention it.
+          let visual: VisualScores | undefined;
+          try {
+            const topic = topicToSee((await api.get<Asset>(`/media/${asset.id}`)).preferences);
+            if (topic) {
+              patch(id, { stage: "working", fraction: 0, detail: `Looking for “${topic}” on screen`, etaS: null });
+              visual = await scoreVisual(src, probe.duration_s, topic, { signal: ctl.signal, onProgress: (f, detail) => patch(id, { stage: "working", fraction: f, detail, etaS: null }) });
+            }
+          } catch (e) {
+            if (isCancelled(e)) throw e;
+            console.warn("Picture search skipped:", e); // the clips are still found from what is said
+          }
           patch(id, { stage: "saving", fraction: 1, detail: "Finding the best moments", etaS: null });
           await api.post(`/media/${asset.id}/local-analysis`, {
+            visual,
             engine: result.engine,
             language: result.language,
             segments: result.segments,

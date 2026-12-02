@@ -39,6 +39,7 @@ import { api, errorMessage } from "@/lib/api";
 import { probeSource } from "@/lib/local/probe";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { useLocalWork } from "@/lib/local/work";
+import { scoreVisual, topicToSee } from "@/lib/local/visual";
 import { ASSET_STATUS, STEP_LABELS, STEP_ORDER } from "@/lib/constants";
 import { useApiMutation, useApiQuery } from "@/lib/session";
 import type { Asset, Clip, Engines, Job, PipelineStep, Preset, Scene, Transcript } from "@/lib/types";
@@ -88,8 +89,32 @@ export default function MediaDetailPage() {
   const [query, setQuery] = useState("");
   const [wishes, setWishes] = useState<Wishes>(emptyWishes);
   const [understood, setUnderstood] = useState<string[]>([]);
+  const lastLooked = useRef<string | null>(null);
   const instruct = useApiMutation<{ regenerate?: boolean; apply_to_existing?: boolean }, { understood: string[]; clips: Clip[] }>(
-    (flags) => api.post(`/media/${id}/instructions`, wishesToRequest(wishes, flags)),
+    async (flags) => {
+      // A video that stays on this device cannot be looked at by the server: when the wishes ask for something to SEE, the
+      // browser scores the frames first (numbers only are sent), then the server picks the moments.
+      if (flags.regenerate && asset.data?.source_local) {
+        const saved = await api.post<{ preferences: Record<string, unknown> }>(`/media/${id}/instructions`, wishesToRequest(wishes, { ...flags, regenerate: false }));
+        const topic = topicToSee(saved.preferences);
+        if (topic && lastLooked.current !== topic) {
+          if (!source.src) toast.warning("Select the video file again (button at the top) so I can look at the pictures. Using what is said for now.");
+          else {
+            const t = toast.loading(`Looking for “${topic}” on screen…`);
+            try {
+              const found = await scoreVisual(source.src, asset.data.duration_s ?? 0, topic, { onProgress: (f, d) => toast.loading(`${d} ${Math.round(f * 100)}%`, { id: t }) });
+              await api.post(`/media/${id}/visual`, found);
+              lastLooked.current = topic;
+            } catch (e) {
+              toast.warning(`Could not look at the pictures: ${errorMessage(e)}. Using what is said for now.`);
+            } finally {
+              toast.dismiss(t);
+            }
+          }
+        }
+      }
+      return api.post(`/media/${id}/instructions`, wishesToRequest(wishes, flags));
+    },
     {
       invalidate: [["clips"], ["media"]],
       success: (r) => (r.clips.length ? `Found ${r.clips.length} clip${r.clips.length === 1 ? "" : "s"} with your wishes` : "Saved. New clips will follow your wishes."),
@@ -322,9 +347,9 @@ export default function MediaDetailPage() {
 
             {/* Moments ----------------------------------------------------- */}
             <TabsContent value="moments" className="space-y-5">
-              <details className="group rounded-xl border border-border bg-surface">
+              <details open className="group rounded-xl border border-border bg-surface">
                 <summary className="cursor-pointer select-none px-4 py-3 text-[13px] font-medium">
-                  Describe how you want your clips <span className="font-normal text-subtle">(optional)</span>
+                  Describe the clips you want <span className="font-normal text-subtle">(a sentence is enough: “5 clips full of cars, neon captions”)</span>
                 </summary>
                 <div className="space-y-4 border-t border-border p-4">
                   <ClipWishes value={wishes} onChange={setWishes} disabled={instruct.isPending} idPrefix="vid" />
