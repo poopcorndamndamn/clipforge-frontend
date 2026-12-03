@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { ErrorState, KeyValue, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
 import { Timeline } from "@/components/app/timeline";
 import { CaptionPreview } from "@/components/app/caption-preview";
+import { ExtrasPanel } from "@/components/app/extras-panel";
+import { PolishPanel, PostPackPanel } from "@/components/app/polish-panel";
 import { ViralPanel } from "@/components/app/viral-meter";
 import { ANIMATIONS, CAPTION_STYLES, HIGHLIGHT_COLORS, type CaptionLine, lineAt } from "@/lib/captions";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -125,12 +127,14 @@ export default function ClipEditorPage() {
   const startRef = useRef(0);
   const endRef = useRef(0);
   const loopRef = useRef(true);
+  const cutsRef = useRef<number[][]>([]);
   // Event handlers (keyboard, timeupdate) read the latest values through refs, synced after each render.
   useEffect(() => {
     startRef.current = draft?.start_s ?? 0;
     endRef.current = draft?.end_s ?? 0;
     loopRef.current = loop;
-  }, [draft?.start_s, draft?.end_s, loop]);
+    cutsRef.current = clip?.edits?.cuts ?? [];
+  }, [draft?.start_s, draft?.end_s, loop, clip?.edits]);
 
   const seek = useCallback((t: number) => {
     if (video.current) video.current.currentTime = t;
@@ -350,6 +354,8 @@ export default function ClipEditorPage() {
               onTime={(t) => {
                 setPlayhead(t);
                 const v = video.current;
+                const cut = v && !v.paused ? cutsRef.current.find(([a, b]) => a !== undefined && b !== undefined && t >= a && t < b) : undefined;
+                if (v && cut?.[1] !== undefined) v.currentTime = cut[1]; // the preview skips what the render will cut
                 if (v && !v.paused && t >= endRef.current) {
                   if (loopRef.current) {
                     v.currentTime = startRef.current;
@@ -687,6 +693,10 @@ export default function ClipEditorPage() {
           <Panel className="p-5">
             <ViralPanel viral={clip.viral} />
           </Panel>
+
+          <PolishPanel clip={clip} onChanged={adopt} />
+          <ExtrasPanel clip={clip} onChanged={adopt} />
+          <PostPackPanel clip={clip} />
 
           <Panel className="p-5">
             <dl className="divide-y divide-border">

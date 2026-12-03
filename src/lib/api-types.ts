@@ -1433,6 +1433,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/{export_id}/extras/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Extra File
+         * @description A card, the sound bed or a B-roll picture prepared for a render in the visitor's browser.
+         */
+        get: operations["export_extra_file_api_exports__export_id__extras__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/{export_id}/captions.srt": {
         parameters: {
             query?: never;
@@ -1445,6 +1465,384 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tighten Clip
+         * @description Work out what can be cut (fillers, repeated words, long pauses) and what to bleep, and store it on the clip.
+         *
+         *     Nothing is re-encoded here: the cuts are applied when the clip is rendered, so they can be undone at any time.
+         */
+        post: operations["tighten_clip_api_clips__clip_id__cleanup_post"];
+        /** Undo Tighten */
+        delete: operations["undo_tighten_api_clips__clip_id__cleanup_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/hook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Hook
+         * @description Use a hook line as the clip's on-screen title. Without text it picks the strongest line the clip says.
+         */
+        post: operations["set_hook_api_clips__clip_id__hook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/post-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Post Pack */
+        get: operations["post_pack_api_clips__clip_id__post_pack_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Brand */
+        get: operations["read_brand_api_brand_get"];
+        /** Save Brand */
+        put: operations["save_brand_api_brand_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brand/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Logo */
+        get: operations["read_logo_api_brand_logo_get"];
+        put?: never;
+        /** Upload Logo */
+        post: operations["upload_logo_api_brand_logo_post"];
+        /** Delete Logo */
+        delete: operations["delete_logo_api_brand_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Posts */
+        get: operations["list_posts_api_posts_get"];
+        put?: never;
+        /** Plan Post */
+        post: operations["plan_post_api_posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Post */
+        delete: operations["delete_post_api_posts__post_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Post */
+        patch: operations["update_post_api_posts__post_id__patch"];
+        trace?: never;
+    };
+    "/api/media/{asset_id}/transcript.txt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transcript Txt */
+        get: operations["transcript_txt_api_media__asset_id__transcript_txt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/transcript.vtt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transcript Vtt */
+        get: operations["transcript_vtt_api_media__asset_id__transcript_vtt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/timeline.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Timeline Export
+         * @description The clips of this video as an editor timeline (Premiere Pro, DaVinci Resolve: File > Import > XML).
+         */
+        get: operations["timeline_export_api_media__asset_id__timeline_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extras/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_extras_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Extras
+         * @description Save the owner's choices: intro and outro cards, music, enhance, eye contact. A field sent as null switches that extra off.
+         */
+        put: operations["set_extras_api_clips__clip_id__extras_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/voiceover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Voiceover
+         * @description Speak `body.text` over the clip with a free local voice. The original voice is turned down while it speaks.
+         */
+        post: operations["make_voiceover_api_clips__clip_id__voiceover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/dub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Dub
+         * @description Translate what is said and speak it in another language, replacing the original voice in the finished clip.
+         */
+        post: operations["make_dub_api_clips__clip_id__dub_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/broll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Broll
+         * @description Pick spots where the clip cuts away to a free photograph (or a keyword card) that matches what is being said.
+         */
+        post: operations["make_broll_api_clips__clip_id__broll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/extras/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Extra */
+        delete: operations["remove_extra_api_clips__clip_id__extras__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/extras/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Extra File
+         * @description A generated file of this clip (voice-over or dub audio, a B-roll picture), for preview and for the browser renderer.
+         */
+        get: operations["extra_file_api_clips__clip_id__extras_files__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Music Preview
+         * @description A few seconds of a built-in style, to listen to before choosing.
+         */
+        get: operations["music_preview_api_music_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Music
+         * @description Add your own track (MP3, WAV, M4A, AAC, OGG or FLAC, up to 20 MB). You must have the right to use it.
+         */
+        post: operations["upload_music_api_music_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/{track_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Music */
+        delete: operations["delete_music_api_music__track_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1601,6 +1999,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_logo_api_brand_logo_post */
+        Body_upload_logo_api_brand_logo_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_media_api_projects__project_id__media_post */
         Body_upload_media_api_projects__project_id__media_post: {
             /** File */
@@ -1619,6 +2022,61 @@ export interface components {
             tags: string;
             /** Transcript File */
             transcript_file?: string | null;
+        };
+        /** Body_upload_music_api_music_post */
+        Body_upload_music_api_music_post: {
+            /** File */
+            file: string;
+        };
+        /** BrandKitIn */
+        BrandKitIn: {
+            /** Accent */
+            accent?: string | null;
+            /**
+             * Logo Corner
+             * @default tr
+             * @enum {string}
+             */
+            logo_corner: "tl" | "tr" | "bl" | "br";
+            /**
+             * Logo Size
+             * @default 0.16
+             */
+            logo_size: number;
+        };
+        /** BrandKitOut */
+        BrandKitOut: {
+            /** Accent */
+            accent?: string | null;
+            /**
+             * Has Logo
+             * @default false
+             */
+            has_logo: boolean;
+            /**
+             * Logo Corner
+             * @default tr
+             */
+            logo_corner: string;
+            /**
+             * Logo Size
+             * @default 0.16
+             */
+            logo_size: number;
+        };
+        /** BrollIn */
+        BrollIn: {
+            /**
+             * Count
+             * @default 3
+             */
+            count: number;
+            /**
+             * Mode
+             * @default images
+             * @enum {string}
+             */
+            mode: "images" | "cards";
         };
         /**
          * CaptionOpts
@@ -1648,12 +2106,58 @@ export interface components {
             /** Line Chars */
             line_chars: number;
         };
+        /** CardIn */
+        CardIn: {
+            /** Text */
+            text: string;
+            /**
+             * Sub
+             * @default
+             */
+            sub: string;
+            /**
+             * Seconds
+             * @default 2
+             */
+            seconds: number;
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * CleanupIn
+         * @description What to tighten. Fillers ("um", "uh"), repeated words, long pauses; curse words can be bleeped and starred out in captions.
+         */
+        CleanupIn: {
+            /**
+             * Fillers
+             * @default true
+             */
+            fillers: boolean;
+            /**
+             * Stutters
+             * @default true
+             */
+            stutters: boolean;
+            /**
+             * Pauses
+             * @default true
+             */
+            pauses: boolean;
+            /**
+             * Censor
+             * @default false
+             */
+            censor: boolean;
+            /**
+             * Pause Max
+             * @default 0.55
+             */
+            pause_max: number;
         };
         /** ClipIn */
         ClipIn: {
@@ -1742,6 +2246,11 @@ export interface components {
             } | null;
             viral?: components["schemas"]["ViralOut"] | null;
             framing?: components["schemas"]["FramingOut"] | null;
+            edits?: components["schemas"]["EditsOut"] | null;
+            /** Extras */
+            extras?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ClipUpdate */
         ClipUpdate: {
@@ -1825,6 +2334,54 @@ export interface components {
              */
             confirm: "DELETE";
         };
+        /** DubIn */
+        DubIn: {
+            /** Lang */
+            lang: string;
+            /**
+             * Src
+             * @default en
+             */
+            src: string;
+        };
+        /**
+         * EditsOut
+         * @description How a clip is tightened: what is cut, what is bleeped, and what it saves (source seconds).
+         */
+        EditsOut: {
+            /**
+             * Cuts
+             * @default []
+             */
+            cuts: number[][];
+            /**
+             * Bleeps
+             * @default []
+             */
+            bleeps: number[][];
+            /**
+             * Mask
+             * @default false
+             */
+            mask: boolean;
+            /**
+             * Counts
+             * @default {}
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Removed S
+             * @default 0
+             */
+            removed_s: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+        };
         /** ExportIn */
         ExportIn: {
             /** Clip Id */
@@ -1891,6 +2448,40 @@ export interface components {
             local_config?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * ExtrasIn
+         * @description The owner's choices. A field set to null switches that extra off; omitted fields keep their value.
+         */
+        ExtrasIn: {
+            intro?: components["schemas"]["CardIn"] | null;
+            outro?: components["schemas"]["CardIn"] | null;
+            music?: components["schemas"]["MusicIn"] | null;
+            /** Enhance */
+            enhance?: boolean | null;
+            /** Eyes */
+            eyes?: boolean | null;
+        };
+        /** ExtrasOptionsOut */
+        ExtrasOptionsOut: {
+            /** Music Styles */
+            music_styles: {
+                [key: string]: string;
+            };
+            /** Languages */
+            languages: {
+                [key: string]: string;
+            };
+            /** Voices */
+            voices: string[];
+            /** Translators */
+            translators: string[];
+            /** Voice Engine */
+            voice_engine: boolean;
+            /** Tracks */
+            tracks: {
+                [key: string]: string;
+            }[];
         };
         /** FaceSampleIn */
         FaceSampleIn: {
@@ -1971,6 +2562,11 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HookIn */
+        HookIn: {
+            /** Text */
+            text?: string | null;
         };
         /** ImportIn */
         ImportIn: {
@@ -2196,6 +2792,23 @@ export interface components {
         MeOut: {
             user: components["schemas"]["UserOut"];
         };
+        /** MusicIn */
+        MusicIn: {
+            /** Style */
+            style: string;
+            /**
+             * Volume
+             * @default 0.35
+             */
+            volume: number;
+        };
+        /** MusicTrackOut */
+        MusicTrackOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /** Id */
@@ -2217,6 +2830,89 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** PostIn */
+        PostIn: {
+            /** Clip Id */
+            clip_id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "youtube" | "tiktok" | "instagram" | "facebook" | "linkedin" | "x";
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+            /**
+             * Scheduled At
+             * Format: date-time
+             */
+            scheduled_at: string;
+        };
+        /** PostOut */
+        PostOut: {
+            /** Id */
+            id: string;
+            /** Clip Id */
+            clip_id: string;
+            /** Clip Title */
+            clip_title?: string | null;
+            /** Platform */
+            platform: string;
+            /** Platform Label */
+            platform_label?: string | null;
+            /** Caption */
+            caption: string;
+            /**
+             * Scheduled At
+             * Format: date-time
+             */
+            scheduled_at: string;
+            /** Status */
+            status: string;
+            /** Upload Url */
+            upload_url?: string | null;
+            /** Reminded At */
+            reminded_at?: string | null;
+            /** Posted At */
+            posted_at?: string | null;
+        };
+        /** PostPackOut */
+        PostPackOut: {
+            /** Hooks */
+            hooks: string[];
+            /** Platforms */
+            platforms: {
+                [key: string]: components["schemas"]["PostPlatformOut"];
+            };
+            /** Duration S */
+            duration_s: number;
+        };
+        /** PostPlatformOut */
+        PostPlatformOut: {
+            /** Label */
+            label: string;
+            /** Caption */
+            caption: string;
+            /** Hashtags */
+            hashtags: string[];
+            /** Limit */
+            limit: number;
+            /** Chars */
+            chars: number;
+            /** Upload Url */
+            upload_url: string;
+        };
+        /** PostUpdate */
+        PostUpdate: {
+            /** Caption */
+            caption?: string | null;
+            /** Scheduled At */
+            scheduled_at?: string | null;
+            /** Status */
+            status?: ("planned" | "posted" | "cancelled") | null;
         };
         /** PresetOut */
         PresetOut: {
@@ -2531,6 +3227,26 @@ export interface components {
             value: number;
             /** Note */
             note: string;
+        };
+        /** VoiceoverIn */
+        VoiceoverIn: {
+            /** Text */
+            text: string;
+            /**
+             * Lang
+             * @default en
+             */
+            lang: string;
+            /**
+             * At
+             * @default 0
+             */
+            at: number;
+            /**
+             * Volume
+             * @default 1
+             */
+            volume: number;
         };
     };
     responses: never;
@@ -5403,6 +6119,38 @@ export interface operations {
             };
         };
     };
+    export_extra_file_api_exports__export_id__extras__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_captions_api_exports__export_id__captions_srt_get: {
         parameters: {
             query?: never;
@@ -5422,6 +6170,804 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tighten_clip_api_clips__clip_id__cleanup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_tighten_api_clips__clip_id__cleanup_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_hook_api_clips__clip_id__hook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_pack_api_clips__clip_id__post_pack_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostPackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_brand_api_brand_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandKitOut"];
+                };
+            };
+        };
+    };
+    save_brand_api_brand_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandKitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandKitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_logo_api_brand_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    upload_logo_api_brand_logo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_logo_api_brand_logo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandKitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_logo_api_brand_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandKitOut"];
+                };
+            };
+        };
+    };
+    list_posts_api_posts_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_post_api_posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_post_api_posts__post_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_post_api_posts__post_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcript_txt_api_media__asset_id__transcript_txt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcript_vtt_api_media__asset_id__transcript_vtt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timeline_export_api_media__asset_id__timeline_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_extras_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtrasOptionsOut"];
+                };
+            };
+        };
+    };
+    set_extras_api_clips__clip_id__extras_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtrasIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_voiceover_api_clips__clip_id__voiceover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_dub_api_clips__clip_id__dub_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DubIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_broll_api_clips__clip_id__broll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrollIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_extra_api_clips__clip_id__extras__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extra_file_api_clips__clip_id__extras_files__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    music_preview_api_music_preview_get: {
+        parameters: {
+            query: {
+                style: string;
+                seconds?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_music_api_music_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_music_api_music_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicTrackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_music_api_music__track_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

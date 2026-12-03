@@ -18,7 +18,8 @@ import type { ProbeResult } from "./probe";
 import { readVerdict } from "./benchmark";
 import { planEngine } from "./plan";
 import { readPrefs } from "./prefs";
-import { renderClip, saveBlob, sha256Hex } from "./render";
+import { type ExtrasPlan, loadExtras } from "./extras";
+import { type RenderJob, renderClip, saveBlob, sha256Hex } from "./render";
 import { type VisualScores, scoreVisual, topicToSee } from "./visual";
 import type { VideoSource } from "./source";
 
@@ -54,6 +55,18 @@ export function useLocalWork(): Work {
 }
 
 const slug = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "clip";
+
+/** The owner's brand logo as a picture the renderer can draw, or null when there is none (or it cannot be loaded: the clip renders without it). */
+async function loadLogo(brand: { logo?: boolean; logo_corner?: "tl" | "tr" | "bl" | "br"; logo_size?: number } | null | undefined): Promise<RenderJob["logo"]> {
+  if (!brand?.logo) return null;
+  try {
+    const res = await fetch("/api/brand/logo", { credentials: "include" });
+    if (!res.ok) return null;
+    return { image: await createImageBitmap(await res.blob()), corner: brand.logo_corner ?? "tr", size: brand.logo_size ?? 0.16 };
+  } catch {
+    return null; // a missing logo must never stop a render
+  }
+}
 
 export function LocalWorkProvider({ children }: { children: ReactNode }) {
   const { user } = useSession();
@@ -180,10 +193,17 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             subtitles_enabled: boolean; subtitle_position: "top" | "middle" | "bottom"; subtitle_size: number; caption_style?: string; layout?: CaptionLine[] | null; title: string; title_overlay: boolean;
             cues: { start: number; end: number; text: string }[];
             framing?: { track?: number[][] } | null;
+            keep?: [number, number][] | null;
+            bleeps?: [number, number][] | null;
+            brand?: { logo?: boolean; logo_corner?: "tl" | "tr" | "bl" | "br"; logo_size?: number } | null;
+            extras_plan?: ExtrasPlan | null;
           } | null;
           if (!cfg) throw new Error("The server did not return the clip settings.");
           const t0 = performance.now();
           patch(taskId, { stage: "working", detail: "Rendering on your GPU/CPU" });
+          const logo = await loadLogo(cfg.brand);
+          const extras = cfg.extras_plan ? await loadExtras(exp.id, cfg.extras_plan) : null;
+          for (const note of cfg.extras_plan?.notes ?? []) toast.message(note);
           const out = await renderClip({
             src,
             preset: { id: preset.id, width: preset.width, height: preset.height, fps: preset.fps },
@@ -191,6 +211,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             track: (cfg.framing?.track as FocusTrack | undefined) ?? null,
             cues: cfg.cues, subtitles: cfg.subtitles_enabled, subtitle_position: cfg.subtitle_position, subtitle_size: cfg.subtitle_size, layout: cfg.layout ?? [],
             title: cfg.title_overlay ? cfg.title : null,
+            keep: cfg.keep ?? null, bleeps: cfg.bleeps ?? null, logo, extras,
             fileStem: slug(clip.title),
             signal: ctl.signal,
             onProgress: (fraction) => {

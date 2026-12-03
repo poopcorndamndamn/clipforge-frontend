@@ -3,11 +3,12 @@
  * GPU's media engine where the machine has one; reframing, the blurred background and the burned-in text are composited
  * on a GPU-backed canvas. The finished MP4 is handed back as a Blob for the user to save.
  */
-import type { BufferTarget } from "mediabunny";
+import type { BufferTarget, VideoSample } from "mediabunny";
 import type { CaptionLine } from "../captions";
 import { type FocusTrack, focusAt } from "../framing";
 import { cropFractions } from "../reframe";
 import { detectBars } from "./bars";
+import { type RenderExtras, bedAt, gainAt } from "./extras";
 import { type VideoSource, openInput } from "./source";
 
 export interface RenderCue {
@@ -38,6 +39,14 @@ export interface RenderJob {
   fileStem: string;
   signal?: AbortSignal;
   onProgress?: (fraction: number) => void;
+  /** Stretches of the source to keep, joined in order (source seconds). Absent: the clip is the plain range start_s..end_s. */
+  keep?: [number, number][] | null;
+  /** Where curse words fall in the finished clip (seconds from its start): the voice is replaced by a tone there. */
+  bleeps?: [number, number][] | null;
+  /** Intro and outro cards, the sound bed (music, voice-over, dub) and B-roll, already loaded. */
+  extras?: RenderExtras | null;
+  /** The owner's logo, already loaded, and where to put it. */
+  logo?: { image: ImageBitmap; corner: "tl" | "tr" | "bl" | "br"; size: number } | null;
 }
 
 export interface RenderOutput {
@@ -132,7 +141,7 @@ function drawCaptionLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H:
   ctx.restore();
 }
 
-function drawTitle(ctx: Ctx2D, text: string, W: number, H: number): void {
+function drawTitle(ctx: Ctx2D, text: string, W: number, H: number, topFrac = 0.07): void {
   const px = Math.round((60 * W) / 1080);
   ctx.font = `700 ${px}px ${FONT}`;
   ctx.textAlign = "center";
@@ -141,7 +150,7 @@ function drawTitle(ctx: Ctx2D, text: string, W: number, H: number): void {
   const lh = px * 1.2;
   const pad = px * 0.35;
   const w = Math.min(W * 0.88, Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2);
-  const top = H * 0.07;
+  const top = H * topFrac;
   ctx.fillStyle = "rgba(10,14,20,0.69)";
   ctx.beginPath();
   ctx.roundRect((W - w) / 2, top, w, lines.length * lh + pad * 2, px * 0.2);
@@ -150,7 +159,103 @@ function drawTitle(ctx: Ctx2D, text: string, W: number, H: number): void {
   lines.forEach((line, i) => ctx.fillText(line, W / 2, top + pad + lh * i + px * 0.88));
 }
 
+/** A decoded frame, whichever way it arrived (a `process` sample or a sink canvas). */
+interface FrameSrc {
+  w: number;
+  h: number;
+  drawTo(target: Ctx2D, dx: number, dy: number, dw: number, dh: number): void;
+  crop(target: Ctx2D, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void;
+}
+
+function fromSample(s: VideoSample): FrameSrc {
+  return {
+    w: s.displayWidth,
+    h: s.displayHeight,
+    drawTo: (t, dx, dy, dw, dh) => s.draw(t, dx, dy, dw, dh),
+    crop: (t, sx, sy, sw, sh, dx, dy, dw, dh) => s.draw(t, sx, sy, sw, sh, dx, dy, dw, dh),
+  };
+}
+
+function fromCanvas(c: HTMLCanvasElement | OffscreenCanvas): FrameSrc {
+  return {
+    w: c.width,
+    h: c.height,
+    drawTo: (t, dx, dy, dw, dh) => t.drawImage(c, dx, dy, dw, dh),
+    crop: (t, sx, sy, sw, sh, dx, dy, dw, dh) => t.drawImage(c, sx, sy, sw, sh, dx, dy, dw, dh),
+  };
+}
+
+/** The owner's logo in a corner, kept clear of the bottom fifth that Reels and Shorts cover with their own buttons. */
+function drawLogo(ctx: Ctx2D, logo: NonNullable<RenderJob["logo"]>, W: number, H: number): void {
+  const w = W * Math.min(Math.max(logo.size, 0.06), 0.4);
+  const h = (w * logo.image.height) / Math.max(logo.image.width, 1);
+  const side = W * 0.04;
+  const top = H * 0.06;
+  const x = logo.corner === "tl" || logo.corner === "bl" ? side : W - side - w;
+  const y = logo.corner === "tl" || logo.corner === "tr" ? top : H - h - (H / W >= 1.7 ? H * 0.22 : top);
+  ctx.drawImage(logo.image, x, y, w, h);
+}
+
+interface Compositor {
+  /** Draw one finished frame: `t` is the frame's time on the scale captions and camera use, `rel` seconds into the finished clip. */
+  frame(src: FrameSrc, t: number, rel: number, base?: (ctx: Ctx2D) => void): void;
+}
+
+/** Everything that turns a source frame into a finished one (crop or blurred fit, title, captions, logo), shared by both render paths. */
+function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: number; w: number; h: number } | null, trueW: number, trueH: number, duration: number): Compositor {
+  const { width: W, height: H } = job.preset;
+  const blurW = Math.max(16, Math.round(W / 12));
+  const blurH = Math.max(16, Math.round(H / 12));
+  const blurCanvas = job.reframe_mode === "blur_fit" ? new OffscreenCanvas(blurW, blurH) : null;
+  const blurCtx = blurCanvas?.getContext("2d", { alpha: false }) ?? null;
+  if (blurCtx) blurCtx.imageSmoothingQuality = "high";
+  const lines = job.subtitles ? job.layout.filter((l) => l.end > job.start_s && l.start < job.start_s + duration + 1) : [];
+  // the title card sits just under a logo in a top corner, so the two never collide
+  let titleTop = 0.07;
+  if (job.logo && (job.logo.corner === "tl" || job.logo.corner === "tr")) {
+    const logoH = (W * Math.min(Math.max(job.logo.size, 0.06), 0.4) * job.logo.image.height) / Math.max(job.logo.image.width, 1);
+    titleTop = Math.max(0.07, 0.06 + logoH / H + 0.015);
+  }
+  return {
+    frame(src, t, rel, base) {
+      const sw = src.w; // the frame as it arrived (may not have the video's own shape)
+      const sh = src.h;
+      const vw = trueW || sw; // the shape the picture really has
+      const vh = trueH || sh;
+      if (base) {
+        base(ctx); // a B-roll cutaway replaces the picture; captions, title and logo still go on top
+      } else if (job.reframe_mode === "blur_fit" && blurCtx && blurCanvas) {
+        const cover = Math.max(blurW / vw, blurH / vh);
+        src.drawTo(blurCtx, (blurW - vw * cover) / 2, (blurH - vh * cover) / 2, vw * cover, vh * cover);
+        ctx.drawImage(blurCanvas, 0, 0, W, H);
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.fillRect(0, 0, W, H);
+        const fit = Math.min(W / vw, H / vh);
+        src.drawTo(ctx, (W - vw * fit) / 2, (H - vh * fit) / 2, vw * fit, vh * fit);
+      } else {
+        const at = job.track ? focusAt(job.track, t) : { x: job.focus_x, y: job.focus_y }; // the camera follows the speaker frame by frame
+        // Crop in the video's true shape (vw x vh), then map the window onto the frame as fractions (sw x sh).
+        const pw = picture ? picture.w * vw : vw;
+        const ph = picture ? picture.h * vh : vh;
+        const f = cropFractions(pw, ph, W / H, at.x, at.y, job.zoom);
+        const fx = (picture ? picture.x : 0) + f.x * (picture ? picture.w : 1);
+        const fy = (picture ? picture.y : 0) + f.y * (picture ? picture.h : 1);
+        const fw = f.w * (picture ? picture.w : 1);
+        const fh = f.h * (picture ? picture.h : 1);
+        src.crop(ctx, fx * sw, fy * sh, fw * sw, fh * sh, 0, 0, W, H);
+      }
+      if (job.title && rel >= 0.2 && rel <= Math.min(3.5, duration)) drawTitle(ctx, job.title, W, H, titleTop);
+      if (lines.length) {
+        const line = lines.find((l) => t >= l.start && t < l.end);
+        if (line) drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+      }
+      if (job.logo) drawLogo(ctx, job.logo, W, H);
+    },
+  };
+}
+
 export async function renderClip(job: RenderJob): Promise<RenderOutput> {
+  if (job.keep?.length || job.bleeps?.length || job.extras) return renderEdited(job);
   const { width: W, height: H } = job.preset;
   const duration = job.end_s - job.start_s;
   if (!(duration > 0)) throw new Error("The clip has no length.");
@@ -161,13 +266,6 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("This browser could not create a drawing surface.");
   ctx.imageSmoothingQuality = "high";
-  const blurW = Math.max(16, Math.round(W / 12));
-  const blurH = Math.max(16, Math.round(H / 12));
-  const blurCanvas = job.reframe_mode === "blur_fit" ? new OffscreenCanvas(blurW, blurH) : null;
-  const blurCtx = blurCanvas?.getContext("2d", { alpha: false }) ?? null;
-  if (blurCtx) blurCtx.imageSmoothingQuality = "high";
-
-  const lines = job.subtitles ? job.layout.filter((l) => l.end > job.start_s && l.start < job.end_s) : [];
   // Timestamps seen by `process` may be relative to the trim start or absolute; the first frame tells which.
   let timeBase: number | null = null;
 
@@ -182,6 +280,7 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
   const trueW = track?.displayWidth || 0;
   const trueH = track?.displayHeight || 0;
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new Target() });
+  const compositor = createCompositor(job, ctx, picture, trueW, trueH, duration);
   try {
     const conversion = await Conversion.init({
       input,
@@ -202,36 +301,7 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
         process: (sample) => {
           if (timeBase === null) timeBase = sample.timestamp >= job.start_s - 0.5 && job.start_s > 1 ? job.start_s : 0;
           const t = sample.timestamp - timeBase + job.start_s; // source time of this frame
-          const sw = sample.displayWidth; // the frame as it arrived (may not have the video's own shape)
-          const sh = sample.displayHeight;
-          const vw = trueW || sw; // the shape the picture really has
-          const vh = trueH || sh;
-          if (job.reframe_mode === "blur_fit" && blurCtx && blurCanvas) {
-            const cover = Math.max(blurW / vw, blurH / vh);
-            sample.draw(blurCtx, (blurW - vw * cover) / 2, (blurH - vh * cover) / 2, vw * cover, vh * cover);
-            ctx.drawImage(blurCanvas, 0, 0, W, H);
-            ctx.fillStyle = "rgba(0,0,0,0.28)";
-            ctx.fillRect(0, 0, W, H);
-            const fit = Math.min(W / vw, H / vh);
-            sample.draw(ctx, (W - vw * fit) / 2, (H - vh * fit) / 2, vw * fit, vh * fit);
-          } else {
-            const at = job.track ? focusAt(job.track, t) : { x: job.focus_x, y: job.focus_y }; // the camera follows the speaker frame by frame
-            // Crop in the video's true shape (vw x vh), then map the window onto the frame as fractions (sw x sh).
-            const pw = picture ? picture.w * vw : vw;
-            const ph = picture ? picture.h * vh : vh;
-            const f = cropFractions(pw, ph, W / H, at.x, at.y, job.zoom);
-            const fx = (picture ? picture.x : 0) + f.x * (picture ? picture.w : 1);
-            const fy = (picture ? picture.y : 0) + f.y * (picture ? picture.h : 1);
-            const fw = f.w * (picture ? picture.w : 1);
-            const fh = f.h * (picture ? picture.h : 1);
-            sample.draw(ctx, fx * sw, fy * sh, fw * sw, fh * sh, 0, 0, W, H);
-          }
-          const rel = t - job.start_s;
-          if (job.title && rel >= 0.2 && rel <= Math.min(3.5, duration)) drawTitle(ctx, job.title, W, H);
-          if (lines.length) {
-            const line = lines.find((l) => t >= l.start && t < l.end);
-            if (line) drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
-          }
+          compositor.frame(fromSample(sample), t, t - job.start_s);
           return canvas;
         },
       },
@@ -258,6 +328,195 @@ export async function renderClip(job: RenderJob): Promise<RenderOutput> {
     const buffer = (output.target as BufferTarget).buffer;
     if (!buffer || buffer.byteLength === 0) throw new Error("The render produced no data.");
     return { blob: new Blob([buffer], { type: "video/mp4" }), filename: `${job.fileStem}-${job.preset.id}.mp4`, duration_s: duration };
+  } finally {
+    input.dispose();
+  }
+}
+
+const FADE_S = 0.012; // a few milliseconds of fade at each join so the sound never clicks
+const TONE_HZ = 1000;
+const TONE_GAIN = 0.28;
+const CHUNK_S = 0.5; // length of the sound pieces written for cards and silent sources
+
+/** A still picture filling the frame with a slow zoom (in on even cutaways, out on odd ones), like the server's B-roll. */
+function drawKenBurns(ctx: Ctx2D, img: ImageBitmap, W: number, H: number, progress: number, zoomIn: boolean): void {
+  const aspect = W / H;
+  const cw = img.width / img.height > aspect ? img.height * aspect : img.width;
+  const ch = cw / aspect;
+  const z = zoomIn ? 1 + 0.2 * progress : 1.2 - 0.2 * progress;
+  const w = cw / z;
+  const h = ch / z;
+  ctx.drawImage(img, img.width / 2 - w / 2, img.height / 2 - h / 2, w, h, 0, 0, W, H);
+}
+
+/**
+ * Renders a clip with its stretches joined (cuts), curse words bleeped, and/or extras: intro and outro cards, B-roll cutaways, music,
+ * voice-over or dub. The plain path hands mediabunny one continuous range; here every piece is read and written separately so the
+ * finished clip has no gap, and the sound is built sample by sample: the original voice (turned down or off where asked), the bleep
+ * tone, and the bed. Video is sampled at the preset's frame rate.
+ */
+async function renderEdited(job: RenderJob): Promise<RenderOutput> {
+  const { width: W, height: H, fps } = job.preset;
+  const keep: [number, number][] = job.keep?.length ? job.keep : [[job.start_s, job.end_s]];
+  const ex = job.extras ?? null;
+  const introS = ex?.introS ?? 0;
+  const outroS = ex?.outroS ?? 0;
+  const mainS = keep.reduce((sum, [a, b]) => sum + (b - a), 0);
+  const total = introS + mainS + outroS;
+  if (!(mainS > 0)) throw new Error("The clip has no length.");
+  if (total > MAX_CLIP_S) throw new Error(`Clips longer than ${MAX_CLIP_S / 60} minutes cannot be rendered in the browser. Shorten the clip or render it on the server.`);
+
+  const canvas = new OffscreenCanvas(W, H);
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("This browser could not create a drawing surface.");
+  ctx.imageSmoothingQuality = "high";
+
+  const { AudioBufferSink, AudioBufferSource, BufferTarget: Target, CanvasSink, CanvasSource, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
+  const input = await openInput(job.src);
+  try {
+    const picture = job.reframe_mode === "crop" ? await detectBars(input, keep[0]![0], keep[0]![1]).catch(() => null) : null;
+    const vTrack = await input.getPrimaryVideoTrack();
+    if (!vTrack) throw new Error("This file has no video track.");
+    const aTrack = await input.getPrimaryAudioTrack().catch(() => null);
+    const compositor = createCompositor(job, ctx, picture, vTrack.displayWidth, vTrack.displayHeight, mainS);
+
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new Target() });
+    const vSource = new CanvasSource(canvas, { codec: "avc", quality: new Quality(W >= 1080 ? "high" : "medium") });
+    output.addVideoTrack(vSource, { frameRate: fps });
+    const bed = ex?.bed ?? null;
+    const withSound = !!aTrack || !!bed || (ex?.duck.length ?? 0) > 0;
+    const aSource = withSound ? new AudioBufferSource({ codec: "aac", quality: new Quality("high") }) : null;
+    if (aSource) output.addAudioTrack(aSource);
+    await output.start();
+
+    const vSink = new CanvasSink(vTrack, { poolSize: 4 });
+    const aSink = aTrack ? new AudioBufferSink(aTrack) : null;
+    const sr = aTrack?.sampleRate ?? bed?.sr ?? 48000;
+    const nch = aTrack?.numberOfChannels ?? 2;
+    const bleeps = job.bleeps ?? [];
+    const duck = ex?.duck ?? [];
+    const totalFrames = Math.round(total * fps);
+    let doneFrames = 0;
+    const aborted = () => job.signal?.aborted === true;
+    const tick = () => {
+      doneFrames++;
+      if (doneFrames % 6 === 0) job.onProgress?.(Math.min(doneFrames / totalFrames, 0.99));
+    };
+
+    /** A piece of the finished sound: the original (if any) with its gain and the bleep tone, plus the bed. `finalStart` is on the finished timeline. */
+    const soundPiece = (finalStart: number, n: number, orig: AudioBuffer | null, origOffset: number, rangeLen: number, rangeBase: number): AudioBuffer => {
+      const out = new AudioBuffer({ length: n, numberOfChannels: nch, sampleRate: sr });
+      for (let ch = 0; ch < nch; ch++) {
+        const from = orig ? orig.getChannelData(Math.min(ch, orig.numberOfChannels - 1)) : null;
+        const to = out.getChannelData(ch);
+        for (let i = 0; i < n; i++) {
+          const t = finalStart + i / sr;
+          let v = 0;
+          if (from) {
+            const pos = rangeBase + i / sr; // seconds into this kept stretch
+            const fade = Math.max(0, Math.min(1, pos / FADE_S, (rangeLen - pos) / FADE_S));
+            v = from[origOffset + i]! * fade * gainAt(duck, t);
+            const tm = t - introS; // bleeps are on the clip's own timeline
+            if (bleeps.length && bleeps.some(([x, y]) => tm >= x && tm < y)) v = Math.sin(2 * Math.PI * TONE_HZ * tm) * TONE_GAIN * fade;
+          }
+          if (bed) v += bedAt(bed, ch, t);
+          to[i] = Math.max(-1, Math.min(1, v));
+        }
+      }
+      return out;
+    };
+
+    /** A card shown for `seconds`, from finished-timeline time `from`, with only the bed underneath. */
+    const writeCard = async (image: ImageBitmap, from: number, seconds: number): Promise<void> => {
+      const video = async () => {
+        const first = Math.round(from * fps);
+        const last = Math.round((from + seconds) * fps);
+        for (let g = first; g < last; g++) {
+          if (aborted()) return;
+          ctx.drawImage(image, 0, 0, W, H);
+          await vSource.add(g / fps, 1 / fps);
+          tick();
+        }
+      };
+      const audio = async () => {
+        if (!aSource) return;
+        for (let t = 0; t < seconds - 1e-6; t += CHUNK_S) {
+          if (aborted()) return;
+          await aSource.add(soundPiece(from + t, Math.round(Math.min(CHUNK_S, seconds - t) * sr), null, 0, 0, 0));
+        }
+      };
+      await Promise.all([video(), audio()]);
+    };
+
+    // one kept stretch of the clip: its frames and its sound are written side by side so neither track runs far ahead of the other
+    const writeRange = async (a: number, b: number, mainStart: number): Promise<void> => {
+      const finalStart = introS + mainStart;
+      const firstFrame = Math.round(finalStart * fps);
+      const lastFrame = Math.round((finalStart + (b - a)) * fps);
+      const stamps = function* () {
+        for (let g = firstFrame; g < lastFrame; g++) yield a + (g / fps - finalStart);
+      };
+      const video = async () => {
+        let g = firstFrame;
+        let last: HTMLCanvasElement | OffscreenCanvas | null = null;
+        for await (const wc of vSink.canvasesAtTimestamps(stamps())) {
+          if (aborted()) return;
+          const cur: HTMLCanvasElement | OffscreenCanvas | null = wc ? wc.canvas : last;
+          const rel = g / fps - introS; // seconds into the clip itself
+          const cut = ex?.broll.findIndex((x) => rel >= x.at && rel < x.at + x.dur) ?? -1;
+          const base = cut >= 0 ? (c: Ctx2D) => drawKenBurns(c, ex!.broll[cut]!.image, W, H, (rel - ex!.broll[cut]!.at) / ex!.broll[cut]!.dur, cut % 2 === 0) : undefined;
+          if (cur) {
+            compositor.frame(fromCanvas(cur), job.start_s + rel, rel, base);
+            last = cur;
+          } else {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, W, H);
+          }
+          await vSource.add(g / fps, 1 / fps);
+          g++;
+          tick();
+        }
+      };
+      const audio = async () => {
+        if (!aSource) return;
+        const rangeLen = b - a;
+        if (!aSink) {
+          for (let t = 0; t < rangeLen - 1e-6; t += CHUNK_S) {
+            if (aborted()) return;
+            await aSource.add(soundPiece(finalStart + t, Math.round(Math.min(CHUNK_S, rangeLen - t) * sr), null, 0, rangeLen, t));
+          }
+          return;
+        }
+        for await (const wb of aSink.buffers(a, b)) {
+          if (aborted()) return;
+          const src = wb.buffer;
+          const s0 = Math.max(0, Math.round((a - wb.timestamp) * src.sampleRate));
+          const s1 = Math.min(src.length, Math.round((b - wb.timestamp) * src.sampleRate));
+          if (s1 <= s0) continue;
+          const base = wb.timestamp + s0 / src.sampleRate - a; // seconds into this stretch of the first sample copied
+          await aSource.add(soundPiece(finalStart + base, s1 - s0, src, s0, rangeLen, base));
+        }
+      };
+      await Promise.all([video(), audio()]);
+    };
+
+    if (ex?.intro && introS > 0) await writeCard(ex.intro, 0, introS);
+    let mainStart = 0;
+    for (const [a, b] of keep) {
+      if (aborted()) break;
+      await writeRange(a, b, mainStart);
+      mainStart += b - a;
+    }
+    if (!aborted() && ex?.outro && outroS > 0) await writeCard(ex.outro, introS + mainS, outroS);
+    if (aborted()) {
+      await output.cancel();
+      throw new Error("Cancelled");
+    }
+    await output.finalize();
+    const buffer = (output.target as BufferTarget).buffer;
+    if (!buffer || buffer.byteLength === 0) throw new Error("The render produced no data.");
+    job.onProgress?.(1);
+    return { blob: new Blob([buffer], { type: "video/mp4" }), filename: `${job.fileStem}-${job.preset.id}.mp4`, duration_s: total };
   } finally {
     input.dispose();
   }

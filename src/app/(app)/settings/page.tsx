@@ -1,11 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, Cpu, Gauge, Server, UserCog } from "lucide-react";
+import { AlertCircle, CheckCircle2, Cpu, Gauge, Palette, Server, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
+import { BrandSettings } from "@/components/app/brand-settings";
 import { DeviceSettings } from "@/components/app/device-settings";
 import { ErrorState, KeyValue, PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/app/page-bits";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,9 @@ export default function SettingsPage() {
           <TabsTrigger value="account">
             <UserCog className="size-4" /> My account
           </TabsTrigger>
+          <TabsTrigger value="brand">
+            <Palette className="size-4" /> Brand kit
+          </TabsTrigger>
           <TabsTrigger value="device">
             <Cpu className="size-4" /> This device
           </TabsTrigger>
@@ -39,6 +43,9 @@ export default function SettingsPage() {
         </TabsList>
         <TabsContent value="account">
           <Account />
+        </TabsContent>
+        <TabsContent value="brand">
+          <BrandSettings />
         </TabsContent>
         <TabsContent value="device">
           <DeviceSettings />

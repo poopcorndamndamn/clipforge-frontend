@@ -734,9 +734,16 @@ function TranscriptView({
         </p>
         <div className="flex gap-2">
           {canImport && fileInput}
-          <Button asChild variant="secondary" size="sm">
-            <a href={`/api/media/${assetId}/transcript.srt`} download>
-              Download SRT
+          {(["srt", "vtt", "txt"] as const).map((ext) => (
+            <Button key={ext} asChild variant="secondary" size="sm">
+              <a href={`/api/media/${assetId}/transcript.${ext}`} download>
+                {ext.toUpperCase()}
+              </a>
+            </Button>
+          ))}
+          <Button asChild variant="secondary" size="sm" title="A timeline for Premiere Pro or DaVinci Resolve (File > Import > XML). Link the original video once when asked.">
+            <a href={`/api/media/${assetId}/timeline.xml`} download>
+              Editor timeline (XML)
             </a>
           </Button>
         </div>
