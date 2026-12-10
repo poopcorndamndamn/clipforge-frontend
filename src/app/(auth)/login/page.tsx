@@ -2,21 +2,22 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Info } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { api, errorMessage } from "@/lib/api";
+import { PROVIDER_ERRORS, safeNext } from "@/lib/safe-next";
 import type { Me } from "@/lib/types";
 import { AuthShell } from "../auth-shell";
 
 const schema = z.object({ email: z.string().trim().email("Enter a valid email"), password: z.string().min(1, "Enter your password") });
 type Values = z.infer<typeof schema>;
-const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,12 +26,18 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
 
+  // a provider sign-in that failed sends the browser back here as /login?error=<code>
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (code) setFormError(PROVIDER_ERRORS[code] ?? "Sign-in did not complete. Please try again.");
+  }, []);
+
   const onSubmit = form.handleSubmit(async (v) => {
     setFormError(null);
     try {
       const me = await api.post<Me>("/auth/login", v);
       qc.setQueryData(["me"], me);
-      router.replace(new URLSearchParams(window.location.search).get("next")?.startsWith("/") ? (new URLSearchParams(window.location.search).get("next") as string) : "/dashboard");
+      router.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
     } catch (e) {
       setFormError(errorMessage(e));
     }
@@ -38,6 +45,7 @@ export default function LoginPage() {
 
   return (
     <AuthShell title="Sign in" subtitle="Welcome back. Pick up where you left off.">
+      <ProviderButtons onError={setFormError} />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {formError && (
           <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
@@ -64,32 +72,6 @@ export default function LoginPage() {
           Sign in
         </Button>
       </form>
-
-      {DEMO && (
-        <div className="mt-6 rounded-xl border border-border bg-surface p-4">
-          <div className="mb-2 flex items-center gap-2 text-[13px] font-medium">
-            <Info className="size-4 text-blue" /> Demo account
-          </div>
-          <p className="mb-3 text-xs text-muted">Seeded with synthetic, non-explicit footage so you can try every screen.</p>
-          <div className="grid gap-1.5">
-            {[["demo@clipforge.dev", "Demo user"]].map(([email, role]) => (
-              <button
-                key={email}
-                type="button"
-                onClick={() => {
-                  form.setValue("email", email!);
-                  form.setValue("password", "ClipForge!Demo2025");
-                  void onSubmit();
-                }}
-                className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2 text-left text-[13px] transition-colors hover:border-border-strong hover:bg-surface-3"
-              >
-                <span>{role}</span>
-                <span className="font-mono text-xs text-muted">{email}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       <p className="mt-6 text-center text-[13px] text-muted">
         New to CLIPFORGE?{" "}

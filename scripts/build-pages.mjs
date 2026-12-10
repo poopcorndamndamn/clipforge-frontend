@@ -33,7 +33,7 @@ const write = (p, text) => {
 };
 
 // 1. Remove everything that needs the server, and the on-device engine files the public site never loads.
-for (const p of ["src/app/(app)", "src/app/(auth)", "public/vendor", "public/local", "out", ".next"]) rmSync(at(p), { recursive: true, force: true });
+for (const p of ["src/proxy.ts", "src/app/(app)", "src/app/(auth)", "public/vendor", "public/local", "out", ".next"]) rmSync(at(p), { recursive: true, force: true });
 
 // 2. Honest replacements for the pages the site links to.
 write(

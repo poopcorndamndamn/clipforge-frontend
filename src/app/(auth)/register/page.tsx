@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { api, errorMessage } from "@/lib/api";
@@ -40,6 +41,7 @@ export default function RegisterPage() {
 
   return (
     <AuthShell title="Create your account" subtitle="Make an account, then go straight to your first project.">
+      <ProviderButtons onError={setFormError} />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {formError && (
           <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
