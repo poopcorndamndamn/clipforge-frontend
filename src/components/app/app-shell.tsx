@@ -7,8 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Logo } from "@/components/brand/logo";
-import { ParticleField } from "@/components/fx/particle-field";
+import { Wordmark } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/controls";
@@ -53,12 +52,13 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors",
-              active ? "bg-surface-3 text-foreground shadow-[inset_2px_0_0_var(--accent)]" : "text-muted hover:bg-surface-2 hover:text-foreground",
+              "group flex h-9 items-center gap-2.5 rounded-full px-3 text-[13.5px] font-medium transition-colors",
+              active ? "bg-surface-3 text-foreground" : "text-muted hover:bg-surface-2 hover:text-foreground",
             )}
           >
-            <Icon className={cn("size-4 shrink-0", active ? "text-accent-strong" : "text-subtle group-hover:text-muted")} />
+            <Icon className={cn("size-4 shrink-0", active ? "text-foreground" : "text-subtle group-hover:text-muted")} />
             <span className="flex-1 truncate">{label}</span>
+            {active && <span aria-hidden className="size-1.5 rounded-full bg-accent" />}
           </Link>
         );
       })}
@@ -70,10 +70,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useSession();
   return (
     <div className="flex h-full flex-col gap-4 p-3">
-      <div className="flex items-center gap-2.5 px-1 pt-1">
-        <Logo />
-        <span className="display-md text-[19px] tracking-[0.02em]">CLIPFORGE</span>
-      </div>
+      <Link href="/dashboard" className="flex items-center px-2 pt-2 pb-1" aria-label="CLIPFORGE overview">
+        <Wordmark size={22} />
+      </Link>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SidebarNav onNavigate={onNavigate} />
       </div>
@@ -355,12 +354,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <CrumbProvider>
       <ConfirmProvider>
-        <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        <a href="#main" className="sr-only z-[100] rounded-full bg-foreground px-4 py-2 text-background focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
           Skip to content
         </a>
-        <ParticleField variant="ambient" />
-        <div className="relative z-10 min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="sticky top-0 hidden h-screen border-r border-border bg-background/85 lg:block">
+        <div className="relative min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+          <aside className="sticky top-0 hidden h-screen border-r border-border bg-surface lg:block">
             <SidebarContent />
           </aside>
           <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -377,7 +375,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DialogPrimitive.Root>
 
           <div className="flex min-h-screen min-w-0 flex-col">
-            <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
+            <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-[6px] lg:px-8">
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
                 <Menu />
               </Button>

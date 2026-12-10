@@ -1,18 +1,24 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
+/** A missing frame: the page between two cuts that isn't there. */
 export default function NotFound() {
   return (
-    <div className="grid min-h-screen place-items-center px-6 text-center">
-      <div className="max-w-md space-y-4">
-        <p className="text-sm font-semibold uppercase tracking-wider text-accent-strong">404</p>
-        <h1 className="text-3xl font-semibold tracking-tight">We can't find that page</h1>
-        <p className="text-muted">The link may be mistyped, or the item may have been deleted or moved.</p>
-        <div className="flex justify-center gap-3 pt-2">
-          <Button asChild variant="primary">
+    <div className="relative grid min-h-screen place-items-center overflow-hidden px-6">
+      <div aria-hidden inert className="display pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center text-[clamp(10rem,38vw,34rem)] leading-none text-foreground/[0.05]">
+        404
+      </div>
+      <div className="relative max-w-lg text-center">
+        <Logo size={40} className="mx-auto text-foreground" />
+        <p className="label mt-8 text-subtle">Missing frame · 404</p>
+        <h1 className="display mt-4 text-[clamp(2.6rem,6vw,4.6rem)]">We can&apos;t find that page</h1>
+        <p className="mx-auto mt-5 max-w-sm text-[15px] leading-relaxed text-muted">The link may be mistyped, or the item may have been deleted or moved.</p>
+        <div className="mt-8 flex justify-center gap-3">
+          <Button asChild variant="primary" size="lg">
             <Link href="/dashboard">Open the app</Link>
           </Button>
-          <Button asChild variant="secondary">
+          <Button asChild variant="outline" size="lg">
             <Link href="/">Home</Link>
           </Button>
         </div>

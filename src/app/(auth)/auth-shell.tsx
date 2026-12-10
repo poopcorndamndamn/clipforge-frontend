@@ -1,52 +1,65 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/components/brand/logo";
-import { ParticleField } from "@/components/fx/particle-field";
+import { Wordmark } from "@/components/brand/logo";
+import { ClipCard } from "@/components/site/landing/clip-card";
+import { CLIPS } from "@/components/site/landing/content";
 
-const POINTS = [
-  { title: "Whole recordings, not snippets", text: "Hour-long uploads resume after a dropped connection, and processing picks up from its last checkpoint." },
-  { title: "Local, CPU-friendly processing", text: "FFmpeg, PySceneDetect and optional local Whisper run on your machine. No footage leaves it." },
-  { title: "You decide what ships", text: "Accept or reject every suggested moment, edit the captions, then render. Nothing is posted for you." },
-];
+const POINTS = ["Hour-long uploads that resume after a dropped connection", "Moments ranked with a reason for each pick", "Nothing is posted for you: you download, you decide"];
 
+/** Sign-in and sign-up: the left half is the landing page's assembled grid of clips, at rest. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="relative min-h-screen">
-      <ParticleField variant="stream" />
-      <div className="relative z-10 grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-        <aside className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/80 via-background/30 to-transparent" />
-          <div className="relative flex items-center gap-2.5">
-            <Logo size={32} />
-            <span className="display-md text-[22px] tracking-[0.02em]">CLIPFORGE</span>
+    <div className="relative grid min-h-screen lg:grid-cols-[minmax(0,1.1fr)_minmax(0,560px)]">
+      <aside className="relative hidden overflow-hidden border-r border-border lg:block">
+        {/* the grid of clips, tilted the way the hero leaves it */}
+        <div aria-hidden className="absolute inset-0 [perspective:1400px]">
+          <div className="absolute left-[58%] top-1/2 [transform-style:preserve-3d] [transform:rotateX(54deg)_rotateZ(-34deg)_scale(1.05)]">
+            {CLIPS.map((c, i) => {
+              const col = i % 4;
+              const row = Math.floor(i / 4);
+              return (
+                <div key={c.caption} className="absolute w-[150px]" style={{ transform: `translate(calc(${(col - 1.5) * 1.14} * 150px - 75px), calc(${(row - 1.5) * 1.9} * 150px - 133px))` }}>
+                  <ClipCard clip={c} />
+                </div>
+              );
+            })}
           </div>
-          <div className="relative max-w-md space-y-9">
-            <h2 className="display text-[clamp(2.6rem,4.4vw,4rem)]">
-              Turn <span className="whitespace-nowrap">long-form</span> video into <span className="whitespace-nowrap">short-form,</span> <span className="text-foreground/50">without scrubbing through it.</span>
-            </h2>
-            <ol className="space-y-5">
-              {POINTS.map(({ title, text }, i) => (
-                <li key={title} className="grid grid-cols-[2rem_1fr] gap-x-2">
-                  <span className="timecode pt-0.5 text-[12px] text-accent-strong">0{i + 1}</span>
-                  <span>
-                    <span className="block text-[14px] font-medium">{title}</span>
-                    <span className="block text-[13px] leading-relaxed text-muted">{text}</span>
-                  </span>
+        </div>
+        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,var(--bg)_6%,rgb(10_10_10/0.55)_40%,rgb(10_10_10/0.55)_62%,var(--bg)_94%)]" />
+        <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
+          <Link href="/" aria-label="CLIPFORGE home" className="self-start">
+            <Wordmark size={24} />
+          </Link>
+          <div className="max-w-lg">
+            <p className="display text-[clamp(2.8rem,4.6vw,4.6rem)]">
+              An hour in. <span className="text-muted">Only the good parts out.</span>
+            </p>
+            <ul className="mt-8 space-y-2.5">
+              {POINTS.map((p) => (
+                <li key={p} className="flex items-center gap-3 text-[14px] text-muted">
+                  <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />
+                  {p}
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
-          <p className="relative text-xs text-subtle">Built for media agencies, podcast networks, publishers and solo creators.</p>
-        </aside>
-        <main className="flex items-center justify-center border-l border-border/60 bg-background/88 p-6 backdrop-blur-sm">
-          <div className="w-full max-w-sm">
-            <div className="mb-8 space-y-1.5">
-              <h1 className="display-md text-[34px]">{title}</h1>
-              <p className="text-[13.5px] text-muted">{subtitle}</p>
-            </div>
-            {children}
+        </div>
+      </aside>
+      <main className="flex min-h-screen flex-col bg-surface px-6 py-8 sm:px-10">
+        <Link href="/" aria-label="CLIPFORGE home" className="self-start lg:hidden">
+          <Wordmark size={22} />
+        </Link>
+        <div className="m-auto w-full max-w-sm py-10">
+          <div className="mb-8 space-y-2">
+            <p className="label flex items-center gap-2 text-subtle">
+              <span className="rec-dot" /> CLIPFORGE
+            </p>
+            <h1 className="display-md text-[clamp(2.1rem,3vw,2.6rem)]">{title}</h1>
+            <p className="text-[14px] text-muted">{subtitle}</p>
           </div>
-        </main>
-      </div>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function AreaChart({
   data,
   height = 200,
   format = (v: number) => String(Math.round(v)),
-  tone = "var(--accent)",
+  tone = "var(--fg)",
   ariaLabel,
 }: {
   data: Point[];
@@ -132,7 +132,7 @@ export function StackedBars({
           <div key={d.label} className="group relative flex min-w-0 flex-1 flex-col items-center justify-end" title={`${d.label}: ${d.a} done${d.b ? `, ${d.b} failed` : ""}`}>
             <div className="flex w-full flex-col justify-end overflow-hidden rounded-[4px]" style={{ height: Math.max(h, d.a + d.b ? 3 : 2) }}>
               {d.b > 0 && <div className="bg-danger/80" style={{ height: `${(d.b / (d.a + d.b)) * 100}%` }} />}
-              <div className={cn("flex-1", d.a + d.b === 0 ? "bg-surface-3" : "bg-accent/80 group-hover:bg-accent")} />
+              <div className={cn("flex-1", d.a + d.b === 0 ? "bg-surface-3" : "bg-foreground/80 group-hover:bg-foreground")} />
             </div>
             <span className="mt-1 text-[10px] text-subtle">{d.label}</span>
           </div>
@@ -142,7 +142,7 @@ export function StackedBars({
   );
 }
 
-export function BarList({ items, format = (v: number) => String(v), tone = "bg-accent" }: { items: { label: string; value: number }[]; format?: (v: number) => string; tone?: string }) {
+export function BarList({ items, format = (v: number) => String(v), tone = "bg-foreground/80" }: { items: { label: string; value: number }[]; format?: (v: number) => string; tone?: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
     <ul className="space-y-3">
@@ -168,7 +168,7 @@ export function Sparkline({ values, className }: { values: number[]; className?:
   const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * w},${h - (v / max) * (h - 4) - 2}`).join(" ");
   return (
     <svg width={w} height={h} className={className} aria-hidden>
-      <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} fill="none" stroke="var(--fg)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }

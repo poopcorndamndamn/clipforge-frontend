@@ -2,28 +2,69 @@
 @import "tw-animate-css";
 
 /*
-  CLIPFORGE design tokens.
-  Thesis: a cutting room lit by one forge. Warm near-black ink, paper-white type, a single ember accent that only
-  ever marks a cut or an action. Cool pale is reserved for raw footage (the particle stream).
+  CLIPFORGE design tokens: "Final Cut".
+  Thesis: a clip is a cut. A black stage and white paper take turns, and one REC red marks the only things that matter:
+  the cut, the live state, the moment worth keeping. Captions are the image language: big, tight, one word lit.
+  Any block can switch to paper with the .paper class; every token below re-maps inside it.
 */
 :root {
-  --bg: #08080a;
-  --surface: #101013;
-  --surface-2: #17171c;
-  --surface-3: #202027;
-  --border: #26262e;
-  --border-strong: #3b3b47;
-  --fg: #efece6;
-  --muted: #a09da7;
-  --subtle: #928f9b;
-  --accent: #ff5b2e;
-  --accent-strong: #ff8658;
-  --on-accent: #160a05;
-  --blue: #6db4ff;
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #181818;
+  --surface-3: #212121;
+  --border: #262626;
+  --border-strong: #3a3a3a;
+  --fg: #f2f1ed;
+  --muted: #a3a29c;
+  --subtle: #8c8b85;
+  --accent: #ff3b1f;
+  --accent-strong: #ff6a50;
+  --on-accent: #120402;
+  --blue: #7aa7ff;
   --success: #4fd69c;
   --warning: #f2b552;
   --danger: #ff5d6c;
+  /* clip-card plates (art only, never UI state) */
+  --plate-red: #ff3b1f;
+  --plate-cobalt: #2448ff;
+  --plate-paper: #efeeea;
+  --plate-ink: #0d0d0d;
   color-scheme: dark;
+}
+
+.paper {
+  --bg: #efeeea;
+  --surface: #e7e6e1;
+  --surface-2: #dedcd6;
+  --surface-3: #d3d1ca;
+  --border: #d0cec7;
+  --border-strong: #a9a7a0;
+  --fg: #0b0b0b;
+  --muted: #53524c;
+  --subtle: #65645d;
+  --accent: #ff3b1f;
+  --accent-strong: #c41a03;
+  --on-accent: #120402;
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* .ink puts a dark island back inside a paper section (the product monitor). Same values as :root. */
+.ink {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-2: #181818;
+  --surface-3: #212121;
+  --border: #262626;
+  --border-strong: #3a3a3a;
+  --fg: #f2f1ed;
+  --muted: #a3a29c;
+  --subtle: #8c8b85;
+  --accent: #ff3b1f;
+  --accent-strong: #ff6a50;
+  color-scheme: dark;
+  color: var(--fg);
 }
 
 @theme inline {
@@ -43,21 +84,31 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-plate-red: var(--plate-red);
+  --color-plate-cobalt: var(--plate-cobalt);
+  --color-plate-paper: var(--plate-paper);
+  --color-plate-ink: var(--plate-ink);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "Cascadia Code", Consolas, monospace;
-  --font-display: "Archivo Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  /* Sharper than the usual rounded-everything: film gear has edges. */
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --shadow-pop: 0 18px 50px -12px rgb(0 0 0 / 0.75), 0 0 0 1px var(--border);
-  --shadow-lift: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --font-display: "Inter Tight Variable", var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --shadow-pop: 0 24px 60px -18px rgb(0 0 0 / 0.8), 0 0 0 1px var(--border);
+  --shadow-lift: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -14px rgb(0 0 0 / 0.7);
 }
 
 html,
 body {
   height: 100%;
+}
+
+/* in-page links land below the floating header */
+html {
+  scroll-padding-top: 76px;
 }
 
 body {
@@ -71,7 +122,8 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 * {
@@ -79,61 +131,121 @@ body {
   scrollbar-color: var(--border-strong) transparent;
 }
 
-/* Visible, consistent keyboard focus everywhere. */
 :focus-visible {
-  outline: 2px solid var(--accent-strong);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Lenis owns scrolling on the marketing site; these are its required rules. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Display type: Archivo on its width axis. Condensed + heavy reads like a slate or a poster, not a SaaS template. */
-.display {
-  font-family: var(--font-display);
-  font-stretch: 76%;
-  font-weight: 800;
-  letter-spacing: -0.012em;
-  line-height: 0.96;
-  text-wrap: balance;
-}
-.display-md {
-  font-family: var(--font-display);
-  font-stretch: 84%;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.02;
-  text-wrap: balance;
+@layer components {
+  /* Display: Inter Tight, set tight like a title card. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.048em;
+    line-height: 0.92;
+    text-wrap: balance;
+  }
+  .display-md {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.032em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  /* Slate labels: small mono caps, the voice of a timecode burn-in. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The caption voice on clip cards: heavy, upper, tight, one word lit. */
+  .caption-type {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
 }
 
-/* Timecode voice: mono, small, tabular. */
 .timecode {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
 }
 
-/* A ruler of frame ticks: used as a hairline that reads as a timeline. */
-.ticks {
-  background-image: repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px 12px);
-  mask-image: linear-gradient(to bottom, #000 0 100%);
+/* REC dot: the only thing on the page that pulses. */
+.rec-dot {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: rec-pulse 2s var(--ease-out) infinite;
+}
+@keyframes rec-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.6em transparent;
+  }
 }
 
-/* Ambient forge glow behind a surface: one hue, low, off-centre. */
+/* A ruler of frame ticks: a hairline that reads as a timeline. */
+.ticks {
+  background-image: repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px 12px);
+}
+
 .glow {
   background:
-    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
     var(--surface);
 }
 
 .checker {
   background-image:
-    linear-gradient(45deg, #1b1b22 25%, transparent 25%), linear-gradient(-45deg, #1b1b22 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #1b1b22 75%), linear-gradient(-45deg, transparent 75%, #1b1b22 75%);
+    linear-gradient(45deg, #1b1b1b 25%, transparent 25%), linear-gradient(-45deg, #1b1b1b 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b1b1b 75%), linear-gradient(-45deg, transparent 75%, #1b1b1b 75%);
   background-size: 16px 16px;
-  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+/* Film grain for clip plates: a tiny static noise tile, no animation, no blur. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 @keyframes shimmer {
@@ -142,7 +254,7 @@ body {
   }
 }
 
-/* Scroll reveal: elements start hidden only after JS marks them pending, so no-JS and SSR render fully visible. */
+/* Scroll reveal used by app screens: hidden only after JS marks it pending, so SSR renders fully visible. */
 .reveal-pending {
   opacity: 0;
   transform: translateY(18px);
@@ -151,12 +263,11 @@ body {
   opacity: 1;
   transform: none;
   transition:
-    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 700ms var(--ease-out),
+    transform 700ms var(--ease-out);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
-/* The playhead: a thin ember line that sweeps a ruler once. */
 @keyframes playhead {
   0% {
     left: 0;
@@ -172,11 +283,143 @@ body {
   }
 }
 
+/* ---------------------------------------------------------------- marketing intro
+   --intro is when the hero starts: after the slate on a first visit, almost at once after that. */
+:root {
+  --intro: 1000ms;
+}
+html[data-intro="seen"] {
+  --intro: 80ms;
+}
+.hero-vars {
+  --cw: clamp(84px, 10.5vw, 172px);
+  --spread: 1;
+}
+@media (max-width: 1100px) {
+  .hero-vars {
+    --spread: 0.78;
+  }
+}
+@media (max-width: 767px) {
+  .hero-vars {
+    --spread: 0.5;
+  }
+}
+@keyframes line-up {
+  from {
+    transform: translate3d(0, 108%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 0.18em, 0);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 60px, -500px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The slate: first visit only. Pure CSS, so it leaves even with JavaScript off. */
+@property --slate-n {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes slate-count {
+  to {
+    --slate-n: 60;
+  }
+}
+@keyframes slate-out {
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}
+@keyframes slate-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.slate {
+  clip-path: inset(0 0 0 0);
+  animation: slate-out 520ms var(--ease-in-out) 760ms forwards;
+}
+html[data-intro="seen"] .slate {
+  display: none;
+}
+.slate-count {
+  animation: slate-count 700ms cubic-bezier(0.5, 0, 0.2, 1) forwards;
+  counter-reset: slate var(--slate-n);
+}
+.slate-count::after {
+  content: counter(slate, decimal-leading-zero);
+}
+.slate-bar {
+  transform-origin: left;
+  animation: slate-bar 700ms cubic-bezier(0.5, 0, 0.2, 1) forwards;
+}
+
+.finale-vars {
+  --ring-r: clamp(165px, 41vmin, 430px);
+  --ring-card: clamp(52px, 10vmin, 108px);
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Marquee: CSS only, paused offscreen by the component, stopped under reduced motion. */
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.marquee-track {
+  animation: marquee var(--marquee-duration, 38s) linear infinite;
+}
+.marquee-track[data-paused="true"],
+[data-paused="true"] {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
   .reveal-pending {
@@ -187,16 +430,47 @@ body {
 
 /* Caption entrance animations (match the ASS tags the server renders: pop 72% -> 112% -> 100%, fade 140 ms). */
 @keyframes cf-caption-pop {
-  0% { transform: scale(0.72); }
-  52% { transform: scale(1.12); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.72);
+  }
+  52% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 @keyframes cf-caption-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
-.cf-caption-pop { animation: cf-caption-pop 210ms ease-out both; }
-.cf-caption-fade { animation: cf-caption-fade 140ms linear both; }
+.cf-caption-pop {
+  animation: cf-caption-pop 210ms ease-out both;
+}
+.cf-caption-fade {
+  animation: cf-caption-fade 140ms linear both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .cf-caption-pop, .cf-caption-fade { animation: none; }
+  .cf-caption-pop,
+  .cf-caption-fade {
+    animation: none;
+  }
+}
+
+/* Reduced motion: no slate, no intro delay, final states at once. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  html[data-intro="seen"] {
+    --intro: 0ms;
+  }
+  .slate {
+    display: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
 }

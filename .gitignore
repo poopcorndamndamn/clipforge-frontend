@@ -5,3 +5,13 @@ next-env.d.ts
 *.tsbuildinfo
 
 .next-check/
+
+# Node / Next.js build output (never commit)
+node_modules/
+.next/
+out/
+
+# Local config and secrets
+.env
+.env.local
+.env.*.local
