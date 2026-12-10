@@ -71,30 +71,35 @@ export const FORMATS = [
 export const FEATURES = [
   {
     word: "Moments",
+    href: "/clipping",
     title: "Moment-finding that explains itself",
     text: "A sentence-embedding model finds topic boundaries and scores every candidate for hook strength, coherence and takeaway. Each suggestion says why it was picked.",
     specs: ["Ranked with reasons", "Ask for a part", "Viral-meter estimate"],
   },
   {
     word: "Captions",
+    href: "/captions",
     title: "Captions timed to the word",
     text: "Word-timed subtitles for every clip, editable line by line: text, timing, split and merge. Pick a style, a highlight colour and an entrance; burn them in or download an SRT.",
     specs: ["Word-level timing", "Styles and highlights", "SRT download"],
   },
   {
     word: "Reframe",
+    href: "/reframe",
     title: "A crop that follows the speaker",
     text: "Reframe any clip to 9:16, 4:5, 1:1 or 16:9. Face tracking keeps the speaker in frame, and when nobody is talking the crop follows the action instead.",
     specs: ["Speaker-following", "Action-following", "Blur-fit option"],
   },
   {
     word: "Polish",
+    href: "/editing",
     title: "Hooks and post copy, drafted",
     text: "Tidy the cut, then get draft hooks and a caption per platform within its length limit. Add music, a voice-over or another language from the extras panel.",
     specs: ["Tidy cut", "Per-platform captions", "Brand kit"],
   },
   {
     word: "Export",
+    href: "/export",
     title: "Real MP4s, on your terms",
     text: "FFmpeg renders on the server, or the browser renders on your own machine. Plan when each clip goes out; you post it yourself, nothing is published for you.",
     specs: ["Server or on-device", "Real progress", "Post planner"],

@@ -400,6 +400,55 @@ html[data-intro="seen"] .slate {
   }
 }
 
+/* Reframe demo: the 9:16 window holds on each speaker, then pans. Labels light for whoever is talking. */
+@keyframes crop-pan {
+  0%,
+  38% {
+    left: 10.5%;
+  }
+  50%,
+  88% {
+    left: 55.5%;
+  }
+  100% {
+    left: 10.5%;
+  }
+}
+@keyframes talk-a {
+  0% {
+    color: #ff6a50;
+  }
+  50% {
+    color: rgb(255 255 255 / 0.7);
+  }
+}
+@keyframes talk-b {
+  0% {
+    color: rgb(255 255 255 / 0.7);
+  }
+  50% {
+    color: #ff6a50;
+  }
+}
+
+/* Editor demo: the playhead runs from the in point to the out point. Render demo: a bar that fills, then restarts. */
+@keyframes editor-playhead {
+  from {
+    left: 12%;
+  }
+  to {
+    left: 86%;
+  }
+}
+@keyframes render-fill {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Marquee: CSS only, paused offscreen by the component, stopped under reduced motion. */
 @keyframes marquee {
   to {

@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { FEATURES } from "./content";
@@ -48,6 +50,10 @@ export function Features() {
                       </li>
                     ))}
                   </ul>
+                  <Link href={f.href} className="group mt-5 inline-flex items-center gap-1.5 text-[14px] font-medium underline decoration-border-strong underline-offset-[6px] transition-colors hover:decoration-accent">
+                    More on {f.word.toLowerCase()}
+                    <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </Link>
                 </div>
               </li>
             );
