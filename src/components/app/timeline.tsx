@@ -75,9 +75,9 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
 
   return (
     <div className="select-none">
-      <div className="relative mb-1 h-4 text-[10px] text-subtle" aria-hidden>
+      <div className="relative mb-1.5 h-4 text-[10px] text-subtle" aria-hidden>
         {Array.from({ length: ticks + 1 }).map((_, i) => (
-          <span key={i} className="tabular absolute -translate-x-1/2" style={{ left: `${(i / ticks) * 100}%` }}>
+          <span key={i} className={cn("timecode absolute", i === 0 ? "" : i === ticks ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${(i / ticks) * 100}%` }}>
             {formatDuration((duration * i) / ticks)}
           </span>
         ))}
@@ -85,7 +85,7 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
       <div
         ref={track}
         onPointerDown={(e) => begin("scrub", e)}
-        className={cn("relative h-16 touch-none overflow-hidden rounded-lg border border-border bg-surface-2", !disabled && "cursor-pointer")}
+        className={cn("ticks relative h-[72px] touch-none overflow-hidden rounded-xl border border-border bg-surface-2 [background-position:0_100%] [background-repeat:repeat-x] [background-size:12px_8px]", !disabled && "cursor-pointer")}
         role="group"
         aria-label="Clip timeline"
       >
@@ -101,7 +101,7 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
           className={cn("absolute inset-y-0 border-y-2 border-accent bg-accent/15", !disabled && "cursor-grab active:cursor-grabbing")}
           style={{ left: pct(start), width: pct(end - start) }}
         >
-          <span className="tabular pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-background/80 px-1.5 text-[10.5px] font-medium">{(end - start).toFixed(1)}s</span>
+          <span className="timecode pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 rounded-full bg-background/85 px-2 text-[10.5px] font-medium">{(end - start).toFixed(1)}s</span>
         </div>
         {/* handles */}
         {(["in", "out"] as const).map((h) => (

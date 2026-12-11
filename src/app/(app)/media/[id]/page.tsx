@@ -28,7 +28,7 @@ import { useConfirm } from "@/components/app/confirm";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
 import { JobsTable } from "@/components/app/jobs-table";
 import { ViralBadge } from "@/components/app/viral-meter";
-import { EmptyState, ErrorState, KeyValue, PageHeader, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
+import { EmptyState, ErrorState, KeyValue, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
@@ -222,12 +222,23 @@ export default function MediaDetailPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={a.project_name ?? "Video"}
-        title={a.title}
-        description={`${a.original_filename} · ${a.width}×${a.height} · ${a.fps ? Math.round(a.fps) + " fps · " : ""}${formatDuration(a.duration_s)} · ${formatBytes(a.size_bytes)}`}
-        actions={
-          <>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0 space-y-3">
+          <p className="label flex items-center gap-2 text-subtle">
+            <span className={cn("size-1.5 rounded-full", processing ? "rec-dot" : "bg-accent")} /> {a.project_name ?? "Video"}
+          </p>
+          <h1 className="display-md max-w-[24ch] text-[clamp(1.9rem,3.4vw,3.1rem)]">{a.title}</h1>
+          <ul className="flex flex-wrap gap-1.5" aria-label="File details">
+            {[a.original_filename, `${a.width}×${a.height}`, a.fps ? `${Math.round(a.fps)} fps` : null, formatDuration(a.duration_s), formatBytes(a.size_bytes)]
+              .filter(Boolean)
+              .map((x) => (
+                <li key={x} className="timecode rounded-full border border-border bg-surface px-2.5 py-1 text-[11.5px] text-muted">
+                  {x}
+                </li>
+              ))}
+          </ul>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
             <StatusBadge map={ASSET_STATUS} value={a.status} />
             <Button variant="primary" loading={run.isPending || !!processing} onClick={() => startProcessing({})}>
               {a.source_local ? <Cpu /> : <Sparkles />}{" "}
@@ -270,9 +281,8 @@ export default function MediaDetailPage() {
                 </>
               </DropdownMenuContent>
             </DropdownMenu>
-          </>
-        }
-      />
+        </div>
+      </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
@@ -296,7 +306,7 @@ export default function MediaDetailPage() {
               )}
             </div>
           )}
-          <div className={cn("overflow-hidden rounded-xl border border-border bg-black", waitingForLink && "hidden")}>
+          <div className={cn("overflow-hidden rounded-[22px] border border-border bg-[#070707]", waitingForLink && "hidden")}>
             {source.needsFile && (
               <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-surface-2 px-6 text-center">
                 <p className="max-w-md text-[13.5px] text-muted">
@@ -329,10 +339,20 @@ export default function MediaDetailPage() {
                 }
               }}
             />
+            {!source.needsFile && (a.duration_s ?? 0) > 0 && (
+              <MomentStrip
+                duration={a.duration_s ?? 1}
+                playhead={playhead}
+                suggested={suggested}
+                clips={clips}
+                onSeek={(t) => seek(t)}
+                onPlay={(c) => seek(c.start_s, true, c.end_s)}
+              />
+            )}
           </div>
 
           <Tabs defaultValue="moments">
-            <TabsList>
+            <TabsList className="gap-1 rounded-full border border-border bg-surface p-1 [&>button]:-mb-0 [&>button]:h-9 [&>button]:rounded-full [&>button]:border-0 [&>button]:px-3.5 [&>button[data-state=active]]:bg-foreground [&>button[data-state=active]]:text-background">
               <TabsTrigger value="moments">
                 <Sparkles className="size-4" /> Suggested moments <Badge>{suggested.length}</Badge>
               </TabsTrigger>
@@ -347,8 +367,9 @@ export default function MediaDetailPage() {
 
             {/* Moments ----------------------------------------------------- */}
             <TabsContent value="moments" className="space-y-5">
-              <details open className="group rounded-xl border border-border bg-surface">
-                <summary className="cursor-pointer select-none px-4 py-3 text-[13px] font-medium">
+              <details open className="group rounded-2xl border border-border bg-surface [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none select-none items-center gap-2 px-4 py-3.5 text-[13.5px] font-medium">
+                  <Sparkles className="size-4 shrink-0 text-accent" />
                   Describe the clips you want <span className="font-normal text-subtle">(a sentence is enough: “5 clips full of cars, neon captions”)</span>
                 </summary>
                 <div className="space-y-4 border-t border-border p-4">
@@ -453,12 +474,12 @@ export default function MediaDetailPage() {
               ) : (
                 <ul className="space-y-3">
                   {suggested.map((c, i) => (
-                    <li key={c.id} className="rounded-xl border border-border bg-surface p-4 shadow-lift">
+                    <li key={c.id} className="group rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-border-strong">
                       <div className="flex flex-wrap items-start gap-4">
-                        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent/12 text-sm font-semibold text-accent-strong tabular">{i + 1}</div>
+                        <div className="display-md w-10 shrink-0 pt-0.5 text-center text-[1.9rem] text-foreground/80 tabular">{String(i + 1).padStart(2, "0")}</div>
                         <div className="min-w-0 flex-1 basis-60">
                           <div className="flex items-center gap-2">
-                            <h3 className="truncate text-[14px] font-medium">{c.title}</h3>
+                            <h3 className="truncate text-[15px] font-semibold tracking-[-0.01em]">{c.title}</h3>
                             {c.rank_method && (
                               <Tooltip content={c.rank_method.startsWith("semantic") ? `Ranked by a local sentence-embedding model (${c.rank_method.slice(9)}): topic coherence, hook strength, takeaway value, boundaries and delivery.` : "Ranked by transparent rules (no transcript or model unavailable)."}>
                                 <Badge tone={c.rank_method.startsWith("semantic") ? "accent" : "neutral"}>{c.rank_method.startsWith("semantic") ? "AI semantic" : "Rule-based"}</Badge>
@@ -466,8 +487,8 @@ export default function MediaDetailPage() {
                             )}
                           </div>
                           <p className="mt-0.5 text-[13px] text-muted">{c.reason}</p>
-                          <div className="tabular mt-2 flex items-center gap-3 text-xs text-subtle">
-                            <span>
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-subtle">
+                            <span className="timecode rounded-full border border-border px-2 py-0.5">
                               {formatDuration(c.start_s)} – {formatDuration(c.end_s)} · {Math.round(c.end_s - c.start_s)}s
                             </span>
                             <ViralBadge viral={c.viral} />
@@ -577,7 +598,7 @@ export default function MediaDetailPage() {
                 const localRunning = !!localTask && localTask.stage !== "done" && localTask.stage !== "error";
                 const status: string = localRunning && (s === "transcribe" ? localTask.stage !== "saving" : localTask.stage === "saving") ? "running" : (st?.status ?? "pending");
                 return (
-                  <li key={s} className="flex gap-3 rounded-lg px-3 py-2.5">
+                  <li key={s} className="relative flex gap-3 rounded-lg px-3 py-2.5 before:absolute before:bottom-[-0.6rem] before:left-[1.22rem] before:top-[1.9rem] before:w-px before:bg-border last:before:hidden">
                     <StepIcon status={status} />
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-medium">{STEP_LABELS[s]}</div>
@@ -652,6 +673,63 @@ export default function MediaDetailPage() {
 
       <EditMetaDialog asset={a} open={editing} onOpenChange={setEditing} />
     </>
+  );
+}
+
+/** The whole recording as one bar: suggested moments in red, your own clips in white, the playhead in between.
+ *  Click a moment to play just that range; click anywhere else to jump there. */
+function MomentStrip({ duration, playhead, suggested, clips, onSeek, onPlay }: { duration: number; playhead: number; suggested: Clip[]; clips: Clip[]; onSeek: (t: number) => void; onPlay: (c: Clip) => void }) {
+  const pct = (t: number) => `${Math.min(100, Math.max(0, (t / duration) * 100))}%`;
+  const ticks = Math.min(8, Math.max(2, Math.floor(duration / 15)));
+  return (
+    <div className="border-t border-border/70 px-4 pb-4 pt-3">
+      <div className="mb-2 flex items-center justify-between text-[11.5px] text-subtle">
+        <span className="label flex items-center gap-3">
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-sm bg-accent" /> {suggested.length} suggested
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-sm bg-foreground" /> {clips.length} yours
+          </span>
+        </span>
+        <span className="timecode">{formatDuration(playhead, true)}</span>
+      </div>
+      <div
+        role="group"
+        aria-label="Moments across the recording"
+        className="ticks relative h-12 cursor-pointer overflow-hidden rounded-xl border border-border bg-surface-2 [background-position:0_100%] [background-repeat:repeat-x] [background-size:12px_8px]"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest("button")) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          onSeek(((e.clientX - r.left) / r.width) * duration);
+        }}
+      >
+        {clips.map((c) => (
+          <Link key={c.id} href={`/editor/${c.id}`} title={c.title} aria-label={`Open ${c.title} in the editor`} className="absolute inset-y-1.5 rounded-md border border-foreground/70 bg-foreground/15 transition-colors hover:bg-foreground/30" style={{ left: pct(c.start_s), width: pct(c.end_s - c.start_s) }} />
+        ))}
+        {suggested.map((c, i) => (
+          <button
+            key={c.id}
+            type="button"
+            title={c.title}
+            aria-label={`Play suggested moment ${i + 1}: ${c.title}`}
+            onClick={() => onPlay(c)}
+            className="absolute inset-y-1.5 rounded-md border border-accent bg-accent/25 text-left transition-colors hover:bg-accent/45"
+            style={{ left: pct(c.start_s), width: pct(c.end_s - c.start_s) }}
+          >
+            <span className="timecode absolute left-1 top-0.5 text-[9.5px] text-accent-strong">{String(i + 1).padStart(2, "0")}</span>
+          </button>
+        ))}
+        <span className="pointer-events-none absolute inset-y-0 w-px bg-foreground" style={{ left: pct(playhead) }} />
+      </div>
+      <div className="timecode relative mt-1.5 h-3 text-[10px] text-subtle" aria-hidden>
+        {Array.from({ length: ticks + 1 }).map((_, i) => (
+          <span key={i} className={cn("absolute", i === 0 ? "" : i === ticks ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${(i / ticks) * 100}%` }}>
+            {formatDuration((duration * i) / ticks)}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 

@@ -123,7 +123,7 @@ export function PageSkeleton() {
 /* ---------------------------------------------------------------- misc small pieces */
 export function Panel({ className, children, ...p }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <section className={cn("rounded-xl border border-border bg-surface shadow-lift", className)} {...p}>
+    <section className={cn("rounded-2xl border border-border bg-surface shadow-lift", className)} {...p}>
       {children}
     </section>
   );

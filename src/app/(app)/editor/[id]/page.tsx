@@ -1,21 +1,21 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
+import { ArrowLeft, Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ErrorState, KeyValue, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
+import { ErrorState, KeyValue, PageSkeleton, Panel, useCrumb } from "@/components/app/page-bits";
 import { Timeline } from "@/components/app/timeline";
 import { CaptionPreview } from "@/components/app/caption-preview";
 import { ExtrasPanel } from "@/components/app/extras-panel";
 import { PolishPanel, PostPackPanel } from "@/components/app/polish-panel";
-import { ViralPanel } from "@/components/app/viral-meter";
+import { ViralBadge, ViralPanel } from "@/components/app/viral-meter";
 import { ANIMATIONS, CAPTION_STYLES, HIGHLIGHT_COLORS, type CaptionLine, lineAt } from "@/lib/captions";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress, Slider, Switch, Tabs, TabsList, TabsTrigger } from "@/components/ui/controls";
+import { Progress, Slider, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/form";
 import { Input } from "@/components/ui/form";
@@ -291,11 +291,17 @@ export default function ClipEditorPage() {
   const isStale = (e: Export) => e.local && e.status === "rendering" && !liveRender; // the tab was closed mid-render
   const activeRender = exportsList.some((e) => (e.status === "queued" || e.status === "rendering") && !isStale(e));
 
+  const jump = (section: string) => document.getElementById(`insp-${section}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   return (
-    <div className="-mt-2">
-      {/* toolbar */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
+    <div className="-mt-2 space-y-5">
+      {/* toolbar: where the clip came from, its title, save state, score, and the way to export */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <Link href={`/media/${asset.id}`} className="inline-flex max-w-[16rem] items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:border-border-strong hover:text-foreground">
+          <ArrowLeft className="size-3.5 shrink-0" />
+          <span className="truncate">from {asset.title}</span>
+        </Link>
+        <div className="min-w-0 flex-1 basis-64">
           <label htmlFor="clip-title" className="sr-only">
             Clip title
           </label>
@@ -305,34 +311,41 @@ export default function ClipEditorPage() {
             onChange={(e) => update({ title: e.target.value })}
             disabled={!canEdit}
             maxLength={200}
-            className="w-full truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-xl font-semibold tracking-tight hover:border-border focus:border-accent focus:outline-none disabled:opacity-100"
+            className="display-md w-full truncate rounded-lg border border-transparent bg-transparent px-2 py-1 text-[clamp(1.4rem,2.1vw,1.9rem)] hover:border-border focus:border-accent focus:outline-none disabled:opacity-100"
           />
-          <p className="px-2 text-xs text-muted">
-            from{" "}
-            <Link href={`/media/${asset.id}`} className="underline-offset-2 hover:text-foreground hover:underline">
-              {asset.title}
-            </Link>
-          </p>
         </div>
         <SaveIndicator state={saveState} canEdit={canEdit} />
+        {clip.viral && (
+          <button type="button" onClick={() => jump("hit")} className="rounded-full transition-opacity hover:opacity-80" aria-label={`Viral meter ${clip.viral.score.toFixed(1)} out of 10, open details`}>
+            <ViralBadge viral={clip.viral} className="h-8 rounded-full px-3 text-[13px]" />
+          </button>
+        )}
+        <Button variant="primary" onClick={() => jump("export")}>
+          <Film /> Export
+        </Button>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-5">
-          {/* stage */}
-          <Panel className="p-4">
-            <div className="mb-3 flex items-center justify-between">
+          {/* the deck: player, transport and timeline in one dark stage */}
+          <section aria-label="Preview and timeline" className="overflow-hidden rounded-[22px] border border-border bg-[#070707]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
               <Tabs value={view} onValueChange={(v) => setView(v as "reframed" | "source")}>
-                <TabsList className="border-0">
-                  <TabsTrigger value="reframed" className="h-8 rounded-md border-0 px-3 data-[state=active]:bg-surface-3">
+                <TabsList className="rounded-full border border-border bg-surface p-0.5">
+                  <TabsTrigger value="reframed" className="h-8 rounded-full border-0 px-3.5 text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background">
                     <Eye className="size-4" /> Reframed {draft.aspect_ratio}
                   </TabsTrigger>
-                  <TabsTrigger value="source" className="h-8 rounded-md border-0 px-3 data-[state=active]:bg-surface-3">
+                  <TabsTrigger value="source" className="h-8 rounded-full border-0 px-3.5 text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background">
                     <Crop className="size-4" /> Source frame
                   </TabsTrigger>
                 </TabsList>
+                <TabsContent value="reframed" forceMount className="hidden" />
+                <TabsContent value="source" forceMount className="hidden" />
               </Tabs>
-              <span className="hidden text-xs text-subtle sm:block">Preview approximates the final render</span>
+              <span className="label hidden items-center gap-2 text-subtle sm:flex">
+                <span className={cn("size-1.5 rounded-full", playing ? "rec-dot" : "bg-border-strong")} />
+                {playing ? "Playing" : "Preview approximates the final render"}
+              </span>
             </div>
             <Stage
               asset={asset}
@@ -368,26 +381,29 @@ export default function ClipEditorPage() {
               onPlayState={setPlaying}
             />
             {/* transport */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Tooltip content="Play / pause (Space)">
-                <Button variant="primary" size="icon" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
-                  {playing ? <Pause /> : <Play />}
-                </Button>
-              </Tooltip>
-              <Tooltip content="Back to clip start">
-                <Button variant="secondary" size="icon" onClick={() => seek(draft.start_s)} aria-label="Go to clip start">
-                  <SkipBack />
-                </Button>
-              </Tooltip>
-              <Tooltip content="Loop the clip range (L)">
-                <Button variant={loop ? "secondary" : "ghost"} size="icon" onClick={() => setLoop((l) => !l)} aria-pressed={loop} aria-label="Loop clip">
-                  <Repeat className={loop ? "text-accent-strong" : ""} />
-                </Button>
-              </Tooltip>
-              <span className="tabular ml-1 text-[13px]">
-                {formatDuration(playhead, true)} <span className="text-subtle">/ {formatDuration(duration)}</span>
-              </span>
-              <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-t border-border/70 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Tooltip content="Back to clip start">
+                  <Button variant="ghost" size="icon" onClick={() => seek(draft.start_s)} aria-label="Go to clip start">
+                    <SkipBack />
+                  </Button>
+                </Tooltip>
+                <Tooltip content="Play / pause (Space)">
+                  <Button variant="primary" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="size-12 p-0 [&_svg]:size-5">
+                    {playing ? <Pause /> : <Play className="translate-x-px" />}
+                  </Button>
+                </Tooltip>
+                <Tooltip content="Loop the clip range (L)">
+                  <Button variant="ghost" size="icon" onClick={() => setLoop((l) => !l)} aria-pressed={loop} aria-label="Loop clip">
+                    <Repeat className={loop ? "text-accent" : ""} />
+                  </Button>
+                </Tooltip>
+              </div>
+              <div className="timecode text-[15px]">
+                <span className="text-foreground">{formatDuration(playhead, true)}</span>
+                <span className="text-subtle"> / {formatDuration(duration)}</span>
+              </div>
+              <div className="ml-auto flex flex-wrap items-center gap-1.5">
                 <Tooltip content="Move the start and end so the clip opens on the first word of a sentence and ends on the last, with no cut-off words">
                   <Button variant="secondary" size="sm" loading={polishClip.isPending} disabled={!canEdit} onClick={() => polishClip.mutate()}>
                     <Scissors /> Tidy cut
@@ -395,28 +411,36 @@ export default function ClipEditorPage() {
                 </Tooltip>
                 <TimeField label="In" value={draft.start_s} min={0} max={draft.end_s - 1} disabled={!canEdit} onChange={(v) => update({ start_s: v })} onSet={() => update({ start_s: clamp(playhead, 0, draft.end_s - 1) })} />
                 <TimeField label="Out" value={draft.end_s} min={draft.start_s + 1} max={duration} disabled={!canEdit} onChange={(v) => update({ end_s: v })} onSet={() => update({ end_s: clamp(playhead, draft.start_s + 1, duration) })} />
-                <Badge tone="accent" className="tabular">
-                  {clipLen.toFixed(1)}s
-                </Badge>
+                <span className="timecode inline-flex h-8 items-center rounded-full bg-accent px-3 text-[12.5px] font-semibold text-on-accent">{clipLen.toFixed(1)}s</span>
               </div>
             </div>
-          </Panel>
-
-          <Panel className="p-4">
-            <Timeline
-              duration={duration}
-              start={draft.start_s}
-              end={draft.end_s}
-              playhead={playhead}
-              scenes={sceneRanges}
-              disabled={!canEdit}
-              onChange={(s, e) => update({ start_s: Math.round(s * 100) / 100, end_s: Math.round(e * 100) / 100 })}
-              onSeek={seek}
-            />
-            <p className="mt-3 text-xs text-subtle">
-              Drag the handles to trim, drag the highlighted range to slide it, click to scrub. Shortcuts: <b>Space</b> play · <b>I</b>/<b>O</b> set in/out at playhead · <b>←/→</b> step (Shift = 1s) · <b>L</b> loop.
-            </p>
-          </Panel>
+            <div className="border-t border-border/70 px-4 pb-4 pt-3">
+              <Timeline
+                duration={duration}
+                start={draft.start_s}
+                end={draft.end_s}
+                playhead={playhead}
+                scenes={sceneRanges}
+                disabled={!canEdit}
+                onChange={(s, e) => update({ start_s: Math.round(s * 100) / 100, end_s: Math.round(e * 100) / 100 })}
+                onSeek={seek}
+              />
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-subtle">
+                <span>Drag the handles to trim, the range to slide it, anywhere to scrub.</span>
+                {[
+                  ["Space", "play"],
+                  ["I / O", "set in / out"],
+                  ["← →", "step (Shift = 1s)"],
+                  ["L", "loop"],
+                ].map(([k, v]) => (
+                  <span key={k} className="inline-flex items-center gap-1.5">
+                    <kbd className="timecode rounded-md border border-border-strong bg-surface px-1.5 py-0.5 text-[10.5px] text-muted">{k}</kbd>
+                    {v}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </section>
 
           <CaptionEditor
             clipId={clip.id}
@@ -430,12 +454,11 @@ export default function ClipEditorPage() {
           />
         </div>
 
-        {/* inspector */}
-        <aside className="space-y-4">
-          <Panel className="p-5">
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Crop className="size-4 text-accent-strong" /> Frame &amp; reframe
-            </h2>
+        {/* inspector: every section stays on the page; the rail jumps between them */}
+        <aside className="space-y-4 xl:sticky xl:top-[4.5rem] xl:max-h-[calc(100vh-5.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:pb-6 xl:pr-1">
+          <InspectorRail onJump={jump} />
+
+          <InspectorSection id="frame" index="01" title="Frame & reframe" icon={<Crop />}>
             <div className="space-y-5">
               <div>
                 <div className="mb-2 text-[13px] font-medium">Aspect ratio</div>
@@ -447,10 +470,13 @@ export default function ClipEditorPage() {
                       aria-checked={draft.aspect_ratio === a.value}
                       disabled={!canEdit}
                       onClick={() => update({ aspect_ratio: a.value })}
-                      className={cn("flex flex-col items-center gap-1.5 rounded-lg border px-1 py-2.5 text-xs transition-colors disabled:opacity-50", draft.aspect_ratio === a.value ? "border-accent bg-accent/10 text-foreground" : "border-border text-muted hover:border-border-strong hover:text-foreground")}
+                      className={cn(
+                        "flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-xs transition-colors disabled:opacity-50",
+                        draft.aspect_ratio === a.value ? "border-foreground bg-foreground text-background" : "border-border text-muted hover:border-border-strong hover:text-foreground",
+                      )}
                     >
                       <span className="block rounded-[3px] border-2 border-current" style={{ width: a.ratio >= 1 ? 22 : 22 * a.ratio, height: a.ratio >= 1 ? 22 / a.ratio : 22 }} />
-                      <span className="font-medium">{a.label}</span>
+                      <span className="timecode font-medium">{a.label}</span>
                     </button>
                   ))}
                 </div>
@@ -458,29 +484,31 @@ export default function ClipEditorPage() {
               <div>
                 <div className="mb-2 text-[13px] font-medium">Reframe mode</div>
                 <Tabs value={draft.reframe_mode} onValueChange={(v) => update({ reframe_mode: v as "crop" | "blur_fit" })}>
-                  <TabsList className="rounded-lg border border-border bg-surface-2 p-1">
-                    <TabsTrigger value="crop" disabled={!canEdit} className="h-7 flex-1 rounded-md border-0 text-[13px] data-[state=active]:bg-surface-3">
+                  <TabsList className="flex rounded-full border border-border bg-surface-2 p-0.5">
+                    <TabsTrigger value="crop" disabled={!canEdit} className="h-8 flex-1 rounded-full border-0 text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background">
                       Crop to fill
                     </TabsTrigger>
-                    <TabsTrigger value="blur_fit" disabled={!canEdit} className="h-7 flex-1 rounded-md border-0 text-[13px] data-[state=active]:bg-surface-3">
+                    <TabsTrigger value="blur_fit" disabled={!canEdit} className="h-8 flex-1 rounded-full border-0 text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background">
                       Fit + blur
                     </TabsTrigger>
                   </TabsList>
+                  <TabsContent value="crop" forceMount className="hidden" />
+                  <TabsContent value="blur_fit" forceMount className="hidden" />
                 </Tabs>
               </div>
               {draft.reframe_mode === "crop" && (
                 <div className="space-y-4">
-                  <SliderRow label="Horizontal focus" value={draft.focus_x} min={0} max={1} step={0.01} display={`${Math.round(draft.focus_x * 100)}%`} disabled={!canEdit} onChange={(v) => update({ focus_x: v })} />
-                  <SliderRow label="Vertical focus" value={draft.focus_y} min={0} max={1} step={0.01} display={`${Math.round(draft.focus_y * 100)}%`} disabled={!canEdit} onChange={(v) => update({ focus_y: v })} />
-                  <SliderRow label="Zoom" value={draft.zoom} min={1} max={3} step={0.05} display={`${draft.zoom.toFixed(2)}×`} disabled={!canEdit} onChange={(v) => update({ zoom: v })} />
-                  <div className="rounded-lg border border-border bg-surface-2 p-3 text-xs" data-testid="framing-status">
+                  <div className={cn("rounded-xl border p-3 text-xs", followTrack ? "border-accent/50 bg-accent/[0.07]" : "border-border bg-surface-2")} data-testid="framing-status">
                     {followTrack ? (
-                      <p className="text-foreground">
-                        {clip.framing?.method === "subject"
-                          ? "Nobody is speaking on screen, so the crop follows the main action (what stands out and moves) with a smooth pan. Moving the sliders or dragging the crop ends this."
-                          : clip.framing?.method === "lips"
-                            ? "Following whoever is speaking: their lip movement is matched to the voice, and the main action when nobody is. Moving the sliders or dragging the crop ends this."
-                            : "Following the speaker with a smooth pan. Moving the sliders or dragging the crop ends this."}
+                      <p className="flex gap-2 text-foreground">
+                        <span className="rec-dot mt-1 shrink-0" />
+                        <span>
+                          {clip.framing?.method === "subject"
+                            ? "Nobody is speaking on screen, so the crop follows the main action (what stands out and moves) with a smooth pan. Moving the sliders or dragging the crop ends this."
+                            : clip.framing?.method === "lips"
+                              ? "Following whoever is speaking: their lip movement is matched to the voice, and the main action when nobody is. Moving the sliders or dragging the crop ends this."
+                              : "Following the speaker with a smooth pan. Moving the sliders or dragging the crop ends this."}
+                        </span>
                       </p>
                     ) : clip.framing && !manualCrop ? (
                       <p className="text-foreground">{clip.framing.note || "The crop keeps a steady position."}</p>
@@ -498,46 +526,76 @@ export default function ClipEditorPage() {
                       </Button>
                     )}
                   </div>
+                  <SliderRow label="Horizontal focus" value={draft.focus_x} min={0} max={1} step={0.01} display={`${Math.round(draft.focus_x * 100)}%`} disabled={!canEdit} onChange={(v) => update({ focus_x: v })} />
+                  <SliderRow label="Vertical focus" value={draft.focus_y} min={0} max={1} step={0.01} display={`${Math.round(draft.focus_y * 100)}%`} disabled={!canEdit} onChange={(v) => update({ focus_y: v })} />
+                  <SliderRow label="Zoom" value={draft.zoom} min={1} max={3} step={0.05} display={`${draft.zoom.toFixed(2)}×`} disabled={!canEdit} onChange={(v) => update({ zoom: v })} />
                   <p className="text-xs text-subtle">Or switch to “Source frame” and drag the rectangle to position the crop yourself.</p>
                 </div>
               )}
             </div>
-          </Panel>
+          </InspectorSection>
 
-          <Panel className="p-5">
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-              <Captions className="size-4 text-accent-strong" /> Subtitles &amp; title
-            </h2>
+          <InspectorSection id="captions" index="02" title="Subtitles & title" icon={<Captions />}>
             <div className="space-y-4">
               <ToggleRow label="Burn in subtitles" hint="Uses the transcript lines in range" checked={draft.subtitles_enabled} disabled={!canEdit} onChange={(v) => update({ subtitles_enabled: v })} />
               {draft.subtitles_enabled && (
                 <>
-                  <Field label="Position" htmlFor="sub-pos">
-                    <Select value={draft.subtitle_position} onValueChange={(v) => update({ subtitle_position: v })} disabled={!canEdit}>
-                      <SelectTrigger id="sub-pos">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="bottom">Bottom</SelectItem>
-                        <SelectItem value="middle">Middle</SelectItem>
-                        <SelectItem value="top">Top</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field label="Caption style" htmlFor="sub-style" hint={CAPTION_STYLES.find((c) => c.value === draft.caption_style)?.hint}>
-                    <Select value={draft.caption_style} onValueChange={(v) => update({ caption_style: v })} disabled={!canEdit}>
-                      <SelectTrigger id="sub-style">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CAPTION_STYLES.map((c) => (
-                          <SelectItem key={c.value} value={c.value}>
-                            {c.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
+                  <div>
+                    <div className="mb-2 text-[13px] font-medium" id="sub-style-label">
+                      Caption style
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-labelledby="sub-style-label">
+                      {CAPTION_STYLES.map((c) => (
+                        <button
+                          key={c.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={draft.caption_style === c.value}
+                          title={c.hint}
+                          disabled={!canEdit}
+                          onClick={() => update({ caption_style: c.value })}
+                          className={cn(
+                            "rounded-lg border py-2 text-[12px] font-semibold transition-colors disabled:opacity-50",
+                            draft.caption_style === c.value ? "border-foreground bg-foreground text-background" : "border-border text-muted hover:border-border-strong hover:text-foreground",
+                          )}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-xs text-subtle">{CAPTION_STYLES.find((c) => c.value === draft.caption_style)?.hint}</p>
+                  </div>
+                  <div>
+                    <div className="mb-2 text-[13px] font-medium" id="sub-color-label">
+                      Highlight colour
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="sub-color-label">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={!opts.highlight}
+                        disabled={!canEdit}
+                        onClick={() => setOpt("highlight", undefined)}
+                        className={cn("h-8 rounded-full border px-3 text-[12px] transition-colors", !opts.highlight ? "border-foreground text-foreground" : "border-border text-muted hover:text-foreground")}
+                      >
+                        Style default
+                      </button>
+                      {HIGHLIGHT_COLORS.filter((c) => c.value !== "auto").map((c) => (
+                        <button
+                          key={c.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={opts.highlight === c.value}
+                          aria-label={c.label}
+                          title={c.label}
+                          disabled={!canEdit}
+                          onClick={() => setOpt("highlight", c.value)}
+                          className={cn("size-8 rounded-full border-2 transition-transform hover:scale-110", opts.highlight === c.value ? "border-foreground" : "border-transparent")}
+                          style={{ background: c.hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Words per line" htmlFor="sub-chunk">
                       <Select value={String(opts.chunk ?? "default")} onValueChange={(v) => setOpt("chunk", v === "default" ? undefined : Number(v))} disabled={!canEdit}>
@@ -570,18 +628,15 @@ export default function ClipEditorPage() {
                       </Select>
                     </Field>
                   </div>
-                  <Field label="Highlight colour" htmlFor="sub-color">
-                    <Select value={String(opts.highlight ?? "default")} onValueChange={(v) => setOpt("highlight", v === "default" ? undefined : v)} disabled={!canEdit}>
-                      <SelectTrigger id="sub-color">
+                  <Field label="Position" htmlFor="sub-pos">
+                    <Select value={draft.subtitle_position} onValueChange={(v) => update({ subtitle_position: v })} disabled={!canEdit}>
+                      <SelectTrigger id="sub-pos">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="default">Style default</SelectItem>
-                        {HIGHLIGHT_COLORS.map((c) => (
-                          <SelectItem key={c.value} value={c.value}>
-                            <span className="inline-block size-2.5 rounded-full align-middle" style={{ background: c.hex }} /> {c.label}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="bottom">Bottom</SelectItem>
+                        <SelectItem value="middle">Middle</SelectItem>
+                        <SelectItem value="top">Top</SelectItem>
                       </SelectContent>
                     </Select>
                   </Field>
@@ -591,13 +646,22 @@ export default function ClipEditorPage() {
               )}
               <ToggleRow label="Title card" hint="Shows the clip title for the first seconds" checked={draft.title_overlay} disabled={!canEdit} onChange={(v) => update({ title_overlay: v })} icon={<Type className="size-4" />} />
             </div>
-          </Panel>
+          </InspectorSection>
 
-          {/* export */}
-          <Panel className="p-5">
-            <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-              <Film className="size-4 text-accent-strong" /> Export
-            </h2>
+          <div id="insp-hit" className="scroll-mt-16 space-y-4">
+            {clip.viral && (
+              <Panel className="p-5">
+                <ViralPanel viral={clip.viral} />
+              </Panel>
+            )}
+            <PolishPanel clip={clip} onChanged={adopt} />
+          </div>
+
+          <div id="insp-extras" className="scroll-mt-16">
+            <ExtrasPanel clip={clip} onChanged={adopt} />
+          </div>
+
+          <InspectorSection id="export" index="05" title="Export" icon={<Film />}>
             <p className="mb-4 text-xs text-muted">
               {onDevice
                 ? "Your own GPU and CPU cut, reframe and caption the clip, then the H.264 MP4 saves to your downloads. Nothing is uploaded."
@@ -636,66 +700,63 @@ export default function ClipEditorPage() {
                 {onDevice ? <Cpu /> : <Wand2 />} Render export
               </Button>
             </div>
-          </Panel>
 
-          <Panel>
-            <PanelHeader title="Exports of this clip" actions={activeRender ? <Loader2 className="size-4 animate-spin text-blue" /> : undefined} />
-            {exportsList.length === 0 ? (
-              <p className="px-5 py-6 text-center text-[13px] text-muted">No exports yet.</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {exportsList.map((e) => (
-                  <li key={e.id} className="space-y-2 px-5 py-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13px] font-medium">{e.preset.replace(/_/g, " ")}</span>
-                      {isStale(e) ? <Badge tone="warning">Interrupted</Badge> : <StatusBadge map={EXPORT_STATUS} value={e.status} />}
-                    </div>
-                    {e.local && e.status === "rendering" && !isStale(e) && <p className="text-xs text-muted">Rendering on this device. Progress is in the sidebar.</p>}
-                    {!e.local && (e.status === "queued" || e.status === "rendering") && (
-                      <div className="flex items-center gap-2">
-                        <Progress value={e.progress} tone="blue" />
-                        <span className="tabular w-9 text-right text-xs text-muted">{Math.round(e.progress * 100)}%</span>
+            <div className="mt-6 border-t border-border pt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="label text-subtle">Exports of this clip</h3>
+                {activeRender && <Loader2 className="size-4 animate-spin text-blue" />}
+              </div>
+              {exportsList.length === 0 ? (
+                <p className="py-4 text-center text-[13px] text-muted">No exports yet.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {exportsList.map((e) => (
+                    <li key={e.id} className="space-y-2 rounded-xl border border-border bg-surface-2 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="timecode truncate text-[12.5px] font-medium">{e.preset.replace(/_/g, " ")}</span>
+                        {isStale(e) ? <Badge tone="warning">Interrupted</Badge> : <StatusBadge map={EXPORT_STATUS} value={e.status} />}
                       </div>
-                    )}
-                    {e.error && <p className="text-xs text-danger">{e.error}</p>}
-                    <div className="flex items-center justify-between text-xs text-muted">
-                      <span>
-                        {relativeTime(e.created_at)}
-                        {e.size_bytes > 0 && ` · ${formatBytes(e.size_bytes)}`}
-                      </span>
-                      <span className="flex gap-1">
-                        {isStale(e) && (
-                          <Button variant="ghost" size="sm" onClick={() => removeExport.mutate(e.id)}>
-                            <Trash2 /> Remove
-                          </Button>
-                        )}
-                        {e.status === "ready" && e.local && <span className="py-1.5 text-xs text-muted">Saved on your device</span>}
-                        {e.status === "ready" && !e.local && (
-                          <>
-                            <Button variant="ghost" size="sm" onClick={() => setPreviewExport(e)}>
-                              <Play /> Preview
+                      {e.local && e.status === "rendering" && !isStale(e) && <p className="text-xs text-muted">Rendering on this device. Progress is in the sidebar.</p>}
+                      {!e.local && (e.status === "queued" || e.status === "rendering") && (
+                        <div className="flex items-center gap-2">
+                          <Progress value={e.progress} tone="blue" />
+                          <span className="tabular w-9 text-right text-xs text-muted">{Math.round(e.progress * 100)}%</span>
+                        </div>
+                      )}
+                      {e.error && <p className="text-xs text-danger">{e.error}</p>}
+                      <div className="flex items-center justify-between text-xs text-muted">
+                        <span>
+                          {relativeTime(e.created_at)}
+                          {e.size_bytes > 0 && ` · ${formatBytes(e.size_bytes)}`}
+                        </span>
+                        <span className="flex gap-1">
+                          {isStale(e) && (
+                            <Button variant="ghost" size="sm" onClick={() => removeExport.mutate(e.id)}>
+                              <Trash2 /> Remove
                             </Button>
-                            <Button asChild variant="secondary" size="sm">
-                              <a href={`/api/exports/${e.id}/download`} download>
-                                <Download /> Download
-                              </a>
-                            </Button>
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+                          )}
+                          {e.status === "ready" && e.local && <span className="py-1.5 text-xs text-muted">Saved on your device</span>}
+                          {e.status === "ready" && !e.local && (
+                            <>
+                              <Button variant="ghost" size="sm" onClick={() => setPreviewExport(e)}>
+                                <Play /> Preview
+                              </Button>
+                              <Button asChild variant="secondary" size="sm">
+                                <a href={`/api/exports/${e.id}/download`} download>
+                                  <Download /> Download
+                                </a>
+                              </Button>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </InspectorSection>
 
-          <Panel className="p-5">
-            <ViralPanel viral={clip.viral} />
-          </Panel>
-
-          <PolishPanel clip={clip} onChanged={adopt} />
-          <ExtrasPanel clip={clip} onChanged={adopt} />
           <PostPackPanel clip={clip} />
 
           <Panel className="p-5">
@@ -715,13 +776,73 @@ export default function ClipEditorPage() {
             <DialogTitle>Rendered preview</DialogTitle>
           </DialogHeader>
           <div className="flex justify-center p-5">
-            {previewExport && (
-              <video src={`/api/exports/${previewExport.id}/stream`} controls autoPlay className="max-h-[65vh] rounded-lg bg-black" />
-            )}
+            {previewExport && <video src={`/api/exports/${previewExport.id}/stream`} controls autoPlay className="max-h-[65vh] rounded-lg bg-black" />}
           </div>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/* ================================================================ Inspector */
+const SECTIONS = [
+  ["frame", "Frame"],
+  ["captions", "Captions"],
+  ["hit", "Make it hit"],
+  ["extras", "Extras"],
+  ["export", "Export"],
+] as const;
+
+/** Jump links for the inspector; the section in view is lit. Every section stays rendered, so nothing hides behind a tab. */
+function InspectorRail({ onJump }: { onJump: (id: string) => void }) {
+  const [current, setCurrent] = useState<string>("frame");
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const aside = ref.current?.parentElement;
+    if (!aside) return;
+    const scrolls = getComputedStyle(aside).overflowY === "auto";
+    const io = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setCurrent(top.target.id.replace("insp-", ""));
+      },
+      { root: scrolls ? aside : null, rootMargin: "0px 0px -65% 0px" },
+    );
+    SECTIONS.forEach(([id]) => {
+      const el = document.getElementById(`insp-${id}`);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  return (
+    <nav ref={ref} aria-label="Editor sections" className="sticky top-14 z-10 -mx-1 bg-background/95 px-1 py-1 xl:top-0">
+      <div className="flex gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1">
+        {SECTIONS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onJump(id)}
+            aria-current={current === id ? "true" : undefined}
+            className={cn("shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-colors", current === id ? "bg-foreground text-background" : "text-muted hover:text-foreground")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function InspectorSection({ id, index, title, icon, children }: { id: string; index: string; title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Panel id={`insp-${id}`} className="scroll-mt-16 p-5">
+      <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] [&_svg]:size-4 [&_svg]:text-accent">
+        <span className="timecode text-[11px] font-normal text-subtle">{index}</span>
+        {icon}
+        {title}
+      </h2>
+      {children}
+    </Panel>
   );
 }
 
@@ -797,13 +918,13 @@ function Stage({
   // One <video> element is shared across both views so playback never restarts when switching tabs.
   const reframed = view === "reframed";
   const containerStyle: React.CSSProperties = reframed
-    ? { aspectRatio: String(aspect), height: "min(58vh, 560px)", maxWidth: "100%" }
-    : { aspectRatio: String(srcAspect), width: "100%", maxHeight: "58vh" };
+    ? { aspectRatio: String(aspect), height: "min(44vh, 540px)", maxWidth: "100%" }
+    : { aspectRatio: String(srcAspect), width: "100%", maxHeight: "44vh" };
   const scale = boxW / 1080;
 
   return (
-    <div className="flex justify-center rounded-xl bg-[radial-gradient(circle_at_50%_0%,#1d1c22,#0a0a0c)] p-3">
-      <div ref={boxRef} className="relative overflow-hidden rounded-lg bg-black shadow-pop" style={containerStyle}>
+    <div className="flex justify-center bg-[radial-gradient(60%_80%_at_50%_0%,rgb(255_59_31/0.07),transparent_70%),radial-gradient(circle,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[length:auto,18px_18px] px-4 py-5">
+      <div ref={boxRef} className="relative overflow-hidden rounded-[14px] bg-black shadow-[0_30px_80px_-24px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.06)]" style={containerStyle}>
         {!src && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface-2 p-4 text-center">
             <p className="text-xs text-muted">This video is on your computer. Select it again to preview and render.</p>
@@ -841,6 +962,7 @@ function Stage({
             onPointerDown={(e) => ((dragging.current = true), e.currentTarget.setPointerCapture(e.pointerId), pointer(e))}
             onPointerMove={(e) => dragging.current && pointer(e)}
             onPointerUp={() => (dragging.current = false)}
+            role="group"
             aria-label="Drag to position the crop window"
           >
             <div className="absolute inset-0 bg-black/60" style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${frac.x * 100}% ${frac.y * 100}%,${frac.x * 100}% ${(frac.y + frac.h) * 100}%,${(frac.x + frac.w) * 100}% ${(frac.y + frac.h) * 100}%,${(frac.x + frac.w) * 100}% ${frac.y * 100}%,${frac.x * 100}% ${frac.y * 100}%)` }} />
@@ -948,7 +1070,7 @@ function TimeField({ label, value, min, max, disabled, onChange, onSet }: { labe
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.currentTarget.blur(), undefined)}
-        className="tabular h-8 w-20 px-2 text-center text-[13px]"
+        className="tabular h-8 w-[4.25rem] px-1.5 text-center text-[13px]"
       />
     </div>
   );

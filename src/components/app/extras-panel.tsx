@@ -173,6 +173,7 @@ export function ExtrasPanel({ clip, onChanged }: { clip: Clip; onChanged: (c: Cl
           <input
             ref={file}
             type="file"
+            aria-label="Music file"
             accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/*"
             className="sr-only"
             onChange={(e) => {
