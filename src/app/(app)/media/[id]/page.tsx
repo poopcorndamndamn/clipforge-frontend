@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
 import { JobsTable } from "@/components/app/jobs-table";
+import { UploadDialog } from "@/components/app/upload-dialog";
 import { ViralBadge } from "@/components/app/viral-meter";
 import { EmptyState, ErrorState, KeyValue, PageSkeleton, Panel, PanelHeader, useCrumb } from "@/components/app/page-bits";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -45,6 +46,9 @@ import { useApiMutation, useApiQuery } from "@/lib/session";
 import type { Asset, Clip, Engines, Job, PipelineStep, Preset, Scene, Transcript } from "@/lib/types";
 import { cn, formatBytes, formatDate, formatDuration } from "@/lib/utils";
 
+/** Every stage of a pasted-link import: the server downloads it, a helper computer downloads it (YouTube), or the server stores what the helper uploaded. */
+const IMPORT_KINDS: string[] = ["import_link", "import_helper", "import_finish"];
+
 export default function MediaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -56,8 +60,9 @@ export default function MediaDetailPage() {
   const [editing, setEditing] = useState(false);
   const [inOut, setInOut] = useState<{ start: number | null; end: number | null }>({ start: null, end: null });
   const [clipTitle, setClipTitle] = useState("");
+  const [addFromDevice, setAddFromDevice] = useState(false);
 
-  const busyJob = (jobs?: Job[]) => jobs?.some((j) => (j.kind === "process_source" || j.kind === "import_link") && (j.status === "queued" || j.status === "running"));
+  const busyJob = (jobs?: Job[]) => jobs?.some((j) => (j.kind === "process_source" || IMPORT_KINDS.includes(j.kind)) && (j.status === "queued" || j.status === "running"));
   const jobs = useApiQuery<Job[]>(["jobs", "asset", id], `/jobs?asset_id=${id}&limit=20`, { refetchInterval: (q) => (busyJob(q.state.data) ? 1500 : 8000) });
   const processing = busyJob(jobs.data) || work.isAnalyzing(id);
   // When a job finishes the per-resource polls switch off; fetch their final state once so the page never shows stale "processing".
@@ -206,7 +211,8 @@ export default function MediaDetailPage() {
   const startProcessing = (body: { steps?: string[]; force?: boolean }) => (a.source_local ? void runLocal() : run.mutate(body));
   const suggested = (moments.data ?? []).filter((c) => c.status === "suggested").sort((x, y) => (y.viral?.score ?? y.score ?? 0) - (x.viral?.score ?? x.score ?? 0));
   const clips = (moments.data ?? []).filter((c) => c.status !== "suggested");
-  const activeJob = jobs.data?.find((j) => (j.kind === "process_source" || j.kind === "import_link") && (j.status === "running" || j.status === "queued"));
+  const activeJob = jobs.data?.find((j) => (j.kind === "process_source" || IMPORT_KINDS.includes(j.kind)) && (j.status === "running" || j.status === "queued"));
+  const waitingForHelper = activeJob?.kind === "import_helper" && activeJob.status === "queued";
   const importState = (a.pipeline_state as Record<string, { status?: string; detail?: string }>).import;
   const waitingForLink = a.status === "importing" || (a.status === "failed" && importState?.status === "failed");
   const lastFailed = jobs.data?.find((j) => j.kind === "process_source" && j.status === "failed");
@@ -295,13 +301,24 @@ export default function MediaDetailPage() {
                   <p className="text-[14px] font-medium">Downloading from the link…</p>
                   <p className="text-xs text-muted" aria-live="polite">{activeJob?.message || activeJob?.stage || "Starting"}{activeJob ? ` · ${Math.round(activeJob.progress * 100)}%` : ""}</p>
                   <p className="text-xs text-subtle">It is processed automatically when the download finishes. You can leave this page.</p>
+                  {waitingForHelper && (
+                    <p className="max-w-md text-xs text-subtle">
+                      YouTube blocks cloud servers, so a helper computer fetches YouTube links. It picks this one up within a minute when it is on. If it is off for 20 minutes you will get a clear message, and you can add the video from your device instead.
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
                   <p className="max-w-md text-[13.5px] text-danger">{importState?.detail ?? "The download failed."}</p>
-                  <Button variant="primary" loading={retryImport.isPending} onClick={() => retryImport.mutate()}>
-                    <RefreshCw /> Retry download
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button variant="primary" onClick={() => setAddFromDevice(true)}>
+                      <Upload /> Add from this device
+                    </Button>
+                    <Button variant="secondary" loading={retryImport.isPending} onClick={() => retryImport.mutate()}>
+                      <RefreshCw /> Retry download
+                    </Button>
+                  </div>
+                  <p className="max-w-md text-xs text-subtle">Tip: a Google Drive link (anyone with the link) imports without this problem.</p>
                 </>
               )}
             </div>
@@ -672,6 +689,7 @@ export default function MediaDetailPage() {
       </div>
 
       <EditMetaDialog asset={a} open={editing} onOpenChange={setEditing} />
+      <UploadDialog open={addFromDevice} onOpenChange={setAddFromDevice} projectId={a.project_id} />
     </>
   );
 }
