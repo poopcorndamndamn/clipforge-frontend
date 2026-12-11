@@ -64,21 +64,24 @@ export function UseCasePage({ uc }: { uc: UseCase }) {
             <h2 className="display-md mt-4 text-[clamp(1.9rem,3.4vw,3.2rem)]">Settings worth trying first</h2>
             <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted">Every one of these is a real option in the app. Change any of them per clip.</p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-t border-border text-left">
+          <div>
+            <table className="w-full border-t border-border text-left">
               <thead>
                 <tr className="label text-subtle">
                   <th scope="col" className="py-3 pr-4 font-medium">Setting</th>
                   <th scope="col" className="py-3 pr-4 font-medium">Try</th>
-                  <th scope="col" className="py-3 font-medium">Why</th>
+                  <th scope="col" className="hidden py-3 font-medium sm:table-cell">Why</th>
                 </tr>
               </thead>
               <tbody>
                 {uc.settings.map(([k, v, why]) => (
                   <tr key={k} className="border-t border-border">
                     <th scope="row" className="py-4 pr-4 text-[14.5px] font-medium">{k}</th>
-                    <td className="py-4 pr-4 text-[14.5px]">{v}</td>
-                    <td className="py-4 text-[14px] text-muted">{why}</td>
+                    <td className="py-4 pr-4 text-[14.5px]">
+                      {v}
+                      <span className="mt-1 block text-[13px] text-muted sm:hidden">{why}</span>
+                    </td>
+                    <td className="hidden py-4 text-[14px] text-muted sm:table-cell">{why}</td>
                   </tr>
                 ))}
               </tbody>

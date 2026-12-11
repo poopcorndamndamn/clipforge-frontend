@@ -52,9 +52,9 @@ export function EditorVisual() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)] gap-4">
+      <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)]">
         {/* player */}
-        <div className="grain relative aspect-[9/16] overflow-hidden rounded-[12px] bg-[var(--plate-ink)] [container-type:inline-size]">
+        <div className="grain relative mx-auto aspect-[9/16] w-3/5 overflow-hidden rounded-[12px] sm:w-full bg-[var(--plate-ink)] [container-type:inline-size]">
           <div className="absolute inset-0 bg-[radial-gradient(90%_60%_at_60%_25%,rgb(255_59_31/0.5),transparent_62%),radial-gradient(80%_50%_at_10%_100%,rgb(36_72_255/0.4),transparent_60%)]" />
           <div className="absolute left-1/2 top-[24%] h-[30%] w-[46%] -translate-x-1/2 rounded-[8px] border border-white/40" />
           <span className="label absolute left-[6%] top-[5%] flex items-center gap-1 text-[8px] text-white/70">

@@ -35,6 +35,7 @@ function NavMenu({ label, items, more, numbered }: (typeof MENUS)[number]) {
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef(0);
+  const hoverOpenedAt = useRef(0);
   const id = `menu-${label.toLowerCase().replace(/\s+/g, "-")}`;
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -60,7 +61,10 @@ function NavMenu({ label, items, more, numbered }: (typeof MENUS)[number]) {
       className="relative"
       onPointerEnter={() => {
         window.clearTimeout(closeTimer.current);
-        if (fine()) setOpen(true);
+        if (fine() && !open) {
+          hoverOpenedAt.current = Date.now();
+          setOpen(true);
+        }
       }}
       onPointerLeave={() => {
         if (fine()) closeTimer.current = window.setTimeout(() => setOpen(false), 140);
@@ -72,7 +76,8 @@ function NavMenu({ label, items, more, numbered }: (typeof MENUS)[number]) {
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
+        // a click that lands just after hover opened the menu should not shut it again
+        onClick={() => setOpen((o) => (o && Date.now() - hoverOpenedAt.current < 500 ? true : !o))}
         className={cn("flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] transition-colors hover:bg-surface-2 hover:text-foreground", open || here ? "text-foreground" : "text-muted")}
       >
         {label}
