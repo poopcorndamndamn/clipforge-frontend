@@ -39,11 +39,16 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("mb-6 flex flex-wrap items-end justify-between gap-4", className)}>
-      <div className="min-w-0 space-y-1">
-        {eyebrow && <div className="text-xs font-medium uppercase tracking-wider text-subtle">{eyebrow}</div>}
-        <h1 className="display-md truncate text-[30px]">{title}</h1>
-        {description && <p className="max-w-2xl text-[13.5px] text-muted">{description}</p>}
+    <header className={cn("mb-7 flex flex-wrap items-end justify-between gap-4", className)}>
+      <div className="min-w-0 space-y-2">
+        {eyebrow && (
+          <div className="label flex items-center gap-2 text-subtle">
+            <span aria-hidden className="size-1.5 rounded-full bg-accent" />
+            {eyebrow}
+          </div>
+        )}
+        <h1 className="display-md truncate text-[clamp(1.8rem,2.8vw,2.5rem)]">{title}</h1>
+        {description && <p className="max-w-2xl text-[14px] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -67,12 +72,17 @@ export function EmptyState({
   compact?: boolean;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center rounded-xl border border-dashed border-border text-center", compact ? "px-6 py-10" : "px-6 py-16", className)}>
-      <div className="mb-4 grid size-11 place-items-center rounded-xl border border-border bg-surface-2 text-muted">
+    <div className={cn("flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong/70 text-center", compact ? "px-6 py-10" : "px-6 py-16", className)}>
+      {/* the icon framed in viewfinder corners, like the mark */}
+      <div aria-hidden className="relative mb-5 grid size-14 place-items-center text-muted">
+        <span className="absolute left-0 top-0 size-3 rounded-tl-[3px] border-l-2 border-t-2 border-border-strong" />
+        <span className="absolute right-0 top-0 size-3 rounded-tr-[3px] border-r-2 border-t-2 border-border-strong" />
+        <span className="absolute bottom-0 left-0 size-3 rounded-bl-[3px] border-b-2 border-l-2 border-border-strong" />
+        <span className="absolute bottom-0 right-0 size-3 rounded-br-[3px] border-b-2 border-r-2 border-border-strong" />
         <Icon className="size-5" />
       </div>
-      <h3 className="text-[15px] font-medium">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-[13px] text-muted">{description}</p>}
+      <h3 className="display-md text-[19px]">{title}</h3>
+      {description && <p className="mt-1.5 max-w-sm text-[13.5px] leading-relaxed text-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -80,7 +90,7 @@ export function EmptyState({
 
 export function ErrorState({ error, onRetry, title = "Couldn't load this", className }: { error: unknown; onRetry?: () => void; title?: string; className?: string }) {
   return (
-    <div role="alert" className={cn("flex flex-col items-center rounded-xl border border-danger/25 bg-danger/5 px-6 py-12 text-center", className)}>
+    <div role="alert" className={cn("flex flex-col items-center rounded-2xl border border-danger/25 bg-danger/5 px-6 py-12 text-center", className)}>
       <AlertTriangle className="mb-3 size-6 text-danger" />
       <h3 className="text-[15px] font-medium">{title}</h3>
       <p className="mt-1 max-w-md text-[13px] text-muted">{errorMessage(error)}</p>
@@ -144,8 +154,8 @@ export function PanelHeader({ title, description, actions, className }: { title:
 export function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "danger" | "warning" | "success" }) {
   return (
     <div>
-      <div className="text-xs text-muted">{label}</div>
-      <div className={cn("tabular mt-1 text-2xl font-semibold tracking-tight", tone === "danger" && "text-danger", tone === "warning" && "text-warning", tone === "success" && "text-success")}>
+      <div className="label text-[10.5px] text-subtle">{label}</div>
+      <div className={cn("display-md tabular mt-1.5 text-[2rem]", tone === "danger" && "text-danger", tone === "warning" && "text-warning", tone === "success" && "text-success")}>
         {value}
       </div>
       {sub && <div className="mt-0.5 text-xs text-subtle">{sub}</div>}
@@ -163,7 +173,7 @@ export function KeyValue({ label, children }: { label: string; children: React.R
 }
 
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted">{children}</kbd>;
+  return <kbd className="timecode rounded-md border border-border-strong bg-surface px-1.5 py-0.5 text-[10.5px] text-muted">{children}</kbd>;
 }
 
 export { Skeleton };

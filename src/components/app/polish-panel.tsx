@@ -145,9 +145,9 @@ export function PostPackPanel({ clip }: { clip: Clip }) {
       {pack.data && (
         <>
           <Tabs value={platform} onValueChange={setPlatform}>
-            <TabsList className="mb-3 flex-wrap border-0">
+            <TabsList className="mb-3">
               {Object.entries(pack.data.platforms).map(([key, v]) => (
-                <TabsTrigger key={key} value={key} className="h-7 rounded-md border-0 px-2 text-xs data-[state=active]:bg-surface-3">
+                <TabsTrigger key={key} value={key} className="h-7 px-2.5 text-xs">
                   {v.label.replace(" Reels", "").replace(" Shorts", "")}
                 </TabsTrigger>
               ))}

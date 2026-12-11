@@ -51,9 +51,9 @@ export default function ProjectsPage() {
           <Input aria-label="Search projects" placeholder="Search by name, client or description" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
         <Tabs value={status} onValueChange={setStatus}>
-          <TabsList className="border-0">
+          <TabsList>
             {[["all", "All"], ["active", "Active"], ["review", "In review"], ["archived", "Archived"]].map(([v, l]) => (
-              <TabsTrigger key={v} value={v!} aria-controls={undefined} className="h-8 rounded-md border-0 px-3 data-[state=active]:bg-surface-3">
+              <TabsTrigger key={v} value={v!} aria-controls={undefined}>
                 {l}
               </TabsTrigger>
             ))}

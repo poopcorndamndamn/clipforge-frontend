@@ -163,7 +163,7 @@ export function SiteHeader() {
   // The GitHub Pages copy of the site has no server behind it, so it does not ask who is signed in.
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/auth/me"), retry: false, staleTime: 60_000, enabled: !STATIC_SITE });
   const signedIn = !!me.data;
-  const pill = "rounded-full border border-border bg-background/80 backdrop-blur-[6px]";
+  const pill = "rounded-full border border-border bg-background/95"; // no backdrop blur: it costs the GPU on every scroll frame
 
   return (
     <>

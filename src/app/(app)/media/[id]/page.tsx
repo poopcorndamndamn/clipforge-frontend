@@ -22,7 +22,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
@@ -352,7 +352,7 @@ export default function MediaDetailPage() {
           </div>
 
           <Tabs defaultValue="moments">
-            <TabsList className="gap-1 rounded-full border border-border bg-surface p-1 [&>button]:-mb-0 [&>button]:h-9 [&>button]:rounded-full [&>button]:border-0 [&>button]:px-3.5 [&>button[data-state=active]]:bg-foreground [&>button[data-state=active]]:text-background">
+            <TabsList>
               <TabsTrigger value="moments">
                 <Sparkles className="size-4" /> Suggested moments <Badge>{suggested.length}</Badge>
               </TabsTrigger>
@@ -775,6 +775,16 @@ function TranscriptView({
     invalidate: [["transcript"]],
     onSuccess: () => setEditingId(null),
   });
+  // Stable callbacks so each row only re-renders when its own props change (the playhead moves several times a second).
+  const seekRef = useRef(onSeek);
+  useEffect(() => {
+    seekRef.current = onSeek;
+  });
+  const seekStable = useCallback((t: number) => seekRef.current(t), []);
+  const startEdit = useCallback((id: string, current: string) => (setEditingId(id), setText(current)), []);
+  const cancelEdit = useCallback(() => setEditingId(null), []);
+  const saveMutate = save.mutate;
+  const saveLine = useCallback((id: string, value: string) => value.trim() && saveMutate({ id, text: value.trim() }), [saveMutate]);
   const fileInput = (
     <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:bg-surface-3", importing && "pointer-events-none opacity-50")}>
       <Upload className="size-4" /> Import SRT / VTT
@@ -828,49 +838,90 @@ function TranscriptView({
       </div>
       <Panel>
         <ul className="max-h-[28rem] divide-y divide-border overflow-y-auto">
-          {transcript.segments.map((s) => {
-            const active = playhead >= s.start_s && playhead < s.end_s;
-            return (
-              <li key={s.id} className={cn("flex gap-3 px-4 py-2.5", active && "bg-accent/[0.07]")}>
-                <button onClick={() => onSeek(s.start_s)} className="tabular w-12 shrink-0 pt-0.5 text-left text-xs text-accent-strong hover:underline" aria-label={`Jump to ${formatDuration(s.start_s)}`}>
-                  {formatDuration(s.start_s)}
-                </button>
-                {editingId === s.id ? (
-                  <form
-                    className="flex min-w-0 flex-1 gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (text.trim()) save.mutate({ id: s.id, text: text.trim() });
-                    }}
-                  >
-                    <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Edit transcript line" onKeyDown={(e) => e.key === "Escape" && setEditingId(null)} />
-                    <Button type="submit" size="sm" variant="primary" loading={save.isPending}>
-                      Save
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>
-                      Cancel
-                    </Button>
-                  </form>
-                ) : (
-                  <>
-                    <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed">{s.text}</p>
-                    {canEdit && (
-                      <Tooltip content="Edit line (also updates burned-in subtitles in future exports)">
-                        <Button variant="ghost" size="icon-sm" aria-label="Edit line" onClick={() => (setEditingId(s.id), setText(s.text))}>
-                          <Pencil />
-                        </Button>
-                      </Tooltip>
-                    )}
-                  </>
-                )}
-              </li>
-            );
-          })}
+          {transcript.segments.map((s) => (
+            <TranscriptRow
+              key={s.id}
+              seg={s}
+              active={playhead >= s.start_s && playhead < s.end_s}
+              editing={editingId === s.id}
+              text={editingId === s.id ? text : ""}
+              saving={save.isPending}
+              canEdit={canEdit}
+              onSeek={seekStable}
+              onEdit={startEdit}
+              onText={setText}
+              onSave={saveLine}
+              onCancel={cancelEdit}
+            />
+          ))}
         </ul>
       </Panel>
     </div>
   );
 }
+
+type Seg = Transcript["segments"][number];
+
+/** One transcript line. Memoised, and skipped by layout while off screen, so an hour of lines costs almost nothing during playback. */
+const TranscriptRow = memo(function TranscriptRow({
+  seg,
+  active,
+  editing,
+  text,
+  saving,
+  canEdit,
+  onSeek,
+  onEdit,
+  onText,
+  onSave,
+  onCancel,
+}: {
+  seg: Seg;
+  active: boolean;
+  editing: boolean;
+  text: string;
+  saving: boolean;
+  canEdit: boolean;
+  onSeek: (t: number) => void;
+  onEdit: (id: string, current: string) => void;
+  onText: (v: string) => void;
+  onSave: (id: string, value: string) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <li className={cn("flex gap-3 px-4 py-2.5 [contain-intrinsic-size:auto_44px] [content-visibility:auto]", active && "bg-accent/[0.07]")}>
+      <button onClick={() => onSeek(seg.start_s)} className="timecode w-12 shrink-0 pt-0.5 text-left text-xs text-accent-strong hover:underline" aria-label={`Jump to ${formatDuration(seg.start_s)}`}>
+        {formatDuration(seg.start_s)}
+      </button>
+      {editing ? (
+        <form
+          className="flex min-w-0 flex-1 gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSave(seg.id, text);
+          }}
+        >
+          <Input autoFocus value={text} onChange={(e) => onText(e.target.value)} aria-label="Edit transcript line" onKeyDown={(e) => e.key === "Escape" && onCancel()} />
+          <Button type="submit" size="sm" variant="primary" loading={saving}>
+            Save
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </form>
+      ) : (
+        <>
+          <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed">{seg.text}</p>
+          {canEdit && (
+            <Button variant="ghost" size="icon-sm" aria-label="Edit line" title="Edit line (also updates burned-in subtitles in future exports)" onClick={() => onEdit(seg.id, seg.text)}>
+              <Pencil />
+            </Button>
+          )}
+        </>
+      )}
+    </li>
+  );
+});
 
 /* ================================================================ Edit metadata */
 function EditMetaDialog({ asset, open, onOpenChange }: { asset: Asset; open: boolean; onOpenChange: (o: boolean) => void }) {

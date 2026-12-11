@@ -523,3 +523,9 @@ html[data-intro="seen"] .slate {
     animation: none;
   }
 }
+
+/* Inside the app the REC dot is a steady mark: no looping animation competing with on-device work for the GPU. */
+.app-calm .rec-dot {
+  animation: none;
+  box-shadow: 0 0 0 0.22em color-mix(in srgb, var(--accent) 28%, transparent);
+}

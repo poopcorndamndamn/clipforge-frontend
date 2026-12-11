@@ -101,6 +101,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   media: "Media Library",
   editor: "Clip Editor",
   exports: "Exports",
+  planner: "Post planner",
   settings: "Settings",
 };
 
@@ -357,7 +358,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <a href="#main" className="sr-only z-[100] rounded-full bg-foreground px-4 py-2 text-background focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
           Skip to content
         </a>
-        <div className="relative min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+        <div className="app-calm relative min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
           <aside className="sticky top-0 hidden h-screen border-r border-border bg-surface lg:block">
             <SidebarContent />
           </aside>
@@ -375,7 +376,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DialogPrimitive.Root>
 
           <div className="flex min-h-screen min-w-0 flex-col">
-            <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-[6px] lg:px-8">
+            <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background px-4 lg:px-8">
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
                 <Menu />
               </Button>

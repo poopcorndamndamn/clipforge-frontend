@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorState, KeyValue, PageSkeleton, Panel, useCrumb } from "@/components/app/page-bits";
 import { Timeline } from "@/components/app/timeline";
@@ -30,7 +30,14 @@ import { cropFractions, focusFromPointer } from "@/lib/reframe";
 import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
 import type { Asset, Clip, Cue, Export, Preset, Scene } from "@/lib/types";
 import { CaptionEditor } from "@/components/app/caption-editor";
+import { CARD_BASE_STYLE, CARD_FONT_FAMILY, type CaptionLook, cardBoxColor, cardTextOn, useCaptionLook, useDefaultLook } from "@/lib/caption-look";
 import { cn, clamp, formatBytes, formatDuration, relativeTime } from "@/lib/utils";
+
+// The playhead changes several times a second while playing; these panels don't depend on it, so they skip those renders.
+const ExtrasPanelM = memo(ExtrasPanel);
+const PolishPanelM = memo(PolishPanel);
+const PostPackPanelM = memo(PostPackPanel);
+const ViralPanelM = memo(ViralPanel);
 
 type Draft = Pick<Clip, "title" | "start_s" | "end_s" | "aspect_ratio" | "reframe_mode" | "focus_x" | "focus_y" | "zoom" | "subtitles_enabled" | "subtitle_position" | "subtitle_size" | "title_overlay" | "caption_style" | "caption_opts">;
 const FIELDS: (keyof Draft)[] = ["title", "start_s", "end_s", "aspect_ratio", "reframe_mode", "focus_x", "focus_y", "zoom", "subtitles_enabled", "subtitle_position", "subtitle_size", "title_overlay", "caption_style", "caption_opts"];
@@ -66,6 +73,8 @@ export default function ClipEditorPage() {
 
   const asset = assetQ.data;
   const canEdit = true;
+  const [look, setLook] = useCaptionLook(clip?.id);
+  const [cardDefault, setCardDefault] = useDefaultLook();
   const work = useLocalWork();
   const source = useVideoSource(asset);
   const [caps, setCaps] = useState<DeviceCaps | null>(null);
@@ -360,6 +369,8 @@ export default function ClipEditorPage() {
               view={view}
               cues={liveCues}
               lines={layoutQ.data?.lines ?? []}
+              look={look}
+              lookBox={cardBoxColor(opts.highlight)}
               playhead={playhead}
               track={followTrack}
               onFocus={(f) => update(f)}
@@ -544,26 +555,48 @@ export default function ClipEditorPage() {
                     <div className="mb-2 text-[13px] font-medium" id="sub-style-label">
                       Caption style
                     </div>
-                    <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-labelledby="sub-style-label">
-                      {CAPTION_STYLES.map((c) => (
-                        <button
-                          key={c.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={draft.caption_style === c.value}
-                          title={c.hint}
-                          disabled={!canEdit}
-                          onClick={() => update({ caption_style: c.value })}
-                          className={cn(
-                            "rounded-lg border py-2 text-[12px] font-semibold transition-colors disabled:opacity-50",
-                            draft.caption_style === c.value ? "border-foreground bg-foreground text-background" : "border-border text-muted hover:border-border-strong hover:text-foreground",
-                          )}
-                        >
-                          {c.label}
-                        </button>
-                      ))}
+                    <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby="sub-style-label">
+                      {[...CAPTION_STYLES, { value: "card", label: "Card", hint: "The website look: heavy capitals, the key phrase in a colour box. Drawn by this app." }].map((c) => {
+                        const isCard = c.value === "card";
+                        const on = isCard ? look === "card" : look !== "card" && draft.caption_style === c.value;
+                        return (
+                          <button
+                            key={c.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            title={c.hint}
+                            disabled={!canEdit}
+                            onClick={() => {
+                              if (isCard) {
+                                setLook("card");
+                                if (draft.caption_style !== CARD_BASE_STYLE) update({ caption_style: CARD_BASE_STYLE });
+                              } else {
+                                setLook(null);
+                                update({ caption_style: c.value });
+                              }
+                            }}
+                            className={cn("group overflow-hidden rounded-xl border text-left transition-colors disabled:opacity-50", on ? "border-foreground" : "border-border hover:border-border-strong")}
+                          >
+                            <StyleSpecimen style={c.value} box={cardBoxColor(opts.highlight)} />
+                            <span className={cn("flex items-center justify-between px-2.5 py-1.5 text-[12px] font-semibold", on ? "bg-foreground text-background" : "text-muted group-hover:text-foreground")}>
+                              {c.label}
+                              {isCard && <span className={cn("label text-[9px]", on ? "text-background/70" : "text-accent")}>New</span>}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                    <p className="mt-1.5 text-xs text-subtle">{CAPTION_STYLES.find((c) => c.value === draft.caption_style)?.hint}</p>
+                    <p className="mt-1.5 text-xs text-subtle">
+                      {look === "card"
+                        ? "Card: heavy capitals with the key phrase in a colour box. The highlight colour below sets the box. Renders on this device; server renders use Viral."
+                        : CAPTION_STYLES.find((c) => c.value === draft.caption_style)?.hint}
+                    </p>
+                    {look === "card" && (
+                      <div className="mt-3">
+                        <ToggleRow label="Use Card for all my clips" hint="New and untouched clips start in Card on this device. Clips you set to another style keep it." checked={cardDefault} onChange={setCardDefault} />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div className="mb-2 text-[13px] font-medium" id="sub-color-label">
@@ -651,14 +684,14 @@ export default function ClipEditorPage() {
           <div id="insp-hit" className="scroll-mt-16 space-y-4">
             {clip.viral && (
               <Panel className="p-5">
-                <ViralPanel viral={clip.viral} />
+                <ViralPanelM viral={clip.viral} />
               </Panel>
             )}
-            <PolishPanel clip={clip} onChanged={adopt} />
+            <PolishPanelM clip={clip} onChanged={adopt} />
           </div>
 
           <div id="insp-extras" className="scroll-mt-16">
-            <ExtrasPanel clip={clip} onChanged={adopt} />
+            <ExtrasPanelM clip={clip} onChanged={adopt} />
           </div>
 
           <InspectorSection id="export" index="05" title="Export" icon={<Film />}>
@@ -667,6 +700,12 @@ export default function ClipEditorPage() {
                 ? "Your own GPU and CPU cut, reframe and caption the clip, then the H.264 MP4 saves to your downloads. Nothing is uploaded."
                 : "The server renders the trimmed, reframed and captioned clip as an H.264 MP4 you can download."}
             </p>
+            {look === "card" && draft.subtitles_enabled && !onDevice && (
+              <p className="mb-4 rounded-xl border border-warning/40 bg-warning/[0.08] p-3 text-xs text-foreground" role="note">
+                This clip uses the Card caption look, which this app draws. The server renders it in the Viral style instead.{" "}
+                {!asset.source_local && deviceOk ? "Choose “This device” under Render on to get Card." : "This browser can't render on the device, so the server's Viral style will be used."}
+              </p>
+            )}
             <div className="space-y-3.5">
               <Field label="Resolution" htmlFor="ex-preset" hint="1080p is Full HD, the sharpest. 720p renders faster and makes smaller files.">
                 <Select value={presetId} onValueChange={setPresetId}>
@@ -757,7 +796,7 @@ export default function ClipEditorPage() {
             </div>
           </InspectorSection>
 
-          <PostPackPanel clip={clip} />
+          <PostPackPanelM clip={clip} />
 
           <Panel className="p-5">
             <dl className="divide-y divide-border">
@@ -781,6 +820,57 @@ export default function ClipEditorPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/* ================================================================ Caption style specimens */
+/** A two-word sample of each caption style, drawn the way it renders, so the picker shows rather than describes. */
+function StyleSpecimen({ style, box }: { style: string; box: string }) {
+  const base = "flex h-14 items-center justify-center bg-[radial-gradient(90%_80%_at_70%_0%,rgb(255_59_31/0.28),transparent_70%),#0d0d0d] px-1.5";
+  const shadow = { textShadow: "0 1px 0 #000, 0 0 6px rgba(0,0,0,.7)" };
+  if (style === "card")
+    return (
+      <span aria-hidden className={base}>
+        <span className="text-[13px] uppercase leading-none text-white" style={{ fontFamily: CARD_FONT_FAMILY, fontWeight: 800, letterSpacing: "-0.035em" }}>
+          Key{" "}
+          <span className="rounded-[0.12em] px-[0.14em]" style={{ background: box, color: cardTextOn(box) }}>
+            word
+          </span>
+        </span>
+      </span>
+    );
+  const word = (text: string, color?: string, glow?: boolean) => (
+    <span style={{ color, textShadow: glow && color ? `0 0 6px ${color}, 0 0 12px ${color}` : undefined }}>{text}</span>
+  );
+  const sample: Record<string, React.ReactNode> = {
+    viral: (
+      <>
+        KEY {word("WORD", "#FFD60A")}
+      </>
+    ),
+    neon: (
+      <>
+        KEY {word("WORD", "#39E639", true)}
+      </>
+    ),
+    pop: (
+      <>
+        {word("KEY", "#FFD60A")} WORD
+      </>
+    ),
+    bold: (
+      <span className="text-[15px]">
+        {word("KEY", "#FF5B2E")} WORD
+      </span>
+    ),
+    classic: <span className="font-semibold normal-case">Key word</span>,
+  };
+  return (
+    <span aria-hidden className={base}>
+      <span className="text-[12.5px] font-black uppercase leading-none text-white" style={shadow}>
+        {sample[style]}
+      </span>
+    </span>
   );
 }
 
@@ -857,6 +947,8 @@ function Stage({
   view,
   cues,
   lines,
+  look,
+  lookBox,
   playhead,
   track,
   onFocus,
@@ -873,6 +965,8 @@ function Stage({
   view: "reframed" | "source";
   cues: Cue[];
   lines: CaptionLine[];
+  look: CaptionLook | null;
+  lookBox: string;
   playhead: number;
   track: FocusTrack | null;
   onFocus: (f: { focus_x: number; focus_y: number }) => void;
@@ -892,21 +986,44 @@ function Stage({
   const fy = `${live.y * 100}%`;
   const dragging = useRef(false);
 
-  // The browser reports the playback time only a few times a second, which would make the camera step. While following,
-  // read the video's clock on every screen refresh instead and move the picture directly.
+  // The browser reports the playback time only a few times a second, which would make the camera step. While following
+  // and playing, read the video's clock on every screen refresh and move the picture directly. Paused, the loop stops and
+  // the frame is placed once per seek, so an idle editor leaves the GPU free for on-device transcription and rendering.
   useEffect(() => {
     const el = video.current;
     if (!track || !el || view !== "reframed") return;
     let raf = 0;
-    const tick = () => {
-      const f = focusAt(track, el.currentTime);
+    const place = () => {
+      const v = video.current;
+      if (!v) return;
+      const f = focusAt(track, v.currentTime);
       const pos = `${f.x * 100}% ${f.y * 100}%`;
-      el.style.objectPosition = pos;
-      el.style.transformOrigin = pos;
+      v.style.objectPosition = pos;
+      v.style.transformOrigin = pos;
+    };
+    const tick = () => {
+      place();
       raf = requestAnimationFrame(tick);
     };
-    tick();
-    return () => cancelAnimationFrame(raf);
+    const start = () => {
+      cancelAnimationFrame(raf);
+      tick();
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      place();
+    };
+    if (el.paused) place();
+    else start();
+    el.addEventListener("play", start);
+    el.addEventListener("pause", stop);
+    el.addEventListener("seeked", place);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("play", start);
+      el.removeEventListener("pause", stop);
+      el.removeEventListener("seeked", place);
+    };
   }, [track, view, video]);
 
   const pointer = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -981,7 +1098,7 @@ function Stage({
             className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-[6%]", draft.subtitle_position === "top" ? "top-[12%]" : draft.subtitle_position === "middle" ? "top-1/2 -translate-y-1/2" : aspect <= 0.59 ? "bottom-[20%]" : "bottom-[9%]")}
           >
             {line ? (
-              <CaptionPreview line={line} time={playhead} fontPx={Math.max(10, draft.subtitle_size * scale)} />
+              <CaptionPreview line={line} time={playhead} fontPx={Math.max(10, draft.subtitle_size * scale)} look={look} box={lookBox} />
             ) : (
               <span className="text-center font-bold leading-tight text-white [text-shadow:0_0_4px_#000,0_0_2px_#000,0_1px_6px_#000]" style={{ fontSize: Math.max(10, draft.subtitle_size * scale) }}>
                 {caption?.text}

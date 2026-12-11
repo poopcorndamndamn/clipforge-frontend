@@ -4,6 +4,7 @@
  * on a GPU-backed canvas. The finished MP4 is handed back as a Blob for the user to save.
  */
 import type { BufferTarget, VideoSample } from "mediabunny";
+import { CARD_FONT_FAMILY, CARD_SCALE, CARD_TRACKING_EM, CARD_WEIGHT, type CaptionLook, cardTextOn, litRuns } from "../caption-look";
 import type { CaptionLine } from "../captions";
 import { type FocusTrack, focusAt } from "../framing";
 import { cropFractions } from "../reframe";
@@ -35,6 +36,9 @@ export interface RenderJob {
   subtitle_size: number;
   /** Drawable caption lines from the server (style, words per line, colours, animation, emoji). */
   layout: CaptionLine[];
+  /** A look this app draws over the layout ("card": the website's boxed capitals), and its box colour. */
+  look?: CaptionLook | null;
+  lookBox?: string;
   title: string | null;
   fileStem: string;
   signal?: AbortSignal;
@@ -81,6 +85,119 @@ function wrap(ctx: Ctx2D, text: string, maxWidth: number): string[] {
  * Draws one caption line from the server's layout: capitals, key-word colours, glow, and the pop / fade entrance. This is the
  * same layout the FFmpeg renderer turns into subtitles, so on-device and server renders look alike.
  */
+/** Loads the Card face before the first frame is drawn, so the render never falls back mid-clip. Cheap when already loaded. */
+export async function ensureCardFont(): Promise<void> {
+  if (typeof document === "undefined" || !document.fonts) return;
+  await document.fonts.load(`${CARD_WEIGHT} 96px ${CARD_FONT_FAMILY}`).catch(() => undefined);
+}
+
+/** Where a caption block sits: vertical videos keep the bottom fifth clear for the platform's own overlay. */
+function captionTop(H: number, W: number, block: number, position: RenderJob["subtitle_position"]): number {
+  const bottom = H / W >= 1.7 ? 0.8 : 0.91;
+  return position === "top" ? H * 0.12 : position === "middle" ? (H - block) / 2 : H * bottom - block;
+}
+
+/** Entrance timing shared by every look: pop 72% -> 112% in 110 ms, back to 100% by 210 ms; fade in 140 ms. */
+function entrance(line: CaptionLine, t: number): { scale: number; alpha: number } {
+  const ms = (t - line.start) * 1000;
+  let scale = 1;
+  let alpha = 1;
+  if (line.anim === "pop" && ms < 210) scale = ms < 110 ? 0.72 + 0.4 * (ms / 110) : 1.12 - 0.12 * ((ms - 110) / 100);
+  if (line.anim === "fade" && ms < 140) alpha = Math.max(0, ms / 140);
+  return { scale, alpha };
+}
+
+/**
+ * The Card look: heavy Inter Tight capitals with tight tracking; the lit phrase sits in one solid box in `box` with ink or
+ * white text, the rest is white with a soft shadow so it reads on any footage. Drawn with plain fills and one shadow,
+ * which a GPU canvas does in well under a millisecond a frame.
+ */
+function drawCardLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"], box: string): void {
+  const px = Math.max(14, Math.round((size * CARD_SCALE * W * line.scale) / 1080));
+  ctx.font = `${CARD_WEIGHT} ${px}px ${CARD_FONT_FAMILY}`;
+  ctx.letterSpacing = `${(CARD_TRACKING_EM * px).toFixed(2)}px`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const words = line.words.map((w) => (w.emoji ? w.t : w.t.toUpperCase()));
+  const space = ctx.measureText(" ").width * 0.9;
+  const maxW = W * 0.86;
+  type Item = { text: string; width: number; index: number };
+  const rows: Item[][] = [[]];
+  let rowW = 0;
+  words.forEach((text, index) => {
+    const width = ctx.measureText(text).width;
+    if (rows[rows.length - 1]!.length && rowW + space + width > maxW) {
+      rows.push([]);
+      rowW = 0;
+    }
+    rows[rows.length - 1]!.push({ text, width, index });
+    rowW += (rowW ? space : 0) + width;
+  });
+  const lh = px * 1.08;
+  const block = rows.length * lh;
+  const top = captionTop(H, W, block, position);
+  const runs = litRuns(line, t);
+  const litAt = new Map<number, number>(); // word index -> run index
+  runs.forEach((run, r) => run.forEach((i) => litAt.set(i, r)));
+  const ink = cardTextOn(box);
+  const pad = px * 0.14;
+  const { scale, alpha } = entrance(line, t);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + block / 2));
+  rows.forEach((row, r) => {
+    const total = row.reduce((a, it) => a + it.width, 0) + space * (row.length - 1);
+    const y = top + lh * r + px * 0.86;
+    let x = (W - total) / 2;
+    const xs = row.map((it) => {
+      const at = x;
+      x += it.width + space;
+      return at;
+    });
+    // boxes first: one per run of lit words on this row
+    ctx.fillStyle = box;
+    let k = 0;
+    while (k < row.length) {
+      const run = litAt.get(row[k]!.index);
+      if (run === undefined) {
+        k++;
+        continue;
+      }
+      let end = k;
+      while (end + 1 < row.length && litAt.get(row[end + 1]!.index) === run) end++;
+      const x0 = xs[k]! - pad;
+      const x1 = xs[end]! + row[end]!.width + pad;
+      ctx.beginPath();
+      ctx.roundRect(x0, y - px * 0.8, x1 - x0, px * 0.98, px * 0.12);
+      ctx.fill();
+      k = end + 1;
+    }
+    // then the words
+    row.forEach((it, i) => {
+      const lit = litAt.has(it.index);
+      if (lit) {
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = ink;
+      } else {
+        ctx.shadowColor = "rgba(0,0,0,0.55)";
+        ctx.shadowBlur = px * 0.22;
+        ctx.shadowOffsetY = px * 0.04;
+        ctx.fillStyle = "#FFFFFF";
+      }
+      ctx.fillText(it.text, xs[i]!, y);
+    });
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+  });
+  ctx.restore();
+  ctx.letterSpacing = "0px";
+}
+
 function drawCaptionLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
   const px = Math.max(12, Math.round((size * W * line.scale) / 1080));
   ctx.font = `900 ${px}px "Arial Black", Arial, sans-serif`;
@@ -247,7 +364,8 @@ function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: n
       if (job.title && rel >= 0.2 && rel <= Math.min(3.5, duration)) drawTitle(ctx, job.title, W, H, titleTop);
       if (lines.length) {
         const line = lines.find((l) => t >= l.start && t < l.end);
-        if (line) drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+        if (line && job.look === "card") drawCardLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position, job.lookBox ?? "#FF3B1F");
+        else if (line) drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
       }
       if (job.logo) drawLogo(ctx, job.logo, W, H);
     },
