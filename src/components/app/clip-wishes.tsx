@@ -4,7 +4,7 @@ import { Field, Textarea } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/menus";
 import { ANIMATIONS, CAPTION_STYLES, HIGHLIGHT_COLORS } from "@/lib/captions";
 
-/** How the owner wants their clips. Every field is optional: leave it on "Auto" and CLIPFORGE decides. */
+/** How the owner wants their clips. Every field is optional: leave it on "Auto" and Hilitr decides. */
 export interface Wishes {
   prompt: string;
   style: string;
@@ -125,7 +125,7 @@ export function ClipWishes({ value, onChange, disabled, idPrefix = "wish" }: { v
           ))}
         </Choice>
       </div>
-      <p className="text-xs text-subtle">Anything you pick from the menus wins over the sentence. Leave everything on Auto to let CLIPFORGE choose.</p>
+      <p className="text-xs text-subtle">Anything you pick from the menus wins over the sentence. Leave everything on Auto to let Hilitr choose.</p>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { api } from "@/lib/api";
 import type { Me } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const COMPANY = process.env.NEXT_PUBLIC_COMPANY_NAME || "CLIPFORGE";
+export const COMPANY = process.env.NEXT_PUBLIC_COMPANY_NAME || "Hilitr";
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
 export const STATIC_SITE = process.env.NEXT_PUBLIC_STATIC_SITE === "1"; // true only in the GitHub Pages build (scripts/build-pages.mjs)
 
@@ -171,7 +171,7 @@ export function SiteHeader() {
         <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-3 px-4 md:px-6">
           <Link href="/" className={cn(pill, "flex h-10 items-center gap-2 pl-2 pr-3.5 text-foreground")} aria-label={`${COMPANY} home`}>
             <Logo size={22} />
-            <span className="font-[family-name:var(--font-display)] text-[15px] font-bold tracking-[-0.02em]">CLIPFORGE</span>
+            <span className="font-[family-name:var(--font-display)] text-[15px] font-bold tracking-[-0.02em]">Hilitr</span>
           </Link>
           <nav aria-label="Primary" className={cn(pill, "mx-auto hidden h-10 items-center px-1.5 lg:flex")}>
             {MENUS.map((m) => (

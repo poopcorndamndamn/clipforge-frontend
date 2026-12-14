@@ -1,4 +1,4 @@
-// Every product claim on the landing page lives here, so it can be checked against what CLIPFORGE actually does.
+// Every product claim on the landing page lives here, so it can be checked against what Hilitr actually does.
 // The caption lines on the clip cards are invented example quotes from imaginary recordings, not customer content.
 
 export type Plate = "red" | "ink" | "paper" | "cobalt";
@@ -122,7 +122,7 @@ export const FAQ: [string, string][] = [
   ["How long can a video be?", "Up to 60 minutes by default. File-size and duration limits are set separately for each deployment."],
   [
     "Can it post to TikTok, Instagram or YouTube for me?",
-    "Not today. Those platforms need app approval and per-account authorisation. CLIPFORGE gives you finished MP4s, SRT captions and drafted post copy, and the planner reminds you when to post. Nothing is ever published automatically.",
+    "Not today. Those platforms need app approval and per-account authorisation. Hilitr gives you finished MP4s, SRT captions and drafted post copy, and the planner reminds you when to post. Nothing is ever published automatically.",
   ],
   [
     "Can I change the clips the AI picks?",

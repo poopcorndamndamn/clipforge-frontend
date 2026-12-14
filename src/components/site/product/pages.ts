@@ -7,7 +7,7 @@ export interface SitePage {
   blurb: string;
 }
 
-/** A clip's journey through CLIPFORGE, in order. Each product page is one chapter. */
+/** A clip's journey through Hilitr, in order. Each product page is one chapter. */
 export const CHAPTERS: SitePage[] = [
   { href: "/clipping", label: "AI clipping", blurb: "Find the moments worth keeping, ranked with reasons" },
   { href: "/captions", label: "Captions", blurb: "Word-timed captions in five styles, edited line by line" },

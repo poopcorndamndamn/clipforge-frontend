@@ -7,17 +7,17 @@ export default function Terms() {
   return (
     <article className="mx-auto max-w-3xl px-5 py-16 [&_h2]:mt-10 [&_h2]:text-[20px] [&_h2]:font-semibold [&_h2]:tracking-tight [&_li]:mt-2 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-muted [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:text-muted">
       <h1 className="text-4xl font-semibold tracking-tight">Terms of Service</h1>
-      <p>Last updated: 28 November 2026. These terms govern your use of CLIPFORGE, provided by {COMPANY} ("we", "us").</p>
+      <p>Last updated: 28 November 2026. These terms govern your use of Hilitr, provided by {COMPANY} ("we", "us").</p>
 
       <h2>1. Your account</h2>
       <p>You must provide accurate information and keep your credentials confidential. You are responsible for activity under your account. Tell us promptly if you suspect unauthorised access.</p>
 
       <h2>2. Content you may upload — and may not</h2>
-      <p>CLIPFORGE is for content you own or are authorised to process. By uploading, you declare that you hold, or have been granted, the rights necessary to store, transcribe, analyse, edit and export that content for the purposes you choose.</p>
+      <p>Hilitr is for content you own or are authorised to process. By uploading, you declare that you hold, or have been granted, the rights necessary to store, transcribe, analyse, edit and export that content for the purposes you choose.</p>
       <p>You must not upload content that is unlawful, infringes others' rights, depicts the sexual exploitation of minors, or that you are not authorised to process. You must not use the service to scrape, download or redistribute third-party content without permission, to circumvent restrictions placed on it, or to attack, probe or overload the service.</p>
 
       <h2>3. Not legal advice</h2>
-      <p>CLIPFORGE does not check whether you are entitled to use the footage you upload, and nothing in the service is legal advice. You remain solely responsible for how you use and distribute exported content.</p>
+      <p>Hilitr does not check whether you are entitled to use the footage you upload, and nothing in the service is legal advice. You remain solely responsible for how you use and distribute exported content.</p>
 
       <h2>4. Your content and our licence to process it</h2>
       <p>You retain all rights in your content. You grant us a limited licence to host and process it solely to provide the service to you (storage, transcription, analysis, rendering, delivery and support you request). We do not use your content to train models or for any other purpose.</p>

@@ -251,7 +251,7 @@ export interface FrameDetector {
   dispose(): void;
 }
 
-/** One face finder and one object finder, kept running so the editor can show what CLIPFORGE sees while the video plays or is paused. */
+/** One face finder and one object finder, kept running so the editor can show what Hilitr sees while the video plays or is paused. */
 export async function bootFrameDetector(): Promise<FrameDetector> {
   const [faces, objects] = await Promise.all([bootFaceWorker(), bootObjectWorker()]);
   return {

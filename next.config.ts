@@ -19,7 +19,7 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          // Content-Security-Policy is NOT set here: it needs a fresh nonce on every request (see middleware.ts /
+          // Content-Security-Policy is NOT set here: it needs a fresh nonce on every request (see src/proxy.ts /
           // src/lib/csp.ts), which this static headers() config has no way to generate.
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },

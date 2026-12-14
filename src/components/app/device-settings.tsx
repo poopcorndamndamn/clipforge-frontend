@@ -13,7 +13,7 @@ import { type DeviceVerdict, benchmarkDevice, readVerdict } from "@/lib/local/be
 import { planEngine } from "@/lib/local/plan";
 import { useLocalPrefs } from "@/lib/local/prefs";
 
-/** What this computer can do, and how hard CLIPFORGE may use it. Saved in this browser only. */
+/** What this computer can do, and how hard Hilitr may use it. Saved in this browser only. */
 export function DeviceSettings() {
   const [caps, setCaps] = useState<DeviceCaps | null>(null);
   const [prefs, setPrefs] = useLocalPrefs();
@@ -69,7 +69,7 @@ export function DeviceSettings() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold">Graphics card</h2>
-            <p className="mt-1 max-w-md text-xs text-muted">A 20 second test of how fast your graphics card and one CPU thread read speech, and how fast this browser encodes 1080p video. The result decides what CLIPFORGE uses on this computer.</p>
+            <p className="mt-1 max-w-md text-xs text-muted">A 20 second test of how fast your graphics card and one CPU thread read speech, and how fast this browser encodes 1080p video. The result decides what Hilitr uses on this computer.</p>
           </div>
           <Button variant="secondary" size="sm" loading={testing !== null} disabled={!caps?.webCodecs} onClick={() => void runTest()}>
             {verdict ? "Test again" : "Test my graphics card"}

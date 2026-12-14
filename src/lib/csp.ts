@@ -25,7 +25,7 @@ const GOOGLE_SIGNIN_SCRIPT = "https://accounts.google.com/gsi/client";
 const GOOGLE_SIGNIN_FRAME = "https://accounts.google.com/gsi/";
 const GOOGLE_SIGNIN_STYLE = "https://accounts.google.com/gsi/style";
 
-// The CLIPFORGE helper that runs on the visitor's own computer (deploy/laptop/local_bridge.py). It downloads a YouTube link and
+// The Hilitr helper that runs on the visitor's own computer (deploy/laptop/local_bridge.py). It downloads a YouTube link and
 // the page reads the video straight from this one local address, so nothing is uploaded. Only this exact address and port.
 const LOCAL_HELPER = "http://127.0.0.1:47831";
 

@@ -1070,7 +1070,7 @@ export interface paths {
         put?: never;
         /**
          * Set Instructions
-         * @description Tell CLIPFORGE how you want the clips: a sentence, menu choices, or both. Optionally find new clips and restyle old ones.
+         * @description Tell Hilitr how you want the clips: a sentence, menu choices, or both. Optionally find new clips and restyle old ones.
          */
         post: operations["set_instructions_api_media__asset_id__instructions_post"];
         delete?: never;

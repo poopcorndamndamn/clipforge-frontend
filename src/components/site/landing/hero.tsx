@@ -209,7 +209,7 @@ export function Hero() {
           <div ref={foot} className="mt-auto flex flex-wrap items-end justify-between gap-8">
             <div className="max-w-md [animation:fade-up_900ms_var(--ease-out)_both] [animation-delay:calc(var(--intro)+300ms)]">
               <p className="text-pretty text-[16px] leading-relaxed text-muted">
-                Upload a recording. CLIPFORGE transcribes every word, ranks the moments worth keeping, and hands you captioned, reframed MP4s.
+                Upload a recording. Hilitr transcribes every word, ranks the moments worth keeping, and hands you captioned, reframed MP4s.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Button asChild variant="primary" size="lg">

@@ -1,6 +1,6 @@
 import type { ClipSample } from "../landing/content";
 
-// Who CLIPFORGE is for, and how each of them would set it up. Settings are real options in the app;
+// Who Hilitr is for, and how each of them would set it up. Settings are real options in the app;
 // the caption lines on the cards are invented examples, not customer content.
 
 export interface UseCase {
@@ -18,7 +18,7 @@ export const USE_CASE_DATA: UseCase[] = [
     slug: "podcasts",
     label: "Podcasts",
     title: ["A week of clips", "from every episode."],
-    intro: "Upload the full episode or paste its YouTube link. CLIPFORGE transcribes the whole conversation, finds the moments that stand on their own, and keeps whoever is talking in the frame.",
+    intro: "Upload the full episode or paste its YouTube link. Hilitr transcribes the whole conversation, finds the moments that stand on their own, and keeps whoever is talking in the frame.",
     clips: [
       { caption: "We almost shut it down", lit: "shut it down", plate: "red", tc: "00:04:52", score: 8.1 },
       { caption: "Nobody reads the manual", lit: "manual", plate: "ink", tc: "00:31:07", score: 7.9 },
@@ -66,7 +66,7 @@ export const USE_CASE_DATA: UseCase[] = [
     slug: "education",
     label: "Education",
     title: ["The teaching moments,", "out of the lecture."],
-    intro: "An hour-long lecture usually holds a handful of explanations that stand on their own. CLIPFORGE finds them, keeps the slides in view, and gives you captions students can read anywhere.",
+    intro: "An hour-long lecture usually holds a handful of explanations that stand on their own. Hilitr finds them, keeps the slides in view, and gives you captions students can read anywhere.",
     clips: [
       { caption: "Say it in one sentence", lit: "one", plate: "paper", tc: "00:08:15", score: 6.9 },
       { caption: "That's the whole trick", lit: "whole trick", plate: "cobalt", tc: "00:28:36", score: 7.6 },

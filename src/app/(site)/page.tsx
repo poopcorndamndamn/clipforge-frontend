@@ -11,7 +11,7 @@ import { Steps } from "@/components/site/landing/steps";
 
 export const metadata: Metadata = {
   title: "Turn long video into short clips",
-  description: "Upload an hour-long recording and CLIPFORGE transcribes it, finds the best moments, lets you edit captions and framing, and exports finished MP4s.",
+  description: "Upload an hour-long recording and Hilitr transcribes it, finds the best moments, lets you edit captions and framing, and exports finished MP4s.",
 };
 
 export default function Landing() {

@@ -1,5 +1,5 @@
 /**
- * Talks to the CLIPFORGE helper that runs on THIS computer (deploy/laptop/local_bridge.py in the backend repo).
+ * Talks to the Hilitr helper that runs on THIS computer (deploy/laptop/local_bridge.py in the backend repo).
  *
  * The helper downloads a YouTube link on the user's own connection and this page reads the finished video from it over the
  * loopback address, then processes it like a file picked from disk ("On this device"). Nothing is uploaded to a server, so an

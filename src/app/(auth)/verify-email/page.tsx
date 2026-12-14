@@ -43,7 +43,7 @@ function Verify() {
               <CheckCircle2 className="size-5 text-success" /> Your email is confirmed.
             </p>
             <Button asChild variant="primary" className="w-full">
-              <Link href="/dashboard">Open CLIPFORGE</Link>
+              <Link href="/dashboard">Open Hilitr</Link>
             </Button>
           </div>
         )}

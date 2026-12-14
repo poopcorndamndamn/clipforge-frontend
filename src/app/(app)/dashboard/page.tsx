@@ -119,7 +119,7 @@ export default function OverviewPage() {
           <Panel className="lg:col-span-6">
             <PanelHeader title="Recent projects" actions={<Button asChild variant="ghost" size="sm"><Link href="/projects">View all</Link></Button>} />
             {data.recent_projects.length === 0 ? (
-              <EmptyState compact icon={FolderPlus} title="No projects yet" description="Create one, upload a video, and let CLIPFORGE find the best moments." className="m-4 border-0" action={<Button variant="primary" size="sm" onClick={() => setNewProject(true)}>New project</Button>} />
+              <EmptyState compact icon={FolderPlus} title="No projects yet" description="Create one, upload a video, and let Hilitr find the best moments." className="m-4 border-0" action={<Button variant="primary" size="sm" onClick={() => setNewProject(true)}>New project</Button>} />
             ) : (
               <ul className="divide-y divide-border">
                 {data.recent_projects.map((p) => (

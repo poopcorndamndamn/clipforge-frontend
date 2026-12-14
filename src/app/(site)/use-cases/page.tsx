@@ -6,7 +6,7 @@ import { CtaBand } from "@/components/site/product/kit";
 import { Line, RiseLines } from "@/components/site/product/reveal";
 import { USE_CASE_DATA } from "@/components/site/product/use-cases";
 
-export const metadata: Metadata = { title: "Use cases", description: "How podcasts, agencies, educators and creators use CLIPFORGE to turn long recordings into short clips." };
+export const metadata: Metadata = { title: "Use cases", description: "How podcasts, agencies, educators and creators use Hilitr to turn long recordings into short clips." };
 
 export default function UseCasesIndex() {
   return (

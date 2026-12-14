@@ -48,7 +48,7 @@ export function SessionProvider({ children, fallback }: { children: ReactNode; f
     return (
       <div className="grid min-h-screen place-items-center p-6 text-center">
         <div className="max-w-sm space-y-3">
-          <h1 className="text-lg font-semibold">Can&apos;t reach CLIPFORGE</h1>
+          <h1 className="text-lg font-semibold">Can&apos;t reach Hilitr</h1>
           <p className="text-muted">{errorMessage(me.error)}</p>
           <button className="h-9 rounded-lg border border-border bg-surface-2 px-4 hover:bg-surface-3" onClick={() => me.refetch()}>
             Try again

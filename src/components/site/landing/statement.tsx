@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "./motion";
 
 const TEXT =
-  "Nobody has an afternoon to scrub through an hour of footage for forty good seconds. CLIPFORGE reads the whole recording, word by word, finds where it comes alive, and cuts it into clips built for the feed: captioned, framed on whoever is talking, ready to post.";
+  "Nobody has an afternoon to scrub through an hour of footage for forty good seconds. Hilitr reads the whole recording, word by word, finds where it comes alive, and cuts it into clips built for the feed: captioned, framed on whoever is talking, ready to post.";
 const LIT = new Set(["forty", "good", "seconds.", "comes", "alive,"]);
 
 /** The idea, read at the pace you scroll. Screen readers get the sentence whole; the split words are decorative. */
