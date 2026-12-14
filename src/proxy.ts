@@ -22,10 +22,11 @@ export function proxy(request: NextRequest) {
   }
 
   // A fresh nonce per request, threaded two ways: into the CSP response header (as 'nonce-<value>' in script-src)
-  // and into an x-nonce request header. Next.js reads the nonce back out of the CSP header itself and applies it to
-  // the inline bootstrap/hydration scripts it generates, so nothing else needs to change for those; the root
-  // layout's one hand-written script is allow-listed separately, by content hash (see src/lib/csp.ts), so it
-  // doesn't need the request header at all and every ordinary page stays statically prerenderable.
+  // and into an x-nonce request header. The root layout reads the latter via next/headers() and both stamps it on
+  // its own inline script AND, by doing that dynamic read, gets Next.js to apply the same value to the inline
+  // bootstrap/hydration scripts Next generates itself -- without that read, Next has no way to learn the nonce and
+  // those scripts render with none at all, so a strict CSP blocks them (confirmed by hand). The unavoidable cost:
+  // every page under that layout is forced into dynamic (non-prerendered) rendering.
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

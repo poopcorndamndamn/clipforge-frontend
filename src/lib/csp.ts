@@ -5,9 +5,11 @@
 // fails the moment the two stop matching.
 const isProd = process.env.NODE_ENV === "production";
 
-// The root layout's one hand-written inline script (see intro-seen-script.ts) is static, so it gets an exact-content
-// hash instead of the nonce: that keeps every ordinary page fully static/prerenderable (a nonce would force every
-// page that reads it into dynamic rendering).
+// Belt-and-suspenders for the root layout's one hand-written inline script (see intro-seen-script.ts): it already
+// carries the request's nonce (see layout.tsx), but its content is also static, so it's allow-listed by exact hash
+// too. Note this does NOT make the app statically prerenderable -- layout.tsx has to call next/headers() to learn
+// the nonce so Next can stamp it onto its own generated inline scripts (hydration/RSC payload), and that alone
+// forces every page under it into dynamic rendering, independently of this hash.
 const INTRO_SEEN_HASH = "'sha256-KSfvHyY5kfSIdin93SxF/1QFiUG/4mfBupbGVErlBTY='";
 
 // If media is served from S3 via presigned URLs, list that origin (space separated) so the browser may load it.

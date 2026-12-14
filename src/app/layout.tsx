@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "@fontsource-variable/inter-tight";
@@ -12,13 +13,17 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading headers() here is what makes Next.js apply this same nonce to the inline RSC-hydration scripts it
+  // generates itself -- without some dynamic API read in the tree, it has no way to learn the value set in
+  // src/proxy.ts and renders those scripts with no nonce at all, so a strict CSP blocks them outright (confirmed by
+  // hand: that's exactly what happened before this was added back). The unavoidable cost is that this forces every
+  // page under this layout -- i.e. the whole app -- into dynamic (non-prerendered) rendering.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
-        {/* CSP allows this exact script by content hash (src/lib/csp.ts), not by nonce, so this page stays fully
-            static/prerenderable — see intro-seen-script.ts before editing the string below. */}
-        <script dangerouslySetInnerHTML={{ __html: INTRO_SEEN }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: INTRO_SEEN }} />
       </head>
       <body>
         <Providers>{children}</Providers>
