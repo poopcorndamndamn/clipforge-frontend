@@ -34,6 +34,8 @@ export interface LocalTask {
   etaS: number | null;
   error?: string;
   href?: string;
+  /** Analysis only: how many clips were found, set the moment the suggestions are saved (the crops may still be refined after). */
+  clips?: number;
 }
 
 interface Work {
@@ -90,7 +92,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
   }, [busy]);
 
   const findSpeaker = useCallback(async (clip: Clip, src: VideoSource, signal?: AbortSignal): Promise<Clip> => {
-    const found = await detectFaces(src, clip.start_s, clip.end_s, { signal });
+    const found = await detectFaces(src, clip.start_s, clip.end_s, { signal, onNote: (note) => toast.message(note, { id: "object-finder-note" }) });
     return api.post<Clip>(`/clips/${clip.id}/framing`, { width: found.width, height: found.height, samples: found.samples });
   }, []);
 
@@ -142,20 +144,32 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             silences: result.silences,
             scenes: result.scenes,
           });
-          // The suggestions are saved; now look for the speaker in each one so the 9:16 crop can follow them. The clips are
-          // already usable, so a failure here (no WebAssembly, a hiccup) only means a plain centre crop, never a failed analysis.
+          // The suggestions are saved: say so now, on this page, before the slower crop work below. The clips are already usable.
+          let suggested: Clip[] = [];
           try {
-            const suggested = (await api.get<Clip[]>(`/clips?asset_id=${asset.id}`)).filter((c) => c.status === "suggested" && !c.framing);
-            for (const [n, clip] of suggested.entries()) {
+            suggested = (await api.get<Clip[]>(`/clips?asset_id=${asset.id}`)).filter((c) => c.status === "suggested");
+          } catch (e) {
+            console.warn("Could not list the new clips:", e); // the banner then just says "ready" without a number
+          }
+          void refresh();
+          patch(id, { stage: "working", fraction: 1, clips: suggested.length, detail: "Making each crop follow the people", etaS: null });
+          toast.success(suggested.length ? `${suggested.length} clip${suggested.length === 1 ? " is" : "s are"} ready from “${asset.title}”` : `“${asset.title}” is ready`, {
+            description: "You can preview them now. The crops keep getting smarter in the background.",
+            id: `clips-ready:${asset.id}`,
+          });
+          // Now look for people and the speaker in each clip so the 9:16 crop can follow them. A failure here (no WebAssembly,
+          // a hiccup) only means a plain centre crop, never a failed analysis.
+          try {
+            const todo = suggested.filter((c) => !c.framing);
+            for (const [n, clip] of todo.entries()) {
               if (ctl.signal.aborted) break;
-              patch(id, { stage: "working", fraction: 1, detail: `Looking for the speaker in clip ${n + 1} of ${suggested.length}`, etaS: null });
+              patch(id, { stage: "working", fraction: n / todo.length, detail: `Finding the people and the speaker in clip ${n + 1} of ${todo.length}`, etaS: null });
               await findSpeaker(clip, src, ctl.signal);
             }
           } catch (e) {
             if (!isCancelled(e)) console.warn("Speaker analysis skipped:", e);
           }
-          patch(id, { stage: "done", detail: `${result.segments.length} phrases transcribed on your device` });
-          toast.success(`“${asset.title}” is ready: transcript and clip suggestions saved.`);
+          patch(id, { stage: "done", fraction: 1, clips: suggested.length, detail: `${suggested.length} clips ready · ${result.segments.length} phrases transcribed on your device` });
         } catch (e) {
           const message = isCancelled(e) ? "Analysis was cancelled" : errorMessage(e);
           // Tell the server so the video stops showing as "processing"; the user can simply run the analysis again.

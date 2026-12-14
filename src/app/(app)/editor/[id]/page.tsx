@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
+import { ArrowLeft, Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, ScanSearch, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +24,9 @@ import { api } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { useLocalWork } from "@/lib/local/work";
+import { useLiveFinds } from "@/lib/local/use-live-finds";
+import { DetectionBoxes } from "@/components/app/detection-boxes";
+import type { FrameFinds } from "@/lib/local/faces";
 import { ASPECTS, EXPORT_STATUS } from "@/lib/constants";
 import { type FocusTrack, activeTrack, focusAt } from "@/lib/framing";
 import { cropFractions, focusFromPointer } from "@/lib/reframe";
@@ -133,6 +136,8 @@ export default function ClipEditorPage() {
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
   const [view, setView] = useState<"reframed" | "source">("reframed");
+  const [showFinds, setShowFinds] = useState(true);
+  const live = useLiveFinds(video, view === "source" && showFinds && !!source.previewUrl);
   const startRef = useRef(0);
   const endRef = useRef(0);
   const loopRef = useRef(true);
@@ -351,6 +356,12 @@ export default function ClipEditorPage() {
                 <TabsContent value="reframed" forceMount className="hidden" />
                 <TabsContent value="source" forceMount className="hidden" />
               </Tabs>
+              {view === "source" && (
+                <Button variant="ghost" size="sm" aria-pressed={showFinds} onClick={() => setShowFinds((v) => !v)} data-testid="toggle-detections">
+                  <ScanSearch className="size-4" />
+                  {showFinds ? (live.status === "loading" ? "Loading people finder…" : live.status === "unavailable" ? "People finder unavailable" : "Showing people & objects") : "Show people & objects"}
+                </Button>
+              )}
               <span className="label hidden items-center gap-2 text-subtle sm:flex">
                 <span className={cn("size-1.5 rounded-full", playing ? "rec-dot" : "bg-border-strong")} />
                 {playing ? "Playing" : "Preview approximates the final render"}
@@ -373,6 +384,7 @@ export default function ClipEditorPage() {
               lookBox={cardBoxColor(opts.highlight)}
               playhead={playhead}
               track={followTrack}
+              finds={showFinds ? live.finds : null}
               onFocus={(f) => update(f)}
               canEdit={canEdit}
               onTime={(t) => {
@@ -951,6 +963,7 @@ function Stage({
   lookBox,
   playhead,
   track,
+  finds,
   onFocus,
   canEdit,
   onTime,
@@ -969,6 +982,8 @@ function Stage({
   lookBox: string;
   playhead: number;
   track: FocusTrack | null;
+  /** People and things found in the current picture, drawn over the source view. */
+  finds: FrameFinds | null;
   onFocus: (f: { focus_x: number; focus_y: number }) => void;
   canEdit: boolean;
   onTime: (t: number) => void;
@@ -1083,9 +1098,10 @@ function Stage({
             aria-label="Drag to position the crop window"
           >
             <div className="absolute inset-0 bg-black/60" style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${frac.x * 100}% ${frac.y * 100}%,${frac.x * 100}% ${(frac.y + frac.h) * 100}%,${(frac.x + frac.w) * 100}% ${(frac.y + frac.h) * 100}%,${(frac.x + frac.w) * 100}% ${frac.y * 100}%,${frac.x * 100}% ${frac.y * 100}%)` }} />
-            <div className="absolute rounded-sm border-2 border-accent shadow-[0_0_0_1px_#000]" style={{ left: `${frac.x * 100}%`, top: `${frac.y * 100}%`, width: `${frac.w * 100}%`, height: `${frac.h * 100}%` }} />
+            <div className="absolute rounded-sm border-2 border-white shadow-[0_0_0_1px_#000]" style={{ left: `${frac.x * 100}%`, top: `${frac.y * 100}%`, width: `${frac.w * 100}%`, height: `${frac.h * 100}%` }} />
           </div>
         )}
+        {!reframed && finds && <DetectionBoxes finds={finds} aspect={srcAspect} />}
         {reframed && showTitle && (
           <div className="pointer-events-none absolute inset-x-0 top-[7%] flex justify-center px-[6%]">
             <span className="rounded-md bg-black/65 px-3 py-1.5 text-center font-bold leading-tight text-white" style={{ fontSize: Math.max(11, 60 * scale) }}>

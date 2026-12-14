@@ -39,6 +39,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { api, errorMessage } from "@/lib/api";
 import { probeSource } from "@/lib/local/probe";
 import { useVideoSource } from "@/lib/local/use-video-source";
+import { AnalysisBanner } from "@/components/app/analysis-banner";
 import { useLocalWork } from "@/lib/local/work";
 import { scoreVisual, topicToSee } from "@/lib/local/visual";
 import { ASSET_STATUS, STEP_LABELS, STEP_ORDER } from "@/lib/constants";
@@ -293,6 +294,7 @@ export default function MediaDetailPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {/* player */}
+          <AnalysisBanner assetId={id} onReview={() => document.getElementById("suggested-moments")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
           {waitingForLink && (
             <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-surface-2 px-6 text-center">
               {a.status === "importing" ? (
@@ -489,7 +491,7 @@ export default function MediaDetailPage() {
                   description={processing ? "Suggestions appear here as soon as the ranking step finishes." : a.status === "ready" ? "Everything has been reviewed or dismissed. Regenerate suggestions from the ••• menu." : "Process the source to rank clip-worthy moments using the transcript, scenes and audio."}
                 />
               ) : (
-                <ul className="space-y-3">
+                <ul id="suggested-moments" className="scroll-mt-24 space-y-3">
                   {suggested.map((c, i) => (
                     <li key={c.id} className="group rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-border-strong">
                       <div className="flex flex-wrap items-start gap-4">

@@ -67,6 +67,28 @@ export async function rememberSource(assetId: string, picked: PickedVideo): Prom
   if (picked.handle) await idb("readwrite", (s) => s.put(picked.handle, assetId));
 }
 
+/**
+ * Keeps a copy of a video that exists nowhere else on this computer (one the helper just downloaded from YouTube) inside the
+ * browser's own storage, so clip previews and renders still work after a reload. Returns false when the browser refuses
+ * (private window, storage full): the video then lives only in this tab, as before. A video the user picked from their own
+ * disk is never copied: they still have the original.
+ */
+export async function keepCopy(assetId: string, file: File): Promise<boolean> {
+  memory.set(assetId, file);
+  try {
+    await navigator.storage?.persist?.(); // asks the browser not to evict it when disk space runs low; a "no" is fine
+    const stored = await idb("readwrite", (s) => s.put(file, assetId));
+    return stored !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+/** True when the value read back from the store is a stored video (not a file handle). */
+function isStoredFile(v: unknown): v is File {
+  return typeof Blob !== "undefined" && v instanceof Blob && typeof (v as File).name === "string";
+}
+
 export function rememberFile(assetId: string, file: File): void {
   memory.set(assetId, file);
 }
@@ -75,7 +97,12 @@ export function rememberFile(assetId: string, file: File): void {
 export async function recallFile(assetId: string, opts: { allowPrompt: boolean }): Promise<File | null> {
   const mem = memory.get(assetId);
   if (mem) return mem;
-  const handle = (await idb<PermissionedHandle>("readonly", (s) => s.get(assetId) as IDBRequest<PermissionedHandle>)) ?? null;
+  const stored = (await idb<unknown>("readonly", (s) => s.get(assetId))) ?? null;
+  if (isStoredFile(stored)) {
+    memory.set(assetId, stored);
+    return stored;
+  }
+  const handle = (stored as PermissionedHandle | null) ?? null;
   if (!handle) return null;
   try {
     let perm = (await handle.queryPermission?.({ mode: "read" })) ?? "prompt";

@@ -5,9 +5,8 @@
  * and mouth openings (numbers) are sent to the API, which matches the lips to the transcript to find who is speaking.
  */
 import { type VideoSource, openInput } from "./source";
+import { type FaceRow, type ObjectRow, carryForward, liftGrid, withPeople } from "./objects";
 import { TH, TW, type Thumb, cutScore, interestMap, thumbFromRgba, toCells } from "./subject";
-
-type FaceRow = [number, number, number, number | null];
 
 export interface FaceSamples {
   width: number;
@@ -61,42 +60,49 @@ const SAMPLE_HZ = 3;
 const MAX_SAMPLES = 360;
 const WORKERS = 2;
 const FRAME_LONG_SIDE = 854;
+/** People and things are looked for on every 2nd sample at most (about 1.5 times a second), and only while the finder is free. */
+const OBJECT_EVERY = 2;
+const OBJECT_LONG_SIDE = 480;
 
-class FaceWorker {
+/** A detector running in its own worker (faces, or people and objects): frames go in as pixels, rows of numbers come out. */
+class ModelWorker<Row> {
   private nextId = 1;
-  private readonly pending = new Map<number, { resolve: (f: FaceRow[]) => void; reject: (e: Error) => void }>();
+  private readonly pending = new Map<number, { resolve: (rows: Row[]) => void; reject: (e: Error) => void }>();
 
-  private constructor(private readonly worker: Worker) {
+  private constructor(
+    private readonly worker: Worker,
+    private readonly reply: "faces" | "objects",
+  ) {
     worker.onmessage = (e: MessageEvent) => {
-      const m = e.data as { type: string; id?: number; faces?: FaceRow[]; message?: string };
+      const m = e.data as { type: string; id?: number; message?: string } & Record<string, unknown>;
       if (m.id === undefined) return;
       const p = this.pending.get(m.id);
       this.pending.delete(m.id);
-      if (m.type === "faces") p?.resolve(m.faces ?? []);
-      else if (m.type === "error") p?.reject(new Error(m.message ?? "Face detection failed"));
+      if (m.type === this.reply) p?.resolve((m[this.reply] as Row[] | undefined) ?? []);
+      else if (m.type === "error") p?.reject(new Error(m.message ?? "Detection failed"));
     };
   }
 
-  static boot(): Promise<FaceWorker> {
+  static boot<Row>(url: string, reply: "faces" | "objects", what: string): Promise<ModelWorker<Row>> {
     return new Promise((resolve, reject) => {
-      const worker = new Worker("/local/face.worker.js", { type: "module" });
+      const worker = new Worker(url, { type: "module" });
       worker.onerror = (e) => {
         worker.terminate();
-        reject(new Error(e.message || "The face finder crashed while starting"));
+        reject(new Error(e.message || `The ${what} finder crashed while starting`));
       };
       worker.onmessage = (e: MessageEvent) => {
         const m = e.data as { type: string; message?: string };
-        if (m.type === "ready") resolve(new FaceWorker(worker));
+        if (m.type === "ready") resolve(new ModelWorker<Row>(worker, reply));
         else if (m.type === "error") {
           worker.terminate();
-          reject(new Error(m.message ?? "Could not load the face model"));
+          reject(new Error(m.message ?? `Could not load the ${what} model`));
         }
       };
       worker.postMessage({ type: "load" });
     });
   }
 
-  detect(rgba: ArrayBuffer, w: number, h: number): Promise<FaceRow[]> {
+  detect(rgba: ArrayBuffer, w: number, h: number): Promise<Row[]> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
@@ -111,6 +117,21 @@ class FaceWorker {
   }
 }
 
+const bootFaceWorker = () => ModelWorker.boot<FaceRow>("/local/face.worker.js", "faces", "face");
+const bootObjectWorker = () => ModelWorker.boot<ObjectRow>("/local/object.worker.js", "objects", "object");
+
+/** The frame as pixels, shrunk so its long side is at most `longSide` (the object model resizes anyway, so smaller is just faster). */
+function shrunkPixels(source: HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement, sw: number, sh: number, longSide: number): { rgba: ArrayBuffer; w: number; h: number } {
+  const k = Math.min(1, longSide / Math.max(sw, sh));
+  const w = Math.max(32, Math.round(sw * k));
+  const h = Math.max(32, Math.round(sh * k));
+  const small = new OffscreenCanvas(w, h);
+  const ctx = small.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, w, h);
+  return { rgba: ctx.getImageData(0, 0, w, h).data.buffer as ArrayBuffer, w, h };
+}
+
 /** The sample times for [startS, endS]: evenly spaced, about SAMPLE_HZ per second. */
 export function sampleTimes(startS: number, endS: number): number[] {
   const span = Math.max(endS - startS, 0.1);
@@ -118,9 +139,15 @@ export function sampleTimes(startS: number, endS: number): number[] {
   return Array.from({ length: count }, (_, k) => Math.round((startS + (span * k) / (count - 1)) * 1000) / 1000);
 }
 
-export async function detectFaces(src: VideoSource, startS: number, endS: number, opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void } = {}): Promise<FaceSamples> {
+export async function detectFaces(
+  src: VideoSource,
+  startS: number,
+  endS: number,
+  opts: { signal?: AbortSignal; onProgress?: (fraction: number) => void; onNote?: (note: string) => void } = {},
+): Promise<FaceSamples & { people: number }> {
   const input = await openInput(src);
-  const workers: FaceWorker[] = [];
+  const workers: ModelWorker<FaceRow>[] = [];
+  let objectWorker: ModelWorker<ObjectRow> | null = null;
   try {
     const track = await input.getPrimaryVideoTrack();
     if (!track) throw new Error("This file has no video track.");
@@ -133,8 +160,20 @@ export async function detectFaces(src: VideoSource, startS: number, endS: number
     const sink = new CanvasSink(track, { width: w, height: h, fit: "fill" });
     const times = sampleTimes(startS, endS);
 
-    workers.push(...(await Promise.all(Array.from({ length: WORKERS }, () => FaceWorker.boot()))));
+    const [booted, objects] = await Promise.all([
+      Promise.all(Array.from({ length: WORKERS }, bootFaceWorker)),
+      // The object finder is a bonus: if its model cannot be loaded (offline the first time) the faces still work.
+      bootObjectWorker().catch((e: unknown) => {
+        console.warn("Object finder skipped:", e);
+        opts.onNote?.("People and objects were not looked for: their model could not be loaded");
+        return null;
+      }),
+    ]);
+    workers.push(...booted);
+    objectWorker = objects;
     const idle = [...workers];
+    const objectRows: (ObjectRow[] | undefined)[] = times.map(() => undefined);
+    let objectJob: Promise<void> | null = null;
     const samples: FaceSamples["samples"] = times.map((t) => ({ t, faces: [] }));
     const thumbs: (Thumb | null)[] = times.map(() => null);
     const running = new Set<Promise<void>>();
@@ -149,6 +188,22 @@ export async function detectFaces(src: VideoSource, startS: number, endS: number
       const ctx = (frame.canvas as HTMLCanvasElement | OffscreenCanvas).getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
       const pixels = ctx.getImageData(0, 0, w, h);
       thumbs[i] = toThumb(frame.canvas as HTMLCanvasElement | OffscreenCanvas);
+      if (objectWorker && !objectJob && i % OBJECT_EVERY === 0) {
+        const o = shrunkPixels(frame.canvas as HTMLCanvasElement | OffscreenCanvas, w, h, OBJECT_LONG_SIDE);
+        const finder = objectWorker;
+        const mine: Promise<void> = finder
+          .detect(o.rgba, o.w, o.h)
+          .then((rows) => {
+            objectRows[i] = rows;
+          })
+          .catch((e: unknown) => {
+            if (!opts.signal?.aborted) console.warn("Object finder failed on one picture:", e); // one bad picture must not stop the clip
+          })
+          .finally(() => {
+            if (objectJob === mine) objectJob = null;
+          });
+        objectJob = mine;
+      }
       const job: Promise<void> = worker
         .detect(pixels.data.buffer as ArrayBuffer, w, h)
         .then((faces) => {
@@ -162,10 +217,54 @@ export async function detectFaces(src: VideoSource, startS: number, endS: number
       running.add(job);
     }
     await Promise.all(running);
+    if (objectJob) await objectJob;
     addActionMaps(samples, thumbs);
-    return { width, height, samples };
+    // Fold in what the object finder saw: a stand-in face for a person whose face is hidden, and the action map lifted on subjects.
+    let people = 0;
+    const around = carryForward(objectRows);
+    samples.forEach((sample, i) => {
+      const seen = around[i];
+      if (!seen) return;
+      const before = sample.faces.length;
+      sample.faces = withPeople(sample.faces as FaceRow[], seen);
+      if (sample.faces.length > before || seen.some((o) => o[0] === "person")) people++;
+      const lifted = liftGrid(sample.grid, seen);
+      if (lifted) sample.grid = lifted;
+    });
+    return { width, height, samples, people };
   } finally {
     for (const wk of workers) wk.dispose();
+    objectWorker?.dispose();
     input.dispose();
   }
+}
+
+/** What one picture holds, for showing on screen: faces (centre x, centre y, height) and things (label, confidence, box), all as fractions. */
+export interface FrameFinds {
+  faces: FaceRow[];
+  objects: ObjectRow[];
+}
+
+export interface FrameDetector {
+  /** Looks at what the video element shows right now. */
+  look(video: HTMLVideoElement): Promise<FrameFinds>;
+  dispose(): void;
+}
+
+/** One face finder and one object finder, kept running so the editor can show what CLIPFORGE sees while the video plays or is paused. */
+export async function bootFrameDetector(): Promise<FrameDetector> {
+  const [faces, objects] = await Promise.all([bootFaceWorker(), bootObjectWorker()]);
+  return {
+    async look(video) {
+      if (video.readyState < 2 || !video.videoWidth) return { faces: [], objects: [] };
+      const f = shrunkPixels(video, video.videoWidth, video.videoHeight, 640);
+      const o = shrunkPixels(video, video.videoWidth, video.videoHeight, OBJECT_LONG_SIDE);
+      const [foundFaces, foundObjects] = await Promise.all([faces.detect(f.rgba, f.w, f.h), objects.detect(o.rgba, o.w, o.h)]);
+      return { faces: foundFaces, objects: foundObjects };
+    },
+    dispose() {
+      faces.dispose();
+      objects.dispose();
+    },
+  };
 }
