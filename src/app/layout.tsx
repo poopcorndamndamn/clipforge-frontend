@@ -3,6 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "@fontsource-variable/inter-tight";
 import { Providers } from "@/components/providers";
+import { INTRO_SEEN } from "@/lib/intro-seen-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,13 +12,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };
 
-// Runs while the page parses: a later page load in the same tab skips the landing slate and starts the hero at once.
-const INTRO_SEEN = `try{if(sessionStorage.getItem("cf-intro")){document.documentElement.dataset.intro="seen"}else{sessionStorage.setItem("cf-intro","1")}}catch(e){}`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
+        {/* CSP allows this exact script by content hash (src/lib/csp.ts), not by nonce, so this page stays fully
+            static/prerenderable — see intro-seen-script.ts before editing the string below. */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_SEEN }} />
       </head>
       <body>
