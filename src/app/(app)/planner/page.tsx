@@ -49,7 +49,7 @@ export default function PlannerPage() {
 
   return (
     <>
-      <PageHeader title="Post planner" description="Plan when each clip goes out. CLIPFORGE reminds you and opens the app to post from; it never posts for you." />
+      <PageHeader title="Post planner" description="Plan when each clip goes out. Hilitr reminds you and opens the app to post from; it never posts for you." />
       {q.isLoading ? (
         <SkeletonRows />
       ) : posts.length === 0 ? (

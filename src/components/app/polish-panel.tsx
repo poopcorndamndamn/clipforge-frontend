@@ -114,7 +114,7 @@ const WHEN_DEFAULT = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-/** Ready-to-post text for every platform, with a link to each platform's own upload page and a planner reminder. CLIPFORGE never posts for you. */
+/** Ready-to-post text for every platform, with a link to each platform's own upload page and a planner reminder. Hilitr never posts for you. */
 export function PostPackPanel({ clip }: { clip: Clip }) {
   const pack = useApiQuery<PostPack>(["post-pack", clip.id, clip.title], `/clips/${clip.id}/post-pack`);
   const [platform, setPlatform] = useState("tiktok");

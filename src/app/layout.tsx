@@ -6,7 +6,7 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "CLIPFORGE", template: "%s · CLIPFORGE" },
+  title: { default: "Hilitr", template: "%s · Hilitr" },
   description: "Turn long video into short clips: transcripts, AI-ranked moments, captions and MP4 exports.",
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };

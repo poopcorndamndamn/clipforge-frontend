@@ -431,7 +431,7 @@ function UploadDone({ asset, onClose }: { asset: Asset; onClose: () => void }) {
             </Link>
           </div>
         )}
-        <p className="text-[13.5px] text-muted">Next, process it: CLIPFORGE transcribes the whole recording, finds scenes and suggests the best moments. This runs in the background and you can leave the page.</p>
+        <p className="text-[13.5px] text-muted">Next, process it: Hilitr transcribes the whole recording, finds scenes and suggests the best moments. This runs in the background and you can leave the page.</p>
       </DialogBody>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>

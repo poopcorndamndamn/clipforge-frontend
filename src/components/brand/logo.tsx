@@ -10,12 +10,12 @@ export function Logo({ size = 28, className }: { size?: number; className?: stri
   );
 }
 
-/** Wordmark: the mark plus CLIPFORGE set in the display face. */
+/** Wordmark: the mark plus Hilitr set in the display face. */
 export function Wordmark({ size = 22, className }: { size?: number; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <Logo size={size} />
-      <span className="font-[family-name:var(--font-display)] text-[17px] font-bold tracking-[-0.02em]">CLIPFORGE</span>
+      <span className="font-[family-name:var(--font-display)] text-[17px] font-bold tracking-[-0.02em]">Hilitr</span>
     </span>
   );
 }

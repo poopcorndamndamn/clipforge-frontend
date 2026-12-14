@@ -36,7 +36,7 @@ export default function EditorPage() {
         <Detail
           index="03"
           title="Extras, without another app"
-          text="Add intro and outro cards in your brand colour, music made by CLIPFORGE so there is nothing to license (or your own track), a voice-over in a free local voice, a dub into another language, and B-roll cutaways to free CC0 photos that match what is being said."
+          text="Add intro and outro cards in your brand colour, music made by Hilitr so there is nothing to license (or your own track), a voice-over in a free local voice, a dub into another language, and B-roll cutaways to free CC0 photos that match what is being said."
           points={["Enhance: denoise and sharpen soft footage", "Eye contact: nudges eyes back to the camera", "Look extras render on the server"]}
           visual={<ExtrasVisual />}
         />
@@ -54,7 +54,7 @@ export default function EditorPage() {
         ]}
         limits={[
           "It isn't a full NLE: no multi-track compositing or keyframed effects.",
-          "Your own music needs to be yours to use. CLIPFORGE's generated tracks need no licence.",
+          "Your own music needs to be yours to use. Hilitr's generated tracks need no licence.",
           "Dubbing works best on one clear speaker.",
         ]}
       />

@@ -138,7 +138,7 @@ export function ExtrasPanel({ clip, onChanged }: { clip: Clip; onChanged: (c: Cl
           )}
         </Section>
 
-        <Section icon={<Music className="size-4" />} title="Music" hint="Made by CLIPFORGE, so there is nothing to license. Or add your own track (you need the right to use it).">
+        <Section icon={<Music className="size-4" />} title="Music" hint="Made by Hilitr, so there is nothing to license. Or add your own track (you need the right to use it).">
           <div className="flex gap-2">
             <Select value={ex.music?.style ?? "none"} onValueChange={(v) => save.mutate({ music: v === "none" ? null : { style: v, volume: ex.music?.volume ?? 0.35 } })}>
               <SelectTrigger aria-label="Music">

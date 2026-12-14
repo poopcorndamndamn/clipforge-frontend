@@ -74,7 +74,7 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-6 text-center text-[13px] text-muted">
-        New to CLIPFORGE?{" "}
+        New to Hilitr?{" "}
         <Link href="/register" className="font-medium text-accent-strong hover:underline">
           Create an account
         </Link>

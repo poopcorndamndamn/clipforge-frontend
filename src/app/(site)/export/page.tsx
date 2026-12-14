@@ -30,13 +30,13 @@ export default function ExportPage() {
           flip
           index="02"
           title="Post it, with the words ready"
-          text="CLIPFORGE writes a caption and hashtags from what the clip actually says, for each platform and within its length, plus a few draft hooks. Copy, tweak and open the app to post."
+          text="Hilitr writes a caption and hashtags from what the clip actually says, for each platform and within its length, plus a few draft hooks. Copy, tweak and open the app to post."
           visual={<PostItVisual />}
         />
         <Detail
           index="03"
           title="Plan the week"
-          text="Put each clip on a day in the post planner. When it's time, CLIPFORGE reminds you and opens the app to post from. Mark it posted once it's out."
+          text="Put each clip on a day in the post planner. When it's time, Hilitr reminds you and opens the app to post from. Mark it posted once it's out."
           visual={<PlannerVisual />}
         />
       </DetailSection>

@@ -27,7 +27,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         </div>
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,var(--bg)_6%,rgb(10_10_10/0.55)_40%,rgb(10_10_10/0.55)_62%,var(--bg)_94%)]" />
         <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-          <Link href="/" aria-label="CLIPFORGE home" className="self-start">
+          <Link href="/" aria-label="Hilitr home" className="self-start">
             <Wordmark size={24} />
           </Link>
           <div className="max-w-lg">
@@ -46,13 +46,13 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         </div>
       </aside>
       <main className="flex min-h-screen flex-col bg-surface px-6 py-8 sm:px-10">
-        <Link href="/" aria-label="CLIPFORGE home" className="self-start lg:hidden">
+        <Link href="/" aria-label="Hilitr home" className="self-start lg:hidden">
           <Wordmark size={22} />
         </Link>
         <div className="m-auto w-full max-w-sm py-10">
           <div className="mb-8 space-y-2">
             <p className="label flex items-center gap-2 text-subtle">
-              <span className="rec-dot" /> CLIPFORGE
+              <span className="rec-dot" /> Hilitr
             </p>
             <h1 className="display-md text-[clamp(2.1rem,3vw,2.6rem)]">{title}</h1>
             <p className="text-[14px] text-muted">{subtitle}</p>

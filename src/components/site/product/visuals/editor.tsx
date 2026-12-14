@@ -166,7 +166,7 @@ export function MakeItHitVisual() {
 export function ExtrasVisual() {
   const rows = [
     { icon: Film, t: "Intro and outro cards", h: "Your brand colour and logo, before and after", on: true },
-    { icon: Music, t: "Music", h: "Made by CLIPFORGE, nothing to license", on: true },
+    { icon: Music, t: "Music", h: "Made by Hilitr, nothing to license", on: true },
     { icon: Mic, t: "Voice-over", h: "A local voice speaks your text", on: false },
     { icon: Languages, t: "Dub into another language", h: "Translated, spoken in a local voice", on: false },
     { icon: ImageIcon, t: "B-roll", h: "Cutaways to free CC0 photos that match the words", on: true },

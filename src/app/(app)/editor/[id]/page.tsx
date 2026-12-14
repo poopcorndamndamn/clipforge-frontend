@@ -249,7 +249,7 @@ export default function ClipEditorPage() {
         let src = source.src;
         if (!src) {
           const r = await source.chooseFile();
-          if (!r.ok || !r.file) throw new Error(r.message ?? "Select the video file so CLIPFORGE can look for the speaker on your device.");
+          if (!r.ok || !r.file) throw new Error(r.message ?? "Select the video file so Hilitr can look for the speaker on your device.");
           src = { kind: "file", file: r.file };
         }
         return work.findSpeaker(clip!, src);

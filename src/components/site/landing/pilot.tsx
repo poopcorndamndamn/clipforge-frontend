@@ -33,7 +33,7 @@ export function Pilot() {
         <div className="mx-auto mt-20 grid max-w-5xl gap-12 border-t border-border pt-12 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div>
             <p className="max-w-xl text-[17px] leading-relaxed">
-              CLIPFORGE is open to pilot teams now. We help you deploy it where your footage lives and measure the hours it saves. There&apos;s no self-serve billing yet: pricing is agreed with each team.
+              Hilitr is open to pilot teams now. We help you deploy it where your footage lives and measure the hours it saves. There&apos;s no self-serve billing yet: pricing is agreed with each team.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild variant="primary" size="lg">

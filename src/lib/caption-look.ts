@@ -7,7 +7,7 @@ import { HIGHLIGHT_COLORS } from "./captions";
 /**
  * Caption looks drawn by this app on top of the server's caption layout (which words, when, which are lit).
  *
- * "card" is the look of the clip cards on the CLIPFORGE website: heavy Inter Tight capitals, tight tracking, and the lit
+ * "card" is the look of the clip cards on the Hilitr website: heavy Inter Tight capitals, tight tracking, and the lit
  * word or phrase set in a solid colour box with contrasting text. The editor preview and the on-device renderer both
  * draw it from this file, so what you see is what renders. The server renderer does not know it yet: a clip set to
  * Card renders on the server in the Viral style it is built on (the editor says so before you render).

@@ -1,6 +1,6 @@
 # Card caption style: server support
 
-The editor offers a sixth caption style, **Card**. It's the look of the clip cards on the CLIPFORGE website: heavy capitals, tight tracking, and the key word or phrase set in a solid colour box.
+The editor offers a sixth caption style, **Card**. It's the look of the clip cards on the Hilitr website: heavy capitals, tight tracking, and the key word or phrase set in a solid colour box.
 
 ## Where Card works today
 

@@ -1,6 +1,6 @@
 // Builds the PUBLIC WEBSITE ONLY as plain static files for GitHub Pages (output goes to ./out).
 //
-// GitHub Pages serves static files and nothing else, but the CLIPFORGE app needs a running server (accounts, projects, the
+// GitHub Pages serves static files and nothing else, but the Hilitr app needs a running server (accounts, projects, the
 // API). So this build keeps the marketing and legal pages (home, security, privacy, terms) and swaps everything that needs
 // the server for honest "not online yet" pages: sign in, create account and the contact form.
 //
@@ -25,7 +25,7 @@ if (process.env.GITHUB_ACTIONS !== "true" && process.env.PAGES_BUILD_IN_COPY !==
 const base = (process.env.PAGES_BASE_PATH || "").replace(/\/$/, "");
 const siteUrl = process.env.PAGES_SITE_URL || "";
 const contact = process.env.PAGES_CONTACT_EMAIL || "";
-const company = process.env.PAGES_COMPANY || "CLIPFORGE";
+const company = process.env.PAGES_COMPANY || "Hilitr";
 const at = (p) => join(root, p);
 const write = (p, text) => {
   mkdirSync(dirname(at(p)), { recursive: true });
@@ -46,7 +46,7 @@ export function ComingSoon({ title }: { title: string }) {
     <section className="mx-auto max-w-xl px-5 py-24 text-center">
       <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-4 leading-relaxed text-muted">
-        This is the public preview of the CLIPFORGE website. The app itself is not online yet, so there is nothing to sign in to. Read how it works, or get in touch to hear when it opens.
+        This is the public preview of the Hilitr website. The app itself is not online yet, so there is nothing to sign in to. Read how it works, or get in touch to hear when it opens.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button asChild variant="primary">
@@ -92,7 +92,7 @@ export default function Contact() {
       <h1 className="text-3xl font-semibold tracking-tight">Contact</h1>
       <p className="mt-4 leading-relaxed text-muted">
         {EMAIL ? (
-          <>Questions, feedback or want to hear when CLIPFORGE opens? Write to <a className="text-accent-strong underline underline-offset-2" href={"mailto:" + EMAIL}>{EMAIL}</a>.</>
+          <>Questions, feedback or want to hear when Hilitr opens? Write to <a className="text-accent-strong underline underline-offset-2" href={"mailto:" + EMAIL}>{EMAIL}</a>.</>
         ) : (
           <>The contact form needs a server and opens together with the app. Until then, this preview site cannot receive messages.</>
         )}

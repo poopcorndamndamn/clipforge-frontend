@@ -30,7 +30,7 @@ export default function CaptionsPage() {
           flip
           index="02"
           title="Colour, pace and entrance"
-          text="Choose the highlight colour, how many words sit on a line, and whether each line pops in, fades in or just appears. Emojis are on, off or left to CLIPFORGE. Your brand colour can replace the style's highlight on every clip."
+          text="Choose the highlight colour, how many words sit on a line, and whether each line pops in, fades in or just appears. Emojis are on, off or left to Hilitr. Your brand colour can replace the style's highlight on every clip."
           points={["Nine colours plus auto", "1 to 5 words per line", "Pop in, fade in or none"]}
           visual={<CaptionOptionsVisual />}
         />

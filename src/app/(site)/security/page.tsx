@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Security", description: "How CLIPFORGE protects your footage and your account." };
+export const metadata: Metadata = { title: "Security", description: "How Hilitr protects your footage and your account." };
 
 const SECTIONS = [
   {
@@ -31,7 +31,7 @@ const SECTIONS = [
     items: [
       "Exports are rendered on request and available only to the account that created them. Download and streaming links require a signed-in session.",
       "Deleting a video or project removes its clips, exports and stored files, and cancels any queued work for it.",
-      "Nothing is published automatically. CLIPFORGE produces files for you to download; it never posts to a platform on your behalf.",
+      "Nothing is published automatically. Hilitr produces files for you to download; it never posts to a platform on your behalf.",
     ],
   },
   {
@@ -68,7 +68,7 @@ export default function SecurityPage() {
       <p className="text-xs font-semibold uppercase tracking-wider text-accent-strong">Security overview</p>
       <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight">Designed so you can answer a client's due-diligence questions</h1>
       <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted">
-        CLIPFORGE handles your recordings, some of which belong to your clients. This page describes how the product behaves; where a protection depends on how you deploy it, we say so.
+        Hilitr handles your recordings, some of which belong to your clients. This page describes how the product behaves; where a protection depends on how you deploy it, we say so.
       </p>
       <div className="mt-12 space-y-6">
         {SECTIONS.map(({ icon: Icon, title, items }) => (
@@ -95,7 +95,7 @@ export default function SecurityPage() {
           <Eye className="size-4 text-warning" /> What we don't claim
         </h2>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          CLIPFORGE has not yet completed a third-party penetration test or a formal compliance certification (such as SOC 2 or ISO 27001). Uploaded files are not scanned for malware. Single sign-on and two-factor authentication are not available yet. If any of these are requirements for your organisation, tell us — it shapes our roadmap, and we'd rather you know now.
+          Hilitr has not yet completed a third-party penetration test or a formal compliance certification (such as SOC 2 or ISO 27001). Uploaded files are not scanned for malware. Single sign-on and two-factor authentication are not available yet. If any of these are requirements for your organisation, tell us — it shapes our roadmap, and we'd rather you know now.
         </p>
       </section>
       <div className="mt-10 flex flex-wrap gap-3">

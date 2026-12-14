@@ -8,7 +8,7 @@ const FACE = "#ffffff";
 const pct = (n: number) => `${Math.round(Math.max(0, Math.min(1, n)) * 1000) / 10}%`;
 
 /**
- * What CLIPFORGE sees in the current picture, drawn over the video: a box around every person and thing it recognises, and a
+ * What Hilitr sees in the current picture, drawn over the video: a box around every person and thing it recognises, and a
  * thin box around each face. Positions are fractions of the picture, so this sits on the video however large it is shown.
  * `aspect` is the picture's width divided by its height (a face is about as wide as 0.78 of its height).
  */

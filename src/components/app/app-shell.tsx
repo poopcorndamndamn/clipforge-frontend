@@ -70,7 +70,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useSession();
   return (
     <div className="flex h-full flex-col gap-4 p-3">
-      <Link href="/dashboard" className="flex items-center px-2 pt-2 pb-1" aria-label="CLIPFORGE overview">
+      <Link href="/dashboard" className="flex items-center px-2 pt-2 pb-1" aria-label="Hilitr overview">
         <Wordmark size={22} />
       </Link>
       <div className="min-h-0 flex-1 overflow-y-auto">

@@ -5,7 +5,7 @@ import { MomentsVisual, ViralVisual, WishesVisual } from "@/components/site/prod
 
 export const metadata: Metadata = {
   title: "AI clipping",
-  description: "CLIPFORGE reads a whole recording and ranks the moments worth clipping, each with a reason, a viral-meter estimate and your own instructions.",
+  description: "Hilitr reads a whole recording and ranks the moments worth clipping, each with a reason, a viral-meter estimate and your own instructions.",
 };
 
 export default function ClippingPage() {
@@ -15,7 +15,7 @@ export default function ClippingPage() {
         chapter="/clipping"
         label="01 · AI clipping"
         title={["Find the forty", "good seconds."]}
-        intro="CLIPFORGE reads the whole recording, word by word and shot by shot, and lifts out the moments worth posting. Each one is ranked, and each one says why it was picked."
+        intro="Hilitr reads the whole recording, word by word and shot by shot, and lifts out the moments worth posting. Each one is ranked, and each one says why it was picked."
         visual={<MomentsVisual />}
       />
       <DetailSection title={["Ranked, explained,", "and yours to steer"]} intro="Suggestions are spread across the whole recording, not bunched at the start, and you decide which ones ship.">

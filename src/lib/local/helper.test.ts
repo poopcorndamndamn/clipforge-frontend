@@ -52,7 +52,7 @@ function script(...replies: Reply[]) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("helperAvailable", () => {
-  it("is true when the CLIPFORGE helper answers", async () => {
+  it("is true when the Hilitr helper answers", async () => {
     script({ body: { app: "clipforge-helper", version: 1 } });
     expect(await helperAvailable({ fresh: true })).toBe(true);
   });
