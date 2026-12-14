@@ -169,9 +169,9 @@ export function SiteHeader() {
     <>
       <header className={cn("fixed inset-x-0 top-0 z-50 transition-colors duration-300", theme === "paper" && !open && "paper !bg-transparent")}>
         <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-3 px-4 md:px-6">
-          <Link href="/" className={cn(pill, "flex h-10 items-center gap-2 pl-2 pr-3.5 text-foreground")} aria-label={`${COMPANY} home`}>
-            <Logo size={22} />
-            <span className="font-[family-name:var(--font-display)] text-[15px] font-bold tracking-[-0.02em]">Hilitr</span>
+          <Link href="/" className={cn(pill, "flex h-11 items-center gap-3 pl-3.5 pr-5 text-foreground")} aria-label={`${COMPANY} home`}>
+            <Logo size={24} />
+            <span className="font-[family-name:var(--font-display)] text-[16px] font-bold tracking-[-0.01em]">Hilitr</span>
           </Link>
           <nav aria-label="Primary" className={cn(pill, "mx-auto hidden h-10 items-center px-1.5 lg:flex")}>
             {MENUS.map((m) => (
@@ -281,10 +281,9 @@ export function SiteFooter() {
         <FooterCol title="Company" links={[["Pilot programme", "/#pilot"], ["FAQ", "/#faq"], ["Contact", "/contact"], ["Sign in", "/login"]]} />
       </div>
       <div aria-hidden className="mx-auto max-w-[1400px] select-none overflow-hidden px-3 md:px-5">
-        <div className="display flex items-center justify-center gap-[0.04em] whitespace-nowrap text-[clamp(3.4rem,15.6vw,15.4rem)] leading-[0.8] tracking-[-0.06em]">
-          CLIPF
-          <Logo className="size-[0.72em] text-foreground" />
-          RGE
+        <div className="display flex items-center justify-center gap-[0.16em] whitespace-nowrap text-[clamp(3.4rem,19vw,18rem)] leading-[0.8] tracking-[-0.05em]">
+          <Logo className="size-[0.62em] text-foreground" />
+          HILITR
         </div>
       </div>
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-subtle md:px-8">
