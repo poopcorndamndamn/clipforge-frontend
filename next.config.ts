@@ -19,6 +19,10 @@ const GOOGLE_SIGNIN_SCRIPT = "https://accounts.google.com/gsi/client";
 const GOOGLE_SIGNIN_FRAME = "https://accounts.google.com/gsi/";
 const GOOGLE_SIGNIN_STYLE = "https://accounts.google.com/gsi/style";
 
+// The CLIPFORGE helper that runs on the visitor's own computer (deploy/laptop/local_bridge.py). It downloads a YouTube link and
+// the page reads the video straight from this one local address, so nothing is uploaded. Only this exact address and port.
+const LOCAL_HELPER = "http://127.0.0.1:47831";
+
 const csp = [
   "default-src 'self'",
   // Next.js inlines small bootstrap scripts; dev mode also needs eval for fast refresh.
@@ -28,7 +32,7 @@ const csp = [
   `style-src 'self' 'unsafe-inline' ${GOOGLE_SIGNIN_STYLE}`,
   `img-src 'self' data: blob: ${MEDIA_ORIGINS}`.trim(),
   `media-src 'self' blob: ${MEDIA_ORIGINS}`.trim(),
-  `connect-src 'self' blob: ${MODEL_HOSTS} ${GOOGLE_SIGNIN_FRAME} ${MEDIA_ORIGINS}${isProd ? "" : " ws: wss:"}`.trim(),
+  `connect-src 'self' blob: ${LOCAL_HELPER} ${MODEL_HOSTS} ${GOOGLE_SIGNIN_FRAME} ${MEDIA_ORIGINS}${isProd ? "" : " ws: wss:"}`.trim(),
   "font-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",

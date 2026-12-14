@@ -13,10 +13,10 @@ import { Field, Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
-import { probeSource } from "@/lib/local/probe";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
-import { detectImportLink, startLinkImport } from "@/lib/import-link";
-import { rememberSource } from "@/lib/local/source";
+import { canonicalYoutubeUrl, detectImportLink, startLinkImport } from "@/lib/import-link";
+import { addDeviceVideo, canImportOnDevice, importYoutubeOnDevice } from "@/lib/local/device-import";
+import { helperAvailable } from "@/lib/local/helper";
 import { useLocalWork } from "@/lib/local/work";
 import { abortRemembered, probeDuration, resumableUpload, type UploadProgress } from "@/lib/upload";
 import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
@@ -50,12 +50,14 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   const maxMinutes = limits.data?.max_video_minutes ?? 60;
   const EXTS = limits.data?.allowed_extensions ?? DEFAULT_EXTS;
 
+  const [helperOn, setHelperOn] = useState(false);
   useEffect(() => {
     if (!open) return;
     void detectCaps().then((c) => {
       setCaps(c);
       if (blockingReason(c)) setMode("server");
     });
+    void helperAvailable({ fresh: true }).then(setHelperOn);
   }, [open]);
 
   const [wishes, setWishes] = useState<Wishes>(emptyWishes);
@@ -71,23 +73,40 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
 
   const [link, setLink] = useState("");
   const [linkBusy, setLinkBusy] = useState(false);
+  const [linkProgress, setLinkProgress] = useState<{ fraction: number; message: string } | null>(null);
   const detected = detectImportLink(link);
+  const onDeviceLink = helperOn && !deviceBlocked && !!canonicalYoutubeUrl(link);
 
-  /** Download the video behind a YouTube / Google Drive link on the server, then it processes like an upload. */
+  /**
+   * A YouTube link: if the helper runs on this computer it downloads the video here and the browser analyses it from there (nothing
+   * is uploaded). Otherwise, and for Google Drive links, the server downloads it and processes it like an upload.
+   */
   const importLink = async (url: string) => {
     if (!pid) return setError("Choose a project first.");
     setLinkBusy(true);
     setError(null);
+    setLinkProgress(null);
+    abort.current = new AbortController();
     try {
+      if (await canImportOnDevice(url)) {
+        const video = await importYoutubeOnDevice(url, pid, { title: title.trim() || undefined, signal: abort.current.signal, onProgress: (fraction, message) => setLinkProgress({ fraction, message }) });
+        await saveWishes(video.asset.id);
+        qc.invalidateQueries({ queryKey: ["u", user.id] });
+        work.startAnalysis(video.asset, video.src, video.probe);
+        onOpenChange(false);
+        router.push(`/media/${video.asset.id}`);
+        return;
+      }
       const res = await startLinkImport(url, pid);
       await saveWishes(res.asset.id);
       qc.invalidateQueries({ queryKey: ["u", user.id] });
       onOpenChange(false);
       router.push(`/media/${res.asset.id}`);
     } catch (e) {
-      setError(errorMessage(e));
+      if (!(e instanceof DOMException && e.name === "AbortError")) setError(errorMessage(e));
     } finally {
       setLinkBusy(false);
+      setLinkProgress(null);
     }
   };
 
@@ -132,14 +151,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     setBusy(true);
     setError(null);
     try {
-      const src = { kind: "file", file } as const;
-      const probe = await probeSource(src);
-      const asset = await api.post<Asset>(`/projects/${pid}/media/local`, {
-        title: title.trim(), filename: file.name, size_bytes: file.size, tags: [],
-        duration_s: probe.duration_s, width: probe.width, height: probe.height, fps: probe.fps,
-        video_codec: probe.video_codec, audio_codec: probe.audio_codec, has_audio: probe.has_audio,
-      });
-      await rememberSource(asset.id, { file });
+      const { asset, src, probe } = await addDeviceVideo({ file, title, projectId: pid });
       await saveWishes(asset.id);
       qc.invalidateQueries({ queryKey: ["u", user.id] });
       work.startAnalysis(asset, src, probe);
@@ -226,7 +238,24 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                     Import
                   </Button>
                 </div>
-                <p className="mt-1 text-[11.5px] text-subtle">The server downloads it for you. Only import videos you have the right to use.</p>
+                {linkBusy && linkProgress ? (
+                  <div className="mt-2 space-y-1.5" role="status" aria-live="polite">
+                    <div className="flex justify-between gap-3 text-xs text-muted">
+                      <span>{linkProgress.message}</span>
+                      <span className="tabular">{Math.round(linkProgress.fraction * 100)}%</span>
+                    </div>
+                    <Progress value={linkProgress.fraction} />
+                    <Button variant="ghost" size="sm" onClick={() => abort.current?.abort()}>
+                      Cancel download
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-[11.5px] text-subtle">
+                    {onDeviceLink
+                      ? "The helper on this computer downloads it and it never leaves this device. Only import videos you have the right to use."
+                      : "The server downloads it for you. Only import videos you have the right to use."}
+                  </p>
+                )}
               </div>
               <div role="radiogroup" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
                 {(

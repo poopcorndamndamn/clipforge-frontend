@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectImportLink } from "./import-link";
+import { canonicalYoutubeUrl, detectImportLink } from "./import-link";
 
 const DRIVE_ID = "1aBcDeFgHiJkLmNoPqRsTuVwXyZ_0123456";
 
@@ -37,5 +37,38 @@ describe("detectImportLink", () => {
     "https://www.youtube.com/watch?v=dQw4w9WgXcQ and some words",
   ])("ignores %s", (text) => {
     expect(detectImportLink(text)).toBeNull();
+  });
+});
+
+describe("canonicalYoutubeUrl", () => {
+  const CANON = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+
+  it.each([
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&t=42s",
+    "https://m.youtube.com/watch?v=dQw4w9WgXcQ&feature=share",
+    "https://youtu.be/dQw4w9WgXcQ?si=abc",
+    "youtu.be/dQw4w9WgXcQ",
+    "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+    "https://www.youtube.com/embed/dQw4w9WgXcQ",
+    "https://www.youtube.com/live/dQw4w9WgXcQ?feature=share",
+    "  https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ  ",
+  ])("reduces %s to the plain watch link", (text) => {
+    expect(canonicalYoutubeUrl(text)).toBe(CANON);
+  });
+
+  it.each([
+    "",
+    "hello",
+    "https://example.com/watch?v=dQw4w9WgXcQ",
+    "https://youtube.com.evil.example.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com/watch?v=short",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQextra",
+    "https://www.youtube.com/watch?v=dQw4w9Wg/cQ",
+    "https://www.youtube.com/playlist?list=PL123",
+    "https://youtu.be/",
+    "https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ_0123456/view",
+  ])("refuses %s", (text) => {
+    expect(canonicalYoutubeUrl(text)).toBeNull();
   });
 });

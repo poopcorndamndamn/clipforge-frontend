@@ -42,6 +42,23 @@ export function detectImportLink(text: string): DetectedLink | null {
   return null;
 }
 
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * The plain form `https://www.youtube.com/watch?v=<id>` of any YouTube video link (watch, youtu.be, shorts, embed, live), or null.
+ * The helper on the user's computer accepts only this exact form, and a playlist or time stamp in the link is dropped on purpose.
+ */
+export function canonicalYoutubeUrl(link: string): string | null {
+  const found = detectImportLink(link);
+  if (found?.kind !== "youtube") return null;
+  const url = new URL(found.url);
+  const id =
+    url.hostname.toLowerCase() === "youtu.be"
+      ? (url.pathname.split("/")[1] ?? "")
+      : (url.searchParams.get("v") ?? url.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/)?.[1] ?? "");
+  return VIDEO_ID.test(id) ? `https://www.youtube.com/watch?v=${id}` : null;
+}
+
 /** True when the keyboard focus is somewhere the user types text, where a paste must be left alone. */
 export function isEditable(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;

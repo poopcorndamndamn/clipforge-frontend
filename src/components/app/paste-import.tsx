@@ -6,6 +6,8 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { detectImportLink, isEditable, startLinkImport } from "@/lib/import-link";
+import { canImportOnDevice, importYoutubeOnDevice } from "@/lib/local/device-import";
+import { useLocalWork } from "@/lib/local/work";
 import { useSession } from "@/lib/session";
 import type { Project } from "@/lib/types";
 
@@ -19,12 +21,14 @@ async function targetProject(): Promise<string | null> {
 
 /**
  * Paste a YouTube or Google Drive link anywhere in the app (not into a text box) and the video is downloaded and put to
- * work: it opens on its page while the server fetches it, then it is processed automatically.
+ * work. A YouTube link goes through the helper on this computer when it is running (fast: nothing is uploaded, the video is
+ * analysed right here); otherwise it opens on its page while the server fetches it, then it is processed automatically.
  */
 export function PasteImport() {
   const router = useRouter();
   const qc = useQueryClient();
   const { user } = useSession();
+  const work = useLocalWork();
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -37,6 +41,16 @@ export function PasteImport() {
         try {
           const projectId = await targetProject();
           if (!projectId) throw new Error("Create a project first, then paste the link again.");
+          if (await canImportOnDevice(link.url)) {
+            const video = await importYoutubeOnDevice(link.url, projectId, {
+              onProgress: (fraction, message) => toast.loading(`${message} (${Math.round(fraction * 100)}%)`, { id: toastId }),
+            });
+            await qc.invalidateQueries({ queryKey: ["u", user.id] });
+            work.startAnalysis(video.asset, video.src, video.probe);
+            toast.success("Downloaded on this computer. Finding the best moments now.", { id: toastId });
+            router.push(`/media/${video.asset.id}`);
+            return;
+          }
           const res = await startLinkImport(link.url, projectId);
           await qc.invalidateQueries({ queryKey: ["u", user.id] });
           toast.success(`Downloading from ${link.label}. It starts processing when it arrives.`, { id: toastId });
@@ -48,7 +62,7 @@ export function PasteImport() {
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [qc, router, user.id]);
+  }, [qc, router, user.id, work]);
 
   return null;
 }
