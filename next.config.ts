@@ -7,7 +7,17 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 const isProd = process.env.NODE_ENV === "production";
 
 // If media is served from S3 via presigned URLs, list that origin (space separated) so the browser may load it.
+// MEDIA_ORIGINS must be set as a Vercel project environment variable (Project -> Settings -> Environment Variables),
+// not only in the backend's own .env.production: the two are separate deployments, and this value only ever reaches
+// the browser from here. Getting this wrong doesn't error loudly -- a CSP connect-src block on a fetch() that gets
+// redirected to S3 (storage.py's S3Storage.serve() returns a 307 to a presigned URL) throws a plain
+// "TypeError: Failed to fetch" in application code, with the real reason visible only as a console CSP violation,
+// never in the error itself. STANDARD_S3 below is a same-region-agnostic fallback for default AWS S3 endpoints
+// (bucket.s3.amazonaws.com / bucket.s3.<region>.amazonaws.com) so this still works if MEDIA_ORIGINS is ever left
+// unset; it does not cover a custom domain, CloudFront, or a non-AWS S3-compatible provider (R2, MinIO, ...), which
+// still need their real origin added to MEDIA_ORIGINS.
 const MEDIA_ORIGINS = (process.env.MEDIA_ORIGINS ?? "").trim();
+const STANDARD_S3 = "https://*.s3.amazonaws.com https://*.s3.*.amazonaws.com";
 
 // On-device AI: the speech model weights are the only thing fetched from outside (Hugging Face, then cached by the
 // browser). Code and WebAssembly are served from /vendor on this origin. 'wasm-unsafe-eval' lets the browser compile
@@ -30,9 +40,9 @@ const csp = [
   `frame-src ${GOOGLE_SIGNIN_FRAME}`,
   "worker-src 'self' blob:",
   `style-src 'self' 'unsafe-inline' ${GOOGLE_SIGNIN_STYLE}`,
-  `img-src 'self' data: blob: ${MEDIA_ORIGINS}`.trim(),
-  `media-src 'self' blob: ${MEDIA_ORIGINS}`.trim(),
-  `connect-src 'self' blob: ${LOCAL_HELPER} ${MODEL_HOSTS} ${GOOGLE_SIGNIN_FRAME} ${MEDIA_ORIGINS}${isProd ? "" : " ws: wss:"}`.trim(),
+  `img-src 'self' data: blob: ${STANDARD_S3} ${MEDIA_ORIGINS}`.trim(),
+  `media-src 'self' blob: ${STANDARD_S3} ${MEDIA_ORIGINS}`.trim(),
+  `connect-src 'self' blob: ${LOCAL_HELPER} ${MODEL_HOSTS} ${GOOGLE_SIGNIN_FRAME} ${STANDARD_S3} ${MEDIA_ORIGINS}${isProd ? "" : " ws: wss:"}`.trim(),
   "font-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",
