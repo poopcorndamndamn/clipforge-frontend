@@ -10,8 +10,8 @@ export function ExportVisual() {
     <Window label="Exports">
       <div className="grid grid-cols-2 gap-2">
         {[
-          { icon: Cpu, t: "The server", h: "FFmpeg, all extras", on: true },
-          { icon: Laptop, t: "This device", h: "Rendered in your browser", on: false },
+          { icon: Laptop, t: "This device", h: "Your GPU and CPU", on: true },
+          { icon: Cpu, t: "The server", h: "For uploaded videos", on: false },
         ].map(({ icon: Icon, t, h, on }) => (
           <div key={t} className={cn("rounded-xl border p-3", on ? "border-foreground bg-surface-3" : "border-border")}>
             <Icon className="size-4 text-muted" />

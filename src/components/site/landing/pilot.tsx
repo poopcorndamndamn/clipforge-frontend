@@ -10,14 +10,16 @@ const FACT_PLATE = {
   cobalt: "bg-[var(--plate-cobalt)] text-[#f2f1ed]",
 } as const;
 
-/** Three facts that are true today, then the honest offer: a pilot, priced with each team. */
+/** Three zeros that are true today and why they can be, then the offer for teams. */
 export function Pilot() {
   return (
     <section id="pilot" data-header="paper" className="paper relative">
       <div className="mx-auto max-w-[1400px] px-5 py-28 md:px-8 md:py-40">
         <div className="text-center">
-          <p className="label text-subtle">Key facts</p>
-          <h2 className="display mx-auto mt-4 max-w-[14ch] text-[clamp(2.6rem,6vw,5.8rem)]">We&apos;re onboarding a small number of teams</h2>
+          <h2 className="display mx-auto max-w-[12ch] text-[clamp(2.6rem,6vw,5.8rem)]">Nothing uploaded. Nothing charged.</h2>
+          <p className="mx-auto mt-6 max-w-[52ch] text-pretty text-[16.5px] leading-relaxed text-muted">
+            Cloud rendering costs money by the minute, and somebody has to pay for it. Hilitr uses the computer you already own, so there is nothing to meter and nothing to bill.
+          </p>
         </div>
 
         <ul className="mx-auto mt-16 grid max-w-5xl gap-4 md:grid-cols-3">
@@ -33,7 +35,7 @@ export function Pilot() {
         <div className="mx-auto mt-20 grid max-w-5xl gap-12 border-t border-border pt-12 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div>
             <p className="max-w-xl text-[17px] leading-relaxed">
-              Hilitr is open to pilot teams now. We help you deploy it where your footage lives and measure the hours it saves. There&apos;s no self-serve billing yet: pricing is agreed with each team.
+              Clipping as a team? We&apos;re onboarding a small number of teams now. We help you set Hilitr up where your footage lives and measure the hours it saves.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild variant="primary" size="lg">

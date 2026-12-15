@@ -9,12 +9,12 @@ import { gsap, prefersReducedMotion, ScrollTrigger, useIsoLayoutEffect } from ".
 
 // Small, faithful sketches of the app at each step. Labels are what the product shows; numbers are an example run.
 
-function UploadScreen() {
+function OpenScreen() {
   return (
     <div className="space-y-5">
       <div className="flex gap-2">
-        <span className="rounded-full bg-foreground px-3 py-1 text-[11px] font-semibold text-background">Upload to server</span>
-        <span className="rounded-full border border-border-strong px-3 py-1 text-[11px] text-muted">Clip on this device</span>
+        <span className="rounded-full bg-foreground px-3 py-1 text-[11px] font-semibold text-background">On this device</span>
+        <span className="rounded-full border border-border-strong px-3 py-1 text-[11px] text-muted">Upload to server</span>
       </div>
       <div className="rounded-xl border border-border bg-surface-2 p-4">
         <div className="flex items-center gap-3">
@@ -23,14 +23,19 @@ function UploadScreen() {
             <div className="truncate text-[13px] font-medium">founders-podcast-ep41.mp4</div>
             <div className="timecode text-[11px] text-subtle">58:12 · 2.4 GB · 1920×1080</div>
           </div>
-          <span className="timecode text-[12px] text-foreground">71%</span>
+          <Check className="size-4 text-success" />
         </div>
-        <div className="mt-4 grid grid-cols-24 gap-[3px]">
-          {Array.from({ length: 24 }, (_, i) => (
-            <span key={i} className={cn("h-2 rounded-[2px]", i < 17 ? "bg-foreground" : i === 17 ? "animate-pulse bg-accent" : "bg-surface-3")} />
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4">
+          {[
+            ["Read from", "Your disk"],
+            ["Uploaded", "0 bytes"],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-[11.5px] text-subtle">{k}</dt>
+              <dd className="display-md mt-1 text-[22px]">{v}</dd>
+            </div>
           ))}
-        </div>
-        <div className="label mt-3 text-subtle">Chunk 18 of 24 · resumes if the connection drops</div>
+        </dl>
       </div>
     </div>
   );
@@ -47,9 +52,9 @@ function TranscribeScreen() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-1.5">
-        {["Inspect", "Proxy", "Audio", "Transcribe", "Scenes", "Moments"].map((s, i) => (
-          <span key={s} className={cn("label flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px]", i < 3 ? "border-border text-muted" : i === 3 ? "border-accent/60 text-foreground" : "border-border text-subtle")}>
-            {i < 3 ? <Check className="size-3" /> : i === 3 ? <span className="rec-dot" /> : null}
+        {["Open", "Speech model", "Transcribe", "Moments", "People"].map((s, i) => (
+          <span key={s} className={cn("label flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px]", i < 2 ? "border-border text-muted" : i === 2 ? "border-accent/60 text-foreground" : "border-border text-subtle")}>
+            {i < 2 ? <Check className="size-3" /> : i === 2 ? <span className="rec-dot" /> : null}
             {s}
           </span>
         ))}
@@ -70,7 +75,7 @@ function TranscribeScreen() {
           </li>
         ))}
       </ol>
-      <div className="label text-subtle">Whisper · word-timed · 31% through the recording</div>
+      <div className="label text-subtle">Whisper · on your GPU and CPU · 31% done</div>
     </div>
   );
 }
@@ -181,12 +186,12 @@ function ExportScreen() {
           )}
         </div>
       ))}
-      <div className="label pt-1 text-subtle">Progress is the encoder&apos;s real position</div>
+      <div className="label pt-1 text-subtle">Rendering on this device · saves to your downloads</div>
     </div>
   );
 }
 
-const SCREENS = [UploadScreen, TranscribeScreen, MomentsScreen, EditScreen, ExportScreen];
+const SCREENS = [OpenScreen, TranscribeScreen, MomentsScreen, EditScreen, ExportScreen];
 
 export function Steps() {
   const root = useRef<HTMLElement>(null);
@@ -200,7 +205,7 @@ export function Steps() {
         ScrollTrigger.create({ trigger: el, start: "top 60%", end: "bottom 60%", onToggle: (s) => s.isActive && setActive(i) });
       });
       if (!prefersReducedMotion()) {
-        gsap.fromTo("[data-steps-head] > span > span", { yPercent: 105 }, { yPercent: 0, duration: 1, stagger: 0.07, ease: "expo.out", scrollTrigger: { trigger: "[data-steps-head]", start: "top 85%" } });
+        gsap.fromTo("[data-steps-head] > span > span", { yPercent: 125 }, { yPercent: 0, duration: 1, stagger: 0.07, ease: "expo.out", scrollTrigger: { trigger: "[data-steps-head]", start: "top 85%" } });
       }
     }, root);
     return () => ctx.revert();
@@ -213,13 +218,13 @@ export function Steps() {
         <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-end">
           <h2 data-steps-head aria-label="From long recording to finished clip, in five steps" className="display text-[clamp(2.6rem,6vw,6rem)]">
             {["From long recording", "to finished clip,", "in five steps"].map((l) => (
-              <span key={l} aria-hidden className="block overflow-hidden pb-[0.05em]">
+              <span key={l} aria-hidden className="block overflow-hidden pb-[0.2em] -mb-[0.15em]">
                 <span className="block">{l}</span>
               </span>
             ))}
           </h2>
           <p className="max-w-sm text-[15px] leading-relaxed text-muted md:justify-self-end">
-            The same five steps every time, whether the recording is a podcast, a lecture or a keynote. You stay in control at each one.
+            The same five steps for a podcast, a lecture or a keynote, and they run on the computer you are using now.
           </p>
         </div>
 

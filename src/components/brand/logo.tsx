@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import chrome from "../../../public/brand/hilitr-chrome.webp";
 
 /**
  * The small flat mark: a tall four-point star plus one lit spark. Chunky on purpose: the long thin needle of the
@@ -30,7 +31,7 @@ export function Logo({ size = 28, className }: { size?: number; className?: stri
 export function ChromeMark({ size = 320, className }: { size?: number; className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a fixed decorative render; next/image adds nothing here
-    <img src="/brand/hilitr-chrome.webp" alt="" width={size} height={size} draggable={false} className={cn("pointer-events-none select-none", className)} />
+    <img src={chrome.src} alt="" width={size} height={size} draggable={false} className={cn("pointer-events-none select-none", className)} />
   );
 }
 

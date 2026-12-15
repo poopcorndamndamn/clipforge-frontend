@@ -13,7 +13,7 @@ export function RiseLines({ children, className, as: Tag = "div" }: { children: 
   useIsoLayoutEffect(() => {
     if (prefersReducedMotion() || !ref.current) return;
     const ctx = gsap.context(() => {
-      gsap.fromTo("[data-rise] > *", { yPercent: 105 }, { yPercent: 0, duration: 1.1, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: ref.current, start: "top 88%" } });
+      gsap.fromTo("[data-rise] > *", { yPercent: 125 }, { yPercent: 0, duration: 1.1, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: ref.current, start: "top 88%" } });
     }, ref);
     return () => ctx.revert();
   }, []);
@@ -27,7 +27,7 @@ export function RiseLines({ children, className, as: Tag = "div" }: { children: 
 /** One masked line for RiseLines. */
 export function Line({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span data-rise className={cn("block overflow-hidden pb-[0.06em]", className)}>
+    <span data-rise className={cn("block overflow-hidden pb-[0.2em] -mb-[0.15em]", className)}>
       <span className="block">{children}</span>{" "}
     </span>
   );

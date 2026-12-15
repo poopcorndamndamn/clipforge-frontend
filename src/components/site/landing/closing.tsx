@@ -54,7 +54,7 @@ export function Finale() {
         <div className="relative rounded-full bg-[radial-gradient(closest-side,var(--bg)_62%,transparent)] px-6 py-16 text-center md:px-16">
           <ChromeMark size={190} className="mx-auto -mb-4" />
           <h2 className="display mx-auto max-w-[7.5ch] text-[clamp(2.4rem,5vw,4.8rem)]">Find the moments. Ship the clips.</h2>
-          <p className="mx-auto mt-6 max-w-[30ch] text-[15px] leading-relaxed text-muted">Create an account and clip your first recording, or tell us what you want to clip.</p>
+          <p className="mx-auto mt-6 max-w-[30ch] text-[15px] leading-relaxed text-muted">Free, and it runs on the computer you are using now.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button asChild variant="primary" size="lg">
               <Link href="/register">

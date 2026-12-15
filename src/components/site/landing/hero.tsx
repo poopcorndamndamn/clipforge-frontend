@@ -189,15 +189,15 @@ export function Hero() {
           </div>
         </div>
         {/* legibility: the copy side of the frame is darker */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_8%,rgb(10_10_10/0.75)_38%,transparent_70%)] max-md:bg-[linear-gradient(180deg,var(--bg)_20%,rgb(10_10_10/0.7)_55%,rgb(10_10_10/0.92))]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_8%,rgb(10_10_10/0.75)_38%,transparent_70%)] max-md:bg-[linear-gradient(180deg,var(--bg)_20%,rgb(10_10_10/0.62)_45%,rgb(10_10_10/0.96)_68%)]" />
 
         <div className="relative mx-auto flex h-full max-w-[1400px] flex-col px-5 pb-8 pt-28 md:px-8 md:pt-32">
           <div ref={copy}>
             <h1 className="display max-w-[11.5ch] text-[clamp(3rem,7.6vw,7.6rem)]">
-              <span className="block overflow-hidden pb-[0.06em]">
+              <span className="block overflow-hidden pb-[0.2em] -mb-[0.15em]">
                 <span className="block [animation:line-up_1100ms_var(--ease-out)_both] [animation-delay:var(--intro)]">Turn hour-long video</span>
               </span>{" "}
-              <span className="block overflow-hidden pb-[0.06em]">
+              <span className="block overflow-hidden pb-[0.2em] -mb-[0.15em]">
                 <span className="block [animation:line-up_1100ms_var(--ease-out)_both] [animation-delay:calc(var(--intro)+90ms)]">
                   into clips that <span className="sr-only">hook.</span>
                   <RotatingWord />
@@ -209,7 +209,7 @@ export function Hero() {
           <div ref={foot} className="mt-auto flex flex-wrap items-end justify-between gap-8">
             <div className="max-w-md [animation:fade-up_900ms_var(--ease-out)_both] [animation-delay:calc(var(--intro)+300ms)]">
               <p className="text-pretty text-[16px] leading-relaxed text-muted">
-                Upload a recording. Hilitr transcribes every word, ranks the moments worth keeping, and hands you captioned, reframed MP4s.
+                Hilitr finds the best moments, captions them and crops them for the feed, all on your own GPU and CPU. Your video stays on your computer, and there are no charges.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Button asChild variant="primary" size="lg">
@@ -218,7 +218,7 @@ export function Hero() {
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="bg-background/60">
-                  <Link href="/contact">Request a pilot</Link>
+                  <Link href="/#on-device">See how it runs</Link>
                 </Button>
               </div>
             </div>

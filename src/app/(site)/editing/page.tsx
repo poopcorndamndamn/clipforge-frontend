@@ -37,7 +37,7 @@ export default function EditorPage() {
           index="03"
           title="Extras, without another app"
           text="Add intro and outro cards in your brand colour, music made by Hilitr so there is nothing to license (or your own track), a voice-over in a free local voice, a dub into another language, and B-roll cutaways to free CC0 photos that match what is being said."
-          points={["Enhance: denoise and sharpen soft footage", "Eye contact: nudges eyes back to the camera", "Look extras render on the server"]}
+          points={["Enhance: denoise and sharpen soft footage", "Eye contact: nudges eyes back to the camera", "These two need a video you uploaded to the server"]}
           visual={<ExtrasVisual />}
         />
         <Detail flip index="04" title="A brand kit, set once" text="Your highlight colour on the lit caption word and your logo in the corner you choose, at the size you choose, on every clip you render." visual={<BrandVisual />} />

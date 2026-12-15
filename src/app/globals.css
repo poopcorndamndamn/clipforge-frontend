@@ -308,7 +308,7 @@ html[data-intro="seen"] {
 }
 @keyframes line-up {
   from {
-    transform: translate3d(0, 108%, 0);
+    transform: translate3d(0, 125%, 0);
   }
   to {
     transform: none;
@@ -544,4 +544,9 @@ html[data-intro="seen"] .slate {
 .app-calm .rec-dot {
   animation: none;
   box-shadow: 0 0 0 0.22em color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* Hardware names arrive in lower case ("nvidia lovelace"): lift the first letter only. */
+.capitalize-first::first-letter {
+  text-transform: uppercase;
 }

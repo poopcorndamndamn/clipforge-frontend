@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <article className="mx-auto max-w-3xl px-5 py-16 [&_h2]:mt-10 [&_h2]:text-[20px] [&_h2]:font-semibold [&_h2]:tracking-tight [&_li]:mt-2 [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-muted [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:text-muted">
       <h1 className="text-4xl font-semibold tracking-tight">Privacy Policy</h1>
-      <p>Last updated: 30 November 2026. This policy explains what personal data {COMPANY} ("we") processes when you use Hilitr and the choices you have.</p>
+      <p>Last updated: 15 December 2026. This policy explains what personal data {COMPANY} ("we") processes when you use Hilitr and the choices you have.</p>
 
       <h2>What we collect</h2>
       <ul>
@@ -23,10 +23,10 @@ export default function Privacy() {
       <p>To provide and secure the service, authenticate you, process your content as you instruct, send transactional email (email confirmation and password reset), respond to enquiries, and meet legal obligations. We do not sell personal data and do not use your content to train models.</p>
 
       <h2>Where processing happens</h2>
-      <p>By default, transcription, analysis and rendering run on the infrastructure where Hilitr is deployed using open-source software, and your content is not sent to third-party AI providers. If you explicitly enable an external transcription provider in your account settings, audio from your projects is sent to that provider for transcription; this is disabled unless both the server is configured for it and you opt in.</p>
+      <p>By default, your video is processed on your own device, as described in the next section. For videos you upload, transcription, analysis and rendering run on the infrastructure where Hilitr is deployed using open-source software, and your content is not sent to third-party AI providers. If you explicitly enable an external transcription provider in your account settings, audio from your projects is sent to that provider for transcription; this is disabled unless both the server is configured for it and you opt in.</p>
 
       <h2>Working on your own device</h2>
-      <p>The default way to use Hilitr keeps your video on your own computer. Your browser reads it, listens to it and renders the clips itself, using your own processor and graphics card, and saves the finished file to your downloads. In this mode the video and its audio are never uploaded. What reaches our servers is text and numbers: the transcript with the time of each word, silences, clip ranges and edits, and for the speaker-following crop, where faces are in the frame and how open their mouths are. No pictures of faces are sent or stored. To do this your browser downloads speech-recognition and face-model files once from our own servers and from Hugging Face (huggingface.co), which can see your IP address when it does.</p>
+      <p>The default way to use Hilitr keeps your video on your own computer. Your browser reads it, listens to it and renders the clips itself, using your own processor and graphics card, and saves the finished file to your downloads. In this mode the video and its audio are never uploaded. What reaches our servers is text and numbers: the transcript with the time of each word, silences, clip ranges and edits, and for the speaker-following crop, where faces are in the frame, how open their mouths are, and where there is movement. No pictures of faces are sent or stored. To do this your browser downloads speech-recognition and face-model files once from our own servers and from Hugging Face (huggingface.co), which can see your IP address when it does.</p>
       <p>If you choose to upload a video to the server, or paste a YouTube or Google Drive link, the server stores and processes that video as described above, until you delete it.</p>
 
       <h2>Cookies</h2>

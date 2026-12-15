@@ -18,7 +18,7 @@ export const USE_CASE_DATA: UseCase[] = [
     slug: "podcasts",
     label: "Podcasts",
     title: ["A week of clips", "from every episode."],
-    intro: "Upload the full episode or paste its YouTube link. Hilitr transcribes the whole conversation, finds the moments that stand on their own, and keeps whoever is talking in the frame.",
+    intro: "Open the full episode from your computer or paste its YouTube link. Hilitr transcribes the whole conversation, finds the moments that stand on their own, and keeps whoever is talking in the frame.",
     clips: [
       { caption: "We almost shut it down", lit: "shut it down", plate: "red", tc: "00:04:52", score: 8.1 },
       { caption: "Nobody reads the manual", lit: "manual", plate: "ink", tc: "00:31:07", score: 7.9 },
@@ -42,7 +42,7 @@ export const USE_CASE_DATA: UseCase[] = [
     slug: "agencies",
     label: "Agencies",
     title: ["Client footage,", "cut in their brand."],
-    intro: "Keep each client's recordings in their own project, cut clips with their colour and logo on every render, and hand over finished MP4s. Footage stays private to your account.",
+    intro: "Keep each client's recordings in their own project, cut clips with their colour and logo on every render, and hand over finished MP4s. Clipped on your own machines, client footage never has to be uploaded.",
     clips: [
       { caption: "This is the part that matters", lit: "matters", plate: "cobalt", tc: "00:22:30", score: 8.3 },
       { caption: "Say less, show more", lit: "show more", plate: "ink", tc: "00:11:26", score: 7.8 },
@@ -52,12 +52,12 @@ export const USE_CASE_DATA: UseCase[] = [
       { href: "/clipping", title: "One project per client", text: "Group each client's webinars, interviews and keynotes in a project with the client's name on it." },
       { href: "/editing", title: "Their brand, every render", text: "Set the brand kit to the client's highlight colour and logo before a batch, and add intro and outro cards in their colour." },
       { href: "/reframe", title: "Every shape they post", text: "Export the same clip as 9:16, 4:5 and 1:1 for each feed the client publishes to." },
-      { href: "/export", title: "Hand over files, not logins", text: "Render on the server with every extra applied, download the MP4s and SRTs, and deliver them your way." },
+      { href: "/export", title: "Hand over files, not logins", text: "Render on your own machine, collect the MP4s and SRTs, and deliver them your way. Nothing is charged per clip or per client." },
     ],
     settings: [
       ["Brand kit", "Client colour and logo", "Every caption highlight and corner logo on-brand"],
       ["Extras", "Intro and outro cards", "A branded open and close in seconds"],
-      ["Render on", "The server", "All extras, including enhance"],
+      ["Render on", "This device", "Client footage stays in the building"],
       ["Frames", "9:16, 4:5 and 1:1", "One clip for every feed"],
       ["Caption style", "Bold or Classic", "Matches most brand guidelines"],
     ],

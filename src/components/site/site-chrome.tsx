@@ -19,8 +19,8 @@ export const STATIC_SITE = process.env.NEXT_PUBLIC_STATIC_SITE === "1"; // true 
 
 // Top-level links beside the Product and Use cases menus.
 const LINKS = [
+  { href: "/#on-device", label: "On your device" },
   { href: "/security", label: "Security" },
-  { href: "/#pilot", label: "Pilot" },
   { href: "/contact", label: "Contact" },
 ];
 const MENUS: { label: string; items: SitePage[]; more: { href: string; label: string }; numbered: boolean }[] = [
@@ -270,7 +270,7 @@ export function SiteFooter() {
     <footer data-header="dark" className="relative overflow-hidden border-t border-border/60">
       <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-10 px-5 pb-10 pt-16 md:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] md:px-8">
         <div className="col-span-2 space-y-4 md:col-span-1">
-          <p className="max-w-xs text-[14px] leading-relaxed text-muted">Turn hour-long video into short-form clips: transcripts, ranked moments, captions, reframing and MP4 exports.</p>
+          <p className="max-w-xs text-[14px] leading-relaxed text-muted">Turn hour-long video into short clips on your own GPU and CPU. No upload, no charges.</p>
           <p className="label flex items-center gap-2 text-subtle">
             <span className="rec-dot" /> Long video in · Short clips out
           </p>
@@ -278,7 +278,7 @@ export function SiteFooter() {
         <FooterCol title="Product" links={CHAPTERS.map((c) => [c.label, c.href] as [string, string])} />
         <FooterCol title="Use cases" links={USE_CASES.map((c) => [c.label, c.href] as [string, string])} />
         <FooterCol title="Trust" links={[["Security", "/security"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
-        <FooterCol title="Company" links={[["Pilot programme", "/#pilot"], ["FAQ", "/#faq"], ["Contact", "/contact"], ["Sign in", "/login"]]} />
+        <FooterCol title="Company" links={[["For teams", "/#pilot"], ["FAQ", "/#faq"], ["Contact", "/contact"], ["Sign in", "/login"]]} />
       </div>
       <div aria-hidden className="mx-auto max-w-[1400px] select-none overflow-hidden px-3 md:px-5">
         <div className="display flex items-center justify-center gap-[0.16em] whitespace-nowrap text-[clamp(3.4rem,19vw,18rem)] leading-[0.8] tracking-[-0.05em]">
