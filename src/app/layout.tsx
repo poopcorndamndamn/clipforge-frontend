@@ -11,8 +11,9 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };
 
-// Runs while the page parses: a later page load in the same tab skips the landing slate and starts the hero at once.
-const INTRO_SEEN = `try{if(sessionStorage.getItem("cf-intro")){document.documentElement.dataset.intro="seen"}else{sessionStorage.setItem("cf-intro","1")}}catch(e){}`;
+// Runs while the page parses. Every full load of the home page plays the slate; a full load of any other page marks the
+// slate as seen, so coming back to the home page by clicking around the site does not replay it.
+const INTRO_SEEN = `try{if(location.pathname!=="/"&&sessionStorage.getItem("cf-intro")){document.documentElement.dataset.intro="seen"}else{sessionStorage.setItem("cf-intro","1")}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

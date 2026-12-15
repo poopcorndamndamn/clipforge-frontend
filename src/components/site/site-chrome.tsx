@@ -272,7 +272,7 @@ export function SiteFooter() {
         <div className="col-span-2 space-y-4 md:col-span-1">
           <p className="max-w-xs text-[14px] leading-relaxed text-muted">Turn hour-long video into short-form clips: transcripts, ranked moments, captions, reframing and MP4 exports.</p>
           <p className="label flex items-center gap-2 text-subtle">
-            <span className="rec-dot" /> Record · Cut · Ship
+            <span className="rec-dot" /> Long video in · Short clips out
           </p>
         </div>
         <FooterCol title="Product" links={CHAPTERS.map((c) => [c.label, c.href] as [string, string])} />

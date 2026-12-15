@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { Logo } from "@/components/brand/logo";
+import { ChromeMark } from "@/components/brand/logo";
 
 /**
- * The opening slate: an hour of footage counted in, then the frame lifts. CSS-only, gone after about 1.3 s.
- * The root layout's head script hides it on later page loads in the same tab; this effect hides it for in-app visits
- * back to the home page once it has played.
+ * The opening slate: the chrome mark comes up while an hour of footage counts in, then the frame lifts. CSS-only, gone after about 1.3 s.
+ * It plays on every full load of the home page. The root layout's head script hides it when the home page is reached by
+ * clicking around the site after another page was loaded; this effect hides it for in-app returns once it has played.
  */
 export function Slate() {
   useEffect(() => {
@@ -17,10 +17,8 @@ export function Slate() {
   }, []);
   return (
     <div aria-hidden inert className="slate pointer-events-none fixed inset-0 z-[90] flex flex-col items-center justify-center bg-background">
-      <div className="relative grid size-28 place-items-center">
-        <Logo size={64} className="text-foreground" />
-      </div>
-      <div className="label mt-6 text-subtle">Record · Cut · Ship</div>
+      <ChromeMark size={340} className="slate-mark -mb-6 w-[min(340px,66vw)]" />
+      <div className="label mt-2 text-subtle">Long video in · Short clips out</div>
       <div className="absolute inset-x-0 bottom-10 mx-auto flex w-[min(320px,70vw)] items-center gap-4">
         <div className="h-px flex-1 overflow-hidden bg-border-strong">
           <div className="slate-bar h-full bg-accent" />
