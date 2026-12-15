@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Wordmark } from "@/components/brand/logo";
+import { ChromeMark, Wordmark } from "@/components/brand/logo";
 import { ClipCard } from "@/components/site/landing/clip-card";
 import { CLIPS } from "@/components/site/landing/content";
 
@@ -31,6 +31,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             <Wordmark size={24} />
           </Link>
           <div className="max-w-lg">
+            <ChromeMark size={150} className="-ml-4 -mb-2" />
             <p className="display text-[clamp(2.8rem,4.6vw,4.6rem)]">
               An hour in. <span className="text-muted">Only the good parts out.</span>
             </p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
+import { ChromeMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
 /** A missing frame: the page between two cuts that isn't there. */
@@ -10,8 +10,8 @@ export default function NotFound() {
         404
       </div>
       <div className="relative max-w-lg text-center">
-        <Logo size={40} className="mx-auto text-foreground" />
-        <p className="label mt-8 text-subtle">Missing frame · 404</p>
+        <ChromeMark size={200} className="mx-auto -mb-6" />
+        <p className="label mt-2 text-subtle">Missing frame · 404</p>
         <h1 className="display mt-4 text-[clamp(2.6rem,6vw,4.6rem)]">We can&apos;t find that page</h1>
         <p className="mx-auto mt-5 max-w-sm text-[15px] leading-relaxed text-muted">The link may be mistyped, or the item may have been deleted or moved.</p>
         <div className="mt-8 flex justify-center gap-3">
