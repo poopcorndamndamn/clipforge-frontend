@@ -1,8 +1,8 @@
 # One-time setup for the Hilitr YouTube import helper on a NEW computer (not the one it was already set up on).
 #
-#   1. Copy this whole "laptop" folder onto the new computer (a zip, a USB drive, OneDrive -- any way you like).
-#   2. Open PowerShell in that folder and run:
-#        powershell -ExecutionPolicy Bypass -File install-on-new-device.ps1
+#   1. Unzip this whole folder onto the computer (not just one file).
+#   2. Double-click "Install Hilitr YouTube Helper.cmd" (or, from PowerShell:
+#      powershell -ExecutionPolicy Bypass -File install-on-new-device.ps1).
 #
 # What it does, in order:
 #   1. Checks for Python, Node.js and ffmpeg on PATH. Installs whichever are missing via winget (Windows' own
@@ -58,7 +58,7 @@ Write-Host "=== Setting up auto-start at login ==="
 $StartupDir = [Environment]::GetFolderPath("Startup")
 $VbsPath = Join-Path $StartupDir "Hilitr YouTube Helper.vbs"
 $RunnerPath = Join-Path $Here "run-youtube-helper-forever.ps1"
-if (-not (Test-Path $RunnerPath)) { throw "run-youtube-helper-forever.ps1 is missing from this folder -- copy the whole 'laptop' folder, not just this script." }
+if (-not (Test-Path $RunnerPath)) { throw "run-youtube-helper-forever.ps1 is missing from this folder -- unzip the whole download, not just this script." }
 
 @"
 ' Silently starts the Hilitr YouTube import helper at login, with no visible window, and keeps it running
