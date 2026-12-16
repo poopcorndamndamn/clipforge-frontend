@@ -254,7 +254,15 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                     {onDeviceLink
                       ? "The helper on this computer downloads it and it never leaves this device. Only import videos you have the right to use."
                       : canonicalYoutubeUrl(link)
-                        ? "No download helper detected on this computer. YouTube often refuses this from our server (unlike Google Drive) — it may fail. For reliable imports, set up the helper on this device too."
+                        ? (
+                          <>
+                            No download helper detected on this computer. YouTube often refuses this from our server (unlike Google Drive) — it may fail.{" "}
+                            <Link href="/local-helper" target="_blank" className="underline hover:text-foreground">
+                              Set up the free helper on this device
+                            </Link>{" "}
+                            for reliable imports — entirely optional.
+                          </>
+                        )
                         : "The server downloads it for you. Only import videos you have the right to use."}
                   </p>
                 )}
