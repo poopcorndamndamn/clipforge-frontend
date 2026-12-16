@@ -26,6 +26,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
+import { HelperOfferDialog } from "@/components/app/helper-offer-dialog";
 import { JobsTable } from "@/components/app/jobs-table";
 import { UploadDialog } from "@/components/app/upload-dialog";
 import { ViralBadge } from "@/components/app/viral-meter";
@@ -37,6 +38,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
+import { helperAvailable } from "@/lib/local/helper";
 import { probeSource } from "@/lib/local/probe";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { AnalysisBanner } from "@/components/app/analysis-banner";
@@ -62,6 +64,7 @@ export default function MediaDetailPage() {
   const [inOut, setInOut] = useState<{ start: number | null; end: number | null }>({ start: null, end: null });
   const [clipTitle, setClipTitle] = useState("");
   const [addFromDevice, setAddFromDevice] = useState(false);
+  const [helperOffer, setHelperOffer] = useState(false);
 
   const busyJob = (jobs?: Job[]) => jobs?.some((j) => (j.kind === "process_source" || IMPORT_KINDS.includes(j.kind)) && (j.status === "queued" || j.status === "running"));
   const jobs = useApiQuery<Job[]>(["jobs", "asset", id], `/jobs?asset_id=${id}&limit=20`, { refetchInterval: (q) => (busyJob(q.state.data) ? 1500 : 8000) });
@@ -152,6 +155,25 @@ export default function MediaDetailPage() {
     { success: "Transcript imported", invalidate: [["transcript"], ["media"]] },
   );
 
+  /** The fixed messages for a YouTube-refused download (server or helper) always name YouTube; other failure reasons (private, copyright, unavailable, too large, network) do not. */
+  const importDetail = asset.data?.status === "failed" ? (asset.data.pipeline_state as Record<string, { status?: string; detail?: string }>).import : undefined;
+  const blockedByYoutube = importDetail?.status === "failed" && !!importDetail.detail?.includes("YouTube");
+  useEffect(() => {
+    if (!blockedByYoutube) return;
+    try {
+      if (localStorage.getItem("clipforge.local.helperOfferDismissed.v1") === "1") return;
+    } catch {
+      /* storage blocked: offer it anyway */
+    }
+    let cancelled = false;
+    void helperAvailable({ fresh: true }).then((on) => {
+      if (!cancelled && !on) setHelperOffer(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [blockedByYoutube, id]);
+
   if (asset.error) return <ErrorState error={asset.error} onRetry={asset.refetch} title="Media unavailable" />;
   if (!asset.data) return <PageSkeleton />;
   const a = asset.data;
@@ -216,6 +238,16 @@ export default function MediaDetailPage() {
   const waitingForHelper = activeJob?.kind === "import_helper" && activeJob.status === "queued";
   const importState = (a.pipeline_state as Record<string, { status?: string; detail?: string }>).import;
   const waitingForLink = a.status === "importing" || (a.status === "failed" && importState?.status === "failed");
+  const dismissHelperOffer = (o: boolean) => {
+    setHelperOffer(o);
+    if (!o) {
+      try {
+        localStorage.setItem("clipforge.local.helperOfferDismissed.v1", "1");
+      } catch {
+        /* not persisted: may be offered again this visit */
+      }
+    }
+  };
   const lastFailed = jobs.data?.find((j) => j.kind === "process_source" && j.status === "failed");
   const state = (a.pipeline_state ?? {}) as Record<string, PipelineStep>;
 
@@ -692,6 +724,7 @@ export default function MediaDetailPage() {
 
       <EditMetaDialog asset={a} open={editing} onOpenChange={setEditing} />
       <UploadDialog open={addFromDevice} onOpenChange={setAddFromDevice} projectId={a.project_id} />
+      <HelperOfferDialog open={helperOffer} onOpenChange={dismissHelperOffer} />
     </>
   );
 }

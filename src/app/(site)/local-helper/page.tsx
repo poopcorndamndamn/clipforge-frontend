@@ -64,7 +64,7 @@ export default function LocalHelperPage() {
           </a>
         </Button>
         <p className="text-[13px] text-muted">
-          Unzip it anywhere, then run <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">install-on-new-device.ps1</code> in PowerShell. Takes about a minute.
+          Unzip it, then double-click <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">Install Hilitr YouTube Helper.cmd</code>. Windows will warn it's an unrecognized app (it isn't code-signed) — click <span className="whitespace-nowrap">&quot;More info&quot; → &quot;Run anyway&quot;</span>. Takes about a minute, no other steps.
         </p>
       </div>
       <div className="mt-8 space-y-6">

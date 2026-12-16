@@ -20,12 +20,16 @@ What it does, and does not do:
   - No account, password or server secret is involved anywhere in this.
 
 To install:
-  1. Make sure this whole folder (not just one file) is on the computer.
-  2. Open PowerShell in this folder and run:
-       powershell -ExecutionPolicy Bypass -File install-on-new-device.ps1
-  3. It installs Python/Node/ffmpeg if missing (via winget), installs
+  1. Unzip this whole folder (not just one file) somewhere on the computer.
+  2. Double-click "Install Hilitr YouTube Helper.cmd".
+  3. Windows will likely show a blue "Windows protected your PC" screen,
+     because this isn't a signed, store-distributed app. Click "More info",
+     then "Run anyway". This is normal and expected for a small free tool
+     like this one -- the source code in this folder is all it runs.
+  4. It installs Python/Node/ffmpeg if missing (via winget), installs
      yt-dlp, starts the helper, and sets it to start automatically next
-     time you log in.
+     time you log in. A window shows progress and stays open at the end
+     so you can see it worked; press any key to close it.
 
 To uninstall:
   1. Delete "Hilitr YouTube Helper.vbs" from the Startup folder
