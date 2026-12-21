@@ -102,6 +102,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   editor: "Clip Editor",
   exports: "Exports",
   planner: "Post planner",
+  agents: "Agents",
   settings: "Settings",
 };
 

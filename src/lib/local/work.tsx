@@ -227,7 +227,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             start_s: cfg.start_s, end_s: cfg.end_s, reframe_mode: cfg.reframe_mode, focus_x: cfg.focus_x, focus_y: cfg.focus_y, zoom: cfg.zoom,
             track: (cfg.framing?.track as FocusTrack | undefined) ?? null,
             cues: cfg.cues, subtitles: cfg.subtitles_enabled, subtitle_position: cfg.subtitle_position, subtitle_size: cfg.subtitle_size, layout: cfg.layout ?? [],
-            look, lookBox: cardBoxColor((clip.caption_opts as { highlight?: string } | null | undefined)?.highlight),
+            style: cfg.caption_style ?? clip.caption_style, look, lookBox: cardBoxColor((clip.caption_opts as { highlight?: string } | null | undefined)?.highlight),
             title: cfg.title_overlay ? cfg.title : null,
             keep: cfg.keep ?? null, bleeps: cfg.bleeps ?? null, logo, extras,
             fileStem: slug(clip.title),

@@ -5,6 +5,7 @@
  */
 import type { BufferTarget, VideoSample } from "mediabunny";
 import { CARD_FONT_FAMILY, CARD_SCALE, CARD_TRACKING_EM, CARD_WEIGHT, type CaptionLook, cardTextOn, litRuns } from "../caption-look";
+import { BOX, activeIndex, boxColorOf, boxInkOf, boxRect, captionTop, layoutWords, lineVariant, sweepFractions, variantMetrics } from "../caption-geometry";
 import type { CaptionLine } from "../captions";
 import { type FocusTrack, focusAt } from "../framing";
 import { cropFractions } from "../reframe";
@@ -36,6 +37,8 @@ export interface RenderJob {
   subtitle_size: number;
   /** Drawable caption lines from the server (style, words per line, colours, animation, emoji). */
   layout: CaptionLine[];
+  /** The clip's caption style id ("boxed", "karaoke", "minimal", ...): picks the drawing routine for the newer looks. */
+  style?: string | null;
   /** A look this app draws over the layout ("card": the website's boxed capitals), and its box colour. */
   look?: CaptionLook | null;
   lookBox?: string;
@@ -89,12 +92,6 @@ function wrap(ctx: Ctx2D, text: string, maxWidth: number): string[] {
 export async function ensureCardFont(): Promise<void> {
   if (typeof document === "undefined" || !document.fonts) return;
   await document.fonts.load(`${CARD_WEIGHT} 96px ${CARD_FONT_FAMILY}`).catch(() => undefined);
-}
-
-/** Where a caption block sits: vertical videos keep the bottom fifth clear for the platform's own overlay. */
-function captionTop(H: number, W: number, block: number, position: RenderJob["subtitle_position"]): number {
-  const bottom = H / W >= 1.7 ? 0.8 : 0.91;
-  return position === "top" ? H * 0.12 : position === "middle" ? (H - block) / 2 : H * bottom - block;
 }
 
 /** Entrance timing shared by every look: pop 72% -> 112% in 110 ms, back to 100% by 210 ms; fade in 140 ms. */
@@ -196,6 +193,133 @@ function drawCardLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: nu
   });
   ctx.restore();
   ctx.letterSpacing = "0px";
+}
+
+/**
+ * The Boxed look: the whole line is on screen in heavy outlined capitals and the word being spoken sits in a rounded box
+ * (the line's box colour, ink or white text on it). The box hops from word to word; the other words never move.
+ */
+export function drawBoxedLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
+  const m = variantMetrics("boxed", size, W, line.scale, line);
+  ctx.font = `${m.weight} ${m.px}px "Arial Black", Arial, sans-serif`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const lay = layoutWords(line.words.map((w) => w.t), (s) => ctx.measureText(s).width, {
+    W, maxW: W * 0.88, space: ctx.measureText(" ").width, lineHeight: m.px * m.lineEm, baseline: m.px * 1.05,
+  });
+  const top = captionTop(H, W, lay.block, position);
+  const lit = activeIndex(line, t);
+  const color = boxColorOf(line);
+  const ink = boxInkOf(line);
+  const rect = lit >= 0 ? boxRect(lay, lit, { px: m.px, top, ...BOX }) : null;
+  const { scale, alpha } = entrance(line, t);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + lay.block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + lay.block / 2));
+  if (rect) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(rect.x, rect.y, rect.w, rect.h, m.px * 0.18);
+    ctx.fill();
+  }
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(3, m.px * m.strokeEm);
+  ctx.strokeStyle = "#000";
+  for (const row of lay.rows) {
+    const y = top + row.baseline;
+    for (const w of row.words) {
+      if (w.index === lit) {
+        ctx.fillStyle = ink;
+      } else {
+        ctx.strokeText(w.text, w.x, y);
+        ctx.fillStyle = "#fff";
+      }
+      ctx.fillText(w.text, w.x, y);
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * The Karaoke look: the whole line is on screen in white and the line's colour fills each word from left to right as it is
+ * spoken, so the eye can follow the speaker. Spoken words stay filled until the line changes.
+ */
+export function drawKaraokeLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
+  const m = variantMetrics("karaoke", size, W, line.scale, line);
+  ctx.font = `${m.weight} ${m.px}px "Arial Black", Arial, sans-serif`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const lay = layoutWords(line.words.map((w) => w.t), (s) => ctx.measureText(s).width, {
+    W, maxW: W * 0.88, space: ctx.measureText(" ").width, lineHeight: m.px * m.lineEm, baseline: m.px * 0.9,
+  });
+  const top = captionTop(H, W, lay.block, position);
+  const fill = sweepFractions(line, t);
+  const { scale, alpha } = entrance(line, t);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + lay.block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + lay.block / 2));
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(3, m.px * m.strokeEm);
+  ctx.strokeStyle = "#000";
+  for (const row of lay.rows) {
+    const y = top + row.baseline;
+    for (const w of row.words) {
+      const f = fill[w.index] ?? 0;
+      ctx.strokeText(w.text, w.x, y);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(w.text, w.x, y);
+      if (f <= 0) continue;
+      ctx.save();
+      ctx.beginPath();
+      const left = w.x - m.px * 0.1; // a little slack so the outline is not cut at the word's edges
+      const right = f >= 1 ? w.x + w.width + m.px * 0.1 : w.x + w.width * f;
+      ctx.rect(left, y - m.px * 1.1, right - left, m.px * 1.5);
+      ctx.clip();
+      ctx.fillStyle = line.hl;
+      ctx.fillText(w.text, w.x, y);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * The Minimal look: small regular-weight text as transcribed, a thin outline and a soft shadow, no colour. It animates only
+ * if the clip asks for an entrance (the server's ASS does the same).
+ */
+export function drawMinimalLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
+  const m = variantMetrics("minimal", size, W, line.scale, line);
+  ctx.font = `${m.weight} ${m.px}px ${FONT}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const lay = layoutWords(line.words.map((w) => w.t), (s) => ctx.measureText(s).width, {
+    W, maxW: W * 0.8, space: ctx.measureText(" ").width, lineHeight: m.px * m.lineEm, baseline: m.px * 0.95,
+  });
+  const top = captionTop(H, W, lay.block, position);
+  const { scale, alpha } = entrance(line, t);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + lay.block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + lay.block / 2));
+  ctx.lineJoin = "round";
+  ctx.lineWidth = m.strokeEm * m.px;
+  ctx.strokeStyle = "rgba(0,0,0,0.85)";
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = m.px * 0.3;
+  ctx.shadowOffsetY = m.px * 0.06;
+  ctx.fillStyle = "#fff";
+  for (const row of lay.rows) {
+    for (const w of row.words) {
+      if (m.strokeEm > 0) ctx.strokeText(w.text, w.x, top + row.baseline);
+      ctx.fillText(w.text, w.x, top + row.baseline);
+    }
+  }
+  ctx.restore();
 }
 
 function drawCaptionLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
@@ -365,7 +489,13 @@ function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: n
       if (lines.length) {
         const line = lines.find((l) => t >= l.start && t < l.end);
         if (line && job.look === "card") drawCardLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position, job.lookBox ?? "#FF3B1F");
-        else if (line) drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+        else if (line) {
+          const variant = lineVariant(line, job.style);
+          if (variant === "boxed") drawBoxedLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+          else if (variant === "karaoke") drawKaraokeLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+          else if (variant === "minimal") drawMinimalLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+          else drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+        }
       }
       if (job.logo) drawLogo(ctx, job.logo, W, H);
     },

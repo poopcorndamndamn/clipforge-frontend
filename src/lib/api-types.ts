@@ -238,6 +238,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Providers
+         * @description Which sign-in buttons to show. The Google client ID is public by design; nothing secret is returned.
+         */
+        get: operations["providers_api_auth_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign In Google */
+        post: operations["sign_in_google_api_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/github/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Github Start */
+        get: operations["github_start_api_auth_github_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/github/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Github Callback */
+        get: operations["github_callback_api_auth_github_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/contact": {
         parameters: {
             query?: never;
@@ -1848,6 +1919,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clips/{clip_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate Clip
+         * @description Say whether this clip is good for your page. One rating per clip; sending it again replaces the old one.
+         */
+        post: operations["rate_clip_api_clips__clip_id__rating_post"];
+        /**
+         * Clear Rating
+         * @description Take back a rating. Fine to call when there is none.
+         */
+        delete: operations["clear_rating_api_clips__clip_id__rating_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/taste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Taste
+         * @description What the score has learned from your ratings, in plain sentences.
+         */
+        get: operations["my_taste_api_me_taste_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/autopolish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Autopolish Clip
+         * @description Apply the fixes a tool can make (captions, whole-sentence cuts, tighter pauses, length), and keep the result only if it scores higher.
+         *
+         *     A clip already at 75 or more is left alone. When the polished version is not better, the clip is put back exactly as it was.
+         */
+        post: operations["autopolish_clip_api_clips__clip_id__autopolish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Api Keys */
+        get: operations["list_api_keys_api_api_keys_get"];
+        put?: never;
+        /**
+         * Create Api Key
+         * @description Create a key. The response is the ONLY time the key is shown; only its SHA-256 is stored.
+         */
+        post: operations["create_api_key_api_api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Api Key
+         * @description Revoke a key straight away. Revoking an already revoked key succeeds and changes nothing.
+         */
+        delete: operations["revoke_api_key_api_api_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caption-styles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Caption Styles
+         * @description Every caption look with the numbers a client needs to draw it, plus the highlight colours and animations that can be combined with it.
+         */
+        get: operations["caption_styles_api_caption_styles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Variants
+         * @description The variations made from this clip, oldest first, with what differs and how unique each one is.
+         */
+        get: operations["list_variants_api_clips__clip_id__variants_get"];
+        put?: never;
+        /**
+         * Make Variants
+         * @description Make `count` draft copies of the clip that each look different (nothing is rendered; export the ones you like).
+         */
+        post: operations["make_variants_api_clips__clip_id__variants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Clip
+         * @description Change a clip by describing the change ("start 2 seconds later, make the captions green and bigger").
+         *
+         *     Read with fixed rules (English and simple Hinglish), no AI model. Everything understood is applied; whatever is not understood is
+         *     returned word for word in `ignored` and never guessed at. Nothing is created or deleted, and nothing is rendered.
+         */
+        post: operations["revise_clip_api_clips__clip_id__revise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1878,6 +2123,78 @@ export interface components {
              * @enum {string}
              */
             tone: "neutral" | "success" | "warning" | "danger";
+        };
+        /**
+         * ApiKeyCreated
+         * @description The only response that ever contains the key itself. Store it now: it cannot be shown again.
+         */
+        ApiKeyCreated: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "read" | "write";
+            /** Prefix */
+            prefix: string;
+            /** Key */
+            key: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ApiKeyIn */
+        ApiKeyIn: {
+            /**
+             * Name
+             * @description A label so you can tell keys apart, e.g. the laptop or agent using it
+             */
+            name: string;
+            /**
+             * Scope
+             * @description read = GET only; write = can also create and change things
+             * @enum {string}
+             */
+            scope: "read" | "write";
+        };
+        /** ApiKeyOut */
+        ApiKeyOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "read" | "write";
+            /** Prefix */
+            prefix: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * AppliedOut
+         * @description One change that was made (or found to be already in place). `key` is one of start, end, length, captions, style, highlight,
+         *     position, size, zoom, tighten, title, aspect.
+         */
+        AppliedOut: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
         };
         /**
          * AskIn
@@ -1994,6 +2311,28 @@ export interface components {
             /** Tags */
             tags?: string[] | null;
         };
+        /**
+         * AutopolishIn
+         * @description No options yet: Auto-polish applies every fix a tool can make.
+         */
+        AutopolishIn: Record<string, never>;
+        /** AutopolishOut */
+        AutopolishOut: {
+            /** Applied */
+            applied: boolean;
+            /**
+             * Kept
+             * @enum {string}
+             */
+            kept: "polished" | "original";
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+            /** Changes */
+            changes: string[];
+            clip: components["schemas"]["ClipOut"];
+        };
         /** Body_import_transcript_api_media__asset_id__transcript_import_post */
         Body_import_transcript_api_media__asset_id__transcript_import_post: {
             /** File */
@@ -2078,6 +2417,19 @@ export interface components {
              */
             mode: "images" | "cards";
         };
+        /** CaptionCatalogOut */
+        CaptionCatalogOut: {
+            /** Styles */
+            styles: components["schemas"]["CaptionStyleOut"][];
+            /** Highlights */
+            highlights: string[];
+            /** Animations */
+            animations: string[];
+            /** Colors */
+            colors: {
+                [key: string]: string;
+            };
+        };
         /**
          * CaptionOpts
          * @description Optional tweaks on top of a caption style. Anything left out keeps the style's own default.
@@ -2091,6 +2443,39 @@ export interface components {
             animation?: ("none" | "pop" | "fade") | null;
             /** Emoji */
             emoji?: boolean | null;
+        };
+        /** CaptionStyleOut */
+        CaptionStyleOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Upper */
+            upper: boolean;
+            /** Chunk */
+            chunk: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "none" | "active" | "sweep" | "keywords";
+            /** Highlight */
+            highlight: string;
+            /** Scale */
+            scale: number;
+            /** Glow */
+            glow: boolean;
+            /** Box */
+            box: boolean;
+            /** Box Color */
+            box_color?: string | null;
+            /** Outline */
+            outline: number;
+            /**
+             * Weight
+             * @enum {string}
+             */
+            weight: "heavy" | "regular";
         };
         /** CaptionsIn */
         CaptionsIn: {
@@ -2251,6 +2636,8 @@ export interface components {
             extras?: {
                 [key: string]: unknown;
             } | null;
+            /** Variant Of */
+            variant_of?: string | null;
         };
         /** ClipUpdate */
         ClipUpdate: {
@@ -2281,7 +2668,7 @@ export interface components {
             /** Title Overlay */
             title_overlay?: boolean | null;
             /** Caption Style */
-            caption_style?: ("classic" | "pop" | "bold" | "viral" | "neon") | null;
+            caption_style?: ("classic" | "pop" | "bold" | "viral" | "neon" | "boxed" | "karaoke" | "minimal") | null;
             caption_opts?: components["schemas"]["CaptionOpts"] | null;
         };
         /** ContactIn */
@@ -2507,6 +2894,28 @@ export interface components {
              */
             count: number;
         };
+        /**
+         * FixOut
+         * @description One concrete improvement for a clip. `auto` = Auto-polish can apply it without asking.
+         */
+        FixOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
+            /**
+             * Gain
+             * @default 0
+             */
+            gain: number;
+        };
         /** ForgotIn */
         ForgotIn: {
             /**
@@ -2558,6 +2967,11 @@ export interface components {
              */
             method: string;
         };
+        /** GoogleIn */
+        GoogleIn: {
+            /** Credential */
+            credential: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2588,7 +3002,7 @@ export interface components {
             /** Prompt */
             prompt?: string | null;
             /** Caption Style */
-            caption_style?: ("classic" | "pop" | "bold" | "viral" | "neon") | null;
+            caption_style?: ("classic" | "pop" | "bold" | "viral" | "neon" | "boxed" | "karaoke" | "minimal") | null;
             caption_opts?: components["schemas"]["CaptionOpts"] | null;
             /** Subtitles */
             subtitles?: boolean | null;
@@ -3022,6 +3436,41 @@ export interface components {
             /** Due Date */
             due_date?: string | null;
         };
+        /** ProvidersOut */
+        ProvidersOut: {
+            /** Google Client Id */
+            google_client_id?: string | null;
+            /**
+             * Github
+             * @default false
+             */
+            github: boolean;
+        };
+        /** RatingIn */
+        RatingIn: {
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "good" | "bad";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** RatingOut */
+        RatingOut: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Ratings Total */
+            ratings_total: number;
+            /** Taste Active */
+            taste_active: boolean;
+        };
         /** RegisterIn */
         RegisterIn: {
             /**
@@ -3053,6 +3502,22 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** ReviseIn */
+        ReviseIn: {
+            /**
+             * Note
+             * @description What to change, in plain English: "start 2 seconds later, make captions green and bigger".
+             */
+            note: string;
+        };
+        /** ReviseOut */
+        ReviseOut: {
+            /** Applied */
+            applied: components["schemas"]["AppliedOut"][];
+            /** Ignored */
+            ignored: string[];
+            clip: components["schemas"]["ClipOut"];
+        };
         /** SceneOut */
         SceneOut: {
             /** Id */
@@ -3071,6 +3536,24 @@ export interface components {
              */
             has_thumbnail: boolean;
         };
+        /**
+         * ScorePartOut
+         * @description One of the seven weighted parts of the 0-100 score: value is 0-10, points = weight * value / 10.
+         */
+        ScorePartOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /** Weight */
+            weight: number;
+            /** Points */
+            points: number;
+            /** Note */
+            note: string;
+        };
         /** SegmentOut */
         SegmentOut: {
             /** Id */
@@ -3088,6 +3571,43 @@ export interface components {
         SegmentUpdate: {
             /** Text */
             text: string;
+        };
+        /**
+         * TasteOut
+         * @description How the owner's own ratings moved this score. `active` once they have rated at least 3 clips.
+         */
+        TasteOut: {
+            /**
+             * Active
+             * @default false
+             */
+            active: boolean;
+            /**
+             * Ratings
+             * @default 0
+             */
+            ratings: number;
+            /**
+             * Adjustment
+             * @default 0
+             */
+            adjustment: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** TasteSummaryOut */
+        TasteSummaryOut: {
+            /** Ratings */
+            ratings: number;
+            /** Active */
+            active: boolean;
+            /** Likes */
+            likes: string[];
+            /** Dislikes */
+            dislikes: string[];
         };
         /** TokenIn */
         TokenIn: {
@@ -3199,6 +3719,35 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VariantOut */
+        VariantOut: {
+            clip: components["schemas"]["ClipOut"];
+            /** Changes */
+            changes: string[];
+            /** Uniqueness */
+            uniqueness: number;
+        };
+        /** VariantsIn */
+        VariantsIn: {
+            /**
+             * Count
+             * @default 3
+             */
+            count: number;
+            /** Vary */
+            vary?: ("caption" | "zoom" | "hook" | "crop" | "color")[];
+        };
+        /** VariantsOut */
+        VariantsOut: {
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
+            /** Batch Uniqueness */
+            batch_uniqueness: number;
+            /** Limit */
+            limit: number;
+            /** Remaining */
+            remaining: number;
+        };
         /**
          * ViralOut
          * @description Viral meter: 1-10 estimate for short-form (Instagram Reels, YouTube Shorts) with a plain breakdown.
@@ -3216,6 +3765,35 @@ export interface components {
             parts: components["schemas"]["ViralPart"][];
             /** Tips */
             tips: string[];
+            /**
+             * Score100
+             * @default 0
+             */
+            score100: number;
+            /**
+             * Verdict
+             * @default fix
+             * @enum {string}
+             */
+            verdict: "post" | "fix" | "skip";
+            /**
+             * Verdict Label
+             * @default
+             */
+            verdict_label: string;
+            /**
+             * Breakdown
+             * @default []
+             */
+            breakdown: components["schemas"]["ScorePartOut"][];
+            /**
+             * Fixes
+             * @default []
+             */
+            fixes: components["schemas"]["FixOut"][];
+            taste?: components["schemas"]["TasteOut"] | null;
+            /** My Rating */
+            my_rating?: ("good" | "bad") | null;
         };
         /** ViralPart */
         ViralPart: {
@@ -3625,6 +4203,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    providers_api_auth_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvidersOut"];
+                };
+            };
+        };
+    };
+    sign_in_google_api_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    github_start_api_auth_github_start_get: {
+        parameters: {
+            query?: {
+                next?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    github_callback_api_auth_github_callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6968,6 +7663,330 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_clip_api_clips__clip_id__rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_rating_api_clips__clip_id__rating_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_taste_api_me_taste_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasteSummaryOut"];
+                };
+            };
+        };
+    };
+    autopolish_clip_api_clips__clip_id__autopolish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AutopolishIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopolishOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_api_keys_api_api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyOut"][];
+                };
+            };
+        };
+    };
+    create_api_key_api_api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_key_api_api_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    caption_styles_api_caption_styles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptionCatalogOut"];
+                };
+            };
+        };
+    };
+    list_variants_api_clips__clip_id__variants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_variants_api_clips__clip_id__variants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revise_clip_api_clips__clip_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviseOut"];
+                };
             };
             /** @description Validation Error */
             422: {
