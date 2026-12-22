@@ -182,3 +182,14 @@ export function autopolishHeadline<C>(r: AutopolishResult<C>): string {
 export function nextRating(current: RatingValue | null, clicked: RatingValue): RatingValue | null {
   return current === clicked ? null : clicked;
 }
+
+export type UndoPolishResult<C> = { undone: true; changes: string[]; clip: C };
+
+export function canUndoPolish(available?: boolean, errorCode?: string): boolean {
+  return available === true && errorCode !== "nothing_to_undo" && errorCode !== "polish_edited";
+}
+
+/** A refused undo only speaks for the version of the clip it was tried on: once the clip changes, the answer may differ. */
+export function undoFailureStands(failed: boolean, triedOn: string | undefined, updatedAt: string | undefined): boolean {
+  return failed && triedOn === updatedAt;
+}

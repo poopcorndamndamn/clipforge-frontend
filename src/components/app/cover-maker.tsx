@@ -14,6 +14,7 @@ import {
   COVER_LOOKS,
   type CoverAspect,
   type CoverLook,
+  type CoverLogo,
   DEFAULT_ACCENT,
   HOOK_MAX,
   type ScannedFrame,
@@ -145,7 +146,33 @@ function CoverStudio({ clip, previewUrl }: { clip: Clip; previewUrl: string }) {
   const [accentEdit, setAccentEdit] = useState<string | null>(null);
 
   const pack = useApiQuery<{ hooks: string[] }>(["post-pack", clip.id, clip.title], `/clips/${clip.id}/post-pack`);
-  const brand = useApiQuery<{ accent: string | null }>(["brand"], "/brand");
+  const brand = useApiQuery<{ accent: string | null; has_logo: boolean; logo_corner: CoverLogo["corner"]; logo_size: number }>(["brand"], "/brand");
+  const [includeLogo, setIncludeLogo] = useState(false);
+  const [loaded, setLoaded] = useState<{ url: string; image: HTMLImageElement | null } | null>(null);
+  const logoUrl = includeLogo && brand.data?.has_logo ? `/api/brand/logo?v=${brand.dataUpdatedAt}` : null;
+  useEffect(() => {
+    if (!logoUrl) return;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    const finish = (value: HTMLImageElement | null) => {
+      clearTimeout(timer);
+      image.onload = image.onerror = null;
+      setLoaded({ url: logoUrl, image: value });
+    };
+    const timer = setTimeout(() => finish(null), 10000);
+    image.onload = () => finish(image);
+    image.onerror = () => finish(null);
+    image.src = logoUrl;
+    return () => {
+      clearTimeout(timer);
+      image.onload = image.onerror = null;
+    };
+  }, [logoUrl]);
+  const loadingLogo = !!logoUrl && loaded?.url !== logoUrl;
+  const logo = useMemo<CoverLogo | undefined>(() => {
+    if (!brand.data || loaded?.url !== logoUrl || !loaded?.image) return undefined;
+    return { image: loaded.image, corner: brand.data.logo_corner, size: brand.data.logo_size };
+  }, [brand.data, loaded, logoUrl]);
   const suggestions = useMemo(() => (pack.data?.hooks ?? []).filter((h) => h.trim()).slice(0, 3), [pack.data]);
   const hook = hookEdit ?? defaultHook(pack.data?.hooks, clip.title);
   const accent = normalizeHex(accentEdit ?? brand.data?.accent, DEFAULT_ACCENT);
@@ -284,8 +311,8 @@ function CoverStudio({ clip, previewUrl }: { clip: Clip; previewUrl: string }) {
     if (stage !== "ready" || !canvas || !video || !video.videoWidth || !fontsReady) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    drawCover(ctx, video, { outW: previewSize.w, outH: previewSize.h, crop: cropFor(video, info.ratio), look, aspect, pos, hook, accent, fontFamily: COVER_FONT_FAMILY });
-  }, [stage, tick, fontsReady, previewSize, cropFor, info.ratio, look, aspect, pos, hook, accent]);
+    drawCover(ctx, video, { outW: previewSize.w, outH: previewSize.h, crop: cropFor(video, info.ratio), look, aspect, pos, hook, accent, logo, fontFamily: COVER_FONT_FAMILY });
+  }, [stage, tick, fontsReady, previewSize, cropFor, info.ratio, look, aspect, pos, hook, accent, logo]);
 
   const start = () => {
     setStage("loading"); // mounts the video in this same render, so the scan can find it
@@ -308,7 +335,7 @@ function CoverStudio({ clip, previewUrl }: { clip: Clip; previewUrl: string }) {
       canvas.height = info.height;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("This browser cannot draw pictures, so the cover cannot be saved.");
-      drawCover(ctx, video, { outW: info.width, outH: info.height, crop: cropFor(video, info.ratio), look, aspect, pos, hook, accent, fontFamily: COVER_FONT_FAMILY });
+      drawCover(ctx, video, { outW: info.width, outH: info.height, crop: cropFor(video, info.ratio), look, aspect, pos, hook, accent, logo, fontFamily: COVER_FONT_FAMILY });
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) throw new Error("The browser could not make the image.");
       const name = coverFileName(clip.title, aspect);
@@ -488,6 +515,27 @@ function CoverStudio({ clip, previewUrl }: { clip: Clip; previewUrl: string }) {
             </TabsList>
           </Tabs>
         </Group>
+        {brand.data?.has_logo && (
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={includeLogo}
+                disabled={exporting}
+                onChange={(event) => {
+                  setLoaded(null);
+                  setIncludeLogo(event.target.checked);
+                }}
+              />
+              Include brand logo
+            </label>
+            {includeLogo && !logo && (
+              <p role="status" className="text-xs text-muted">
+                {loadingLogo ? "Loading logo..." : "Logo unavailable. The JPG will be saved without it."}
+              </p>
+            )}
+          </div>
+        )}
         <Group label="Text position">
           <Tabs value={pos} onValueChange={(v) => setPos(v as TextPos)}>
             <TabsList aria-label="Text position">
@@ -509,7 +557,7 @@ function CoverStudio({ clip, previewUrl }: { clip: Clip; previewUrl: string }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <Button variant="primary" size="sm" loading={exporting} disabled={seeking} onClick={() => void save()}>
+        <Button variant="primary" size="sm" loading={exporting} disabled={seeking || loadingLogo} onClick={() => void save()}>
           <Download /> Download JPG
         </Button>
         <span className="text-xs text-subtle">

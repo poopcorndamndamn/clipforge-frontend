@@ -1963,6 +1963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clips/{clip_id}/autopolish/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Autopolish
+         * @description Put the clip back as it was before the last Auto-polish that was kept. Refused if you have edited those parts since.
+         */
+        post: operations["undo_autopolish_api_clips__clip_id__autopolish_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clips/{clip_id}/autopolish": {
         parameters: {
             query?: never;
@@ -2093,6 +2113,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/style-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Presets
+         * @description The twelve built-in looks and the owner's saved ones.
+         */
+        get: operations["list_presets_api_style_presets_get"];
+        put?: never;
+        /**
+         * Create Preset
+         * @description Save a look, either from explicit settings or by capturing what a clip looks like now.
+         */
+        post: operations["create_preset_api_style_presets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/style-presets/{preset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Preset */
+        delete: operations["delete_preset_api_style_presets__preset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clips/{clip_id}/apply-preset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply To Clip
+         * @description Give the clip this look. Only the things the style names change; the moment, title, edits and extras stay.
+         */
+        post: operations["apply_to_clip_api_clips__clip_id__apply_preset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{asset_id}/apply-preset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply To Media
+         * @description Give every clip of this video the look (`only_drafts`: leave suggested and exported clips alone).
+         */
+        post: operations["apply_to_media_api_media__asset_id__apply_preset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/apply-preset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply To Project
+         * @description Give every clip in the project the look.
+         */
+        post: operations["apply_to_project_api_projects__project_id__apply_preset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2195,6 +2316,34 @@ export interface components {
             key: string;
             /** Text */
             text: string;
+        };
+        /** ApplyBulkIn */
+        ApplyBulkIn: {
+            /** Preset Id */
+            preset_id: string;
+            /**
+             * Only Drafts
+             * @default false
+             */
+            only_drafts: boolean;
+        };
+        /** ApplyBulkOut */
+        ApplyBulkOut: {
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /** ApplyIn */
+        ApplyIn: {
+            /** Preset Id */
+            preset_id: string;
+        };
+        /** ApplyOut */
+        ApplyOut: {
+            /** Applied */
+            applied: string[];
+            clip: components["schemas"]["ClipOut"];
         };
         /**
          * AskIn
@@ -2417,6 +2566,19 @@ export interface components {
              */
             mode: "images" | "cards";
         };
+        /** BuiltinPresetOut */
+        BuiltinPresetOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Blurb */
+            blurb: string;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+        };
         /** CaptionCatalogOut */
         CaptionCatalogOut: {
             /** Styles */
@@ -2638,6 +2800,11 @@ export interface components {
             } | null;
             /** Variant Of */
             variant_of?: string | null;
+            /**
+             * Can Undo Polish
+             * @default false
+             */
+            can_undo_polish: boolean;
         };
         /** ClipUpdate */
         ClipUpdate: {
@@ -2650,7 +2817,7 @@ export interface components {
             /** Aspect Ratio */
             aspect_ratio?: ("9:16" | "4:5" | "1:1" | "16:9") | null;
             /** Reframe Mode */
-            reframe_mode?: ("crop" | "blur_fit") | null;
+            reframe_mode?: ("crop" | "blur_fit" | "stack" | "pip") | null;
             /** Focus X */
             focus_x?: number | null;
             /** Focus Y */
@@ -3223,6 +3390,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** MyPresetOut */
+        MyPresetOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /** Id */
@@ -3328,6 +3511,24 @@ export interface components {
             /** Status */
             status?: ("planned" | "posted" | "cancelled") | null;
         };
+        /**
+         * PresetCreateIn
+         * @description Save a look: give its settings, or `from_clip` to capture the look a clip has right now (exactly one of the two).
+         */
+        PresetCreateIn: {
+            /** Name */
+            name: string;
+            settings?: components["schemas"]["PresetSettings"] | null;
+            /** From Clip */
+            from_clip?: string | null;
+        };
+        /** PresetListOut */
+        PresetListOut: {
+            /** Builtin */
+            builtin: components["schemas"]["BuiltinPresetOut"][];
+            /** Mine */
+            mine: components["schemas"]["MyPresetOut"][];
+        };
         /** PresetOut */
         PresetOut: {
             /** Id */
@@ -3344,6 +3545,67 @@ export interface components {
             fps: number;
             /** Note */
             note: string;
+        };
+        /**
+         * PresetSettings
+         * @description The look a preset carries. Every key is optional and only the keys present are applied; anything else is rejected (422).
+         *
+         *     ``chunk: null`` is allowed and means "the look's own words per line": applying it removes a ``chunk`` the clip had. A look that is
+         *     meant to leave no trace of the previous one names every key (``emoji: false`` removes the emoji setting the same way).
+         *
+         *     ``highlight`` is a name from ``captionstyle.HIGHLIGHTS`` ("auto", "yellow", "pink" ...). The hex of one of the named colours
+         *     ("#FFD60A") is accepted too and stored as its name, because that is how a clip keeps it.
+         */
+        PresetSettings: {
+            /**
+             * Caption Style
+             * @default pop
+             */
+            caption_style: string;
+            /**
+             * Highlight
+             * @default auto
+             */
+            highlight: string;
+            /**
+             * Animation
+             * @default none
+             */
+            animation: string;
+            /** Chunk */
+            chunk?: number | null;
+            /**
+             * Emoji
+             * @default false
+             */
+            emoji: boolean;
+            /**
+             * Subtitles Enabled
+             * @default true
+             */
+            subtitles_enabled: boolean;
+            /**
+             * Subtitle Position
+             * @default bottom
+             * @enum {string}
+             */
+            subtitle_position: "top" | "middle" | "bottom";
+            /**
+             * Subtitle Size
+             * @default 56
+             */
+            subtitle_size: number;
+            /**
+             * Title Overlay
+             * @default true
+             */
+            title_overlay: boolean;
+            /**
+             * Layout
+             * @default crop
+             * @enum {string}
+             */
+            layout: "crop" | "blur_fit" | "stack" | "pip";
         };
         /** ProcessIn */
         ProcessIn: {
@@ -3632,6 +3894,17 @@ export interface components {
              * @default []
              */
             segments: components["schemas"]["SegmentOut"][];
+        };
+        /** UndoOut */
+        UndoOut: {
+            /**
+             * Undone
+             * @default true
+             */
+            undone: boolean;
+            /** Changes */
+            changes: string[];
+            clip: components["schemas"]["ClipOut"];
         };
         /** UploadOut */
         UploadOut: {
@@ -7761,6 +8034,41 @@ export interface operations {
             };
         };
     };
+    undo_autopolish_api_clips__clip_id__autopolish_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AutopolishIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     autopolish_clip_api_clips__clip_id__autopolish_post: {
         parameters: {
             query?: never;
@@ -7986,6 +8294,193 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_presets_api_style_presets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetListOut"];
+                };
+            };
+        };
+    };
+    create_preset_api_style_presets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresetCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPresetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_preset_api_style_presets__preset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_to_clip_api_clips__clip_id__apply_preset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_to_media_api_media__asset_id__apply_preset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyBulkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_to_project_api_projects__project_id__apply_preset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyBulkOut"];
                 };
             };
             /** @description Validation Error */

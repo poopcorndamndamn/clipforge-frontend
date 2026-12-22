@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   autoFixSummary,
+  canUndoPolish,
   autopolishHeadline,
   formatAdjustment,
   formatDelta,
@@ -14,6 +15,7 @@ import {
   resolveVerdict,
   sortFixes,
   tasteLine,
+  undoFailureStands,
   verdictFor,
   verdictMeta,
   type ScoreFix,
@@ -156,5 +158,25 @@ describe("weighted breakdown", () => {
     expect(formatPartPoints({ weight: 10, points: 14 })).toBe("10/10");
     expect(formatPartPoints({ weight: 10, points: -2 })).toBe("0/10");
     expect(formatPartPoints({})).toBeNull();
+  });
+});
+
+describe("Auto-polish undo", () => {
+  it("requires the server flag, including after reloading a polished clip", () => {
+    expect(canUndoPolish()).toBe(false);
+    expect(canUndoPolish(false)).toBe(false);
+    expect(canUndoPolish(true)).toBe(true);
+  });
+
+  it("blocks stale undo records but allows retry after temporary errors", () => {
+    expect(canUndoPolish(true, "nothing_to_undo")).toBe(false);
+    expect(canUndoPolish(true, "polish_edited")).toBe(false);
+    expect(canUndoPolish(true, "http_error")).toBe(true);
+  });
+
+  it("forgets a refusal once the clip has changed, so a new Auto-polish can be undone", () => {
+    expect(undoFailureStands(true, "10:00", "10:00")).toBe(true);
+    expect(undoFailureStands(true, "10:00", "10:05")).toBe(false);
+    expect(undoFailureStands(false, undefined, undefined)).toBe(false);
   });
 });

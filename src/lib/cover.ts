@@ -462,6 +462,7 @@ export interface CoverDrawParams {
   crop: Rect;
   look: CoverLook;
   aspect: CoverAspect;
+  logo?: CoverLogo;
   pos: TextPos;
   hook: string;
   accent: string;
@@ -472,7 +473,29 @@ export interface CoverDrawParams {
  * Paints the finished cover: the cropped frame, a dark gradient where the text sits, then the hook. Used at preview size and at
  * full size with the same numbers, so the file matches what was on screen. Returns the fit so callers and tests can see it.
  */
+export type CoverLogo = {
+  image: HTMLImageElement;
+  corner: "tl" | "tr" | "bl" | "br";
+  size: number;
+};
+
 export function drawCover(ctx: CanvasRenderingContext2D, frame: CanvasImageSource, p: CoverDrawParams): FitResult | null {
+  const result = drawFrameAndHook(ctx, frame, p);
+  if (p.logo) {
+    const { image, corner, size } = p.logo;
+    const { outW, outH } = p;
+    if (image.naturalWidth > 0 && image.naturalHeight > 0 && size > 0) {
+      const scale = Math.min(outW * Math.min(size, 0.5) / image.naturalWidth, outH * 0.3 / image.naturalHeight);
+      const w = image.naturalWidth * scale;
+      const h = image.naturalHeight * scale;
+      const pad = Math.min(outW, outH) * 0.04;
+      ctx.drawImage(image, corner.endsWith("r") ? outW - pad - w : pad, corner.startsWith("b") ? outH - pad - h : pad, w, h);
+    }
+  }
+  return result;
+}
+
+function drawFrameAndHook(ctx: CanvasRenderingContext2D, frame: CanvasImageSource, p: CoverDrawParams): FitResult | null {
   const { outW, outH, crop } = p;
   ctx.save();
   ctx.fillStyle = "#000";

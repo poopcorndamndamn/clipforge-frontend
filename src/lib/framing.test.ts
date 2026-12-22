@@ -25,6 +25,11 @@ describe("activeTrack", () => {
   it("plays a following path in crop mode", () => {
     expect(activeTrack(follow, "crop", false)).toHaveLength(2);
   });
+  it("plays the same path in the close-up of stack and pip", () => {
+    expect(activeTrack(follow, "stack", false)).toHaveLength(2);
+    expect(activeTrack(follow, "pip", false)).toHaveLength(2);
+    expect(activeTrack(follow, "stack", true)).toBeNull();
+  });
   it("stops following when the owner moves the crop, or the clip is fit-and-blur, or nobody was found", () => {
     expect(activeTrack(follow, "crop", true)).toBeNull();
     expect(activeTrack(follow, "blur_fit", false)).toBeNull();

@@ -436,6 +436,24 @@ describe("drawCover", () => {
   }
   const params = { outW: 1080, outH: 1920, crop: { x: 100, y: 0, w: 607, h: 1080 }, look: "bold" as const, aspect: "9:16" as const, pos: "bottom" as const, hook: "I made 10K in a week", accent: "#FF3B1F", fontFamily: "Arial" };
 
+  it.each(["tl", "tr", "bl", "br"] as const)("scales the %s logo equally in preview and download", (corner) => {
+    const image = { naturalWidth: 200, naturalHeight: 100 } as HTMLImageElement;
+    for (const k of [1, 2]) {
+      const { ctx, calls } = fakeCtx();
+      drawCover(ctx, {} as CanvasImageSource, {
+        ...params, outW: 450 * k, outH: 800 * k, hook: k === 1 ? "" : params.hook, logo: { image, corner, size: 0.2 },
+      });
+      expect(calls.at(-1)?.args).toEqual([image, (corner[1] === "r" ? 342 : 18) * k, (corner[0] === "b" ? 737 : 18) * k, 90 * k, 45 * k]);
+    }
+  });
+
+  it("keeps the cover usable without a decoded logo", () => {
+    const { ctx, calls } = fakeCtx();
+    const image = { naturalWidth: 0, naturalHeight: 0 } as HTMLImageElement;
+    drawCover(ctx, {} as CanvasImageSource, { ...params, logo: { image, corner: "tr", size: 0.16 } });
+    expect(calls.filter((call) => call.fn === "drawImage")).toHaveLength(1);
+  });
+
   it("draws the cropped frame first, at the output size", () => {
     const { ctx, calls } = fakeCtx();
     drawCover(ctx, {} as CanvasImageSource, params);

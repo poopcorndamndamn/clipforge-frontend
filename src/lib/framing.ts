@@ -34,11 +34,12 @@ export function focusAt(track: FocusTrack, t: number): { x: number; y: number } 
 }
 
 /**
- * The path to play for a clip, or null when the crop should stay where it is. Following ends the moment the owner
+ * The path to play for a clip, or null when the crop should stay where it is. Every layout with a crop or close-up follows
+ * (crop, stack, pip); blur_fit shows the whole frame, so it has no camera. Following ends the moment the owner
  * changes the crop by hand (`manual` = the draft's focus, zoom or mode differs from what the analysis was made for).
  */
 export function activeTrack(framing: FramingInfo | null | undefined, reframeMode: string, manual: boolean): FocusTrack | null {
-  if (!framing || framing.mode !== "follow" || reframeMode !== "crop" || manual) return null;
+  if (!framing || framing.mode !== "follow" || reframeMode === "blur_fit" || manual) return null;
   const track = framing.track ?? [];
   return track.length >= 2 ? (track as unknown as FocusTrack) : null;
 }

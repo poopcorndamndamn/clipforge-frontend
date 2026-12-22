@@ -12,6 +12,7 @@ import { useSession } from "@/lib/session";
 import type { CaptionLine } from "@/lib/captions";
 import type { Asset, Clip, Export, Preset } from "@/lib/types";
 import type { FocusTrack } from "@/lib/framing";
+import type { Layout } from "@/lib/layouts";
 import { analyzeSource, isCancelled } from "./analyze";
 import { detectFaces } from "./faces";
 import type { ProbeResult } from "./probe";
@@ -204,7 +205,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
           exportId = exp.id;
           void refresh();
           const cfg = exp.local_config as {
-            start_s: number; end_s: number; reframe_mode: "crop" | "blur_fit"; focus_x: number; focus_y: number; zoom: number;
+            start_s: number; end_s: number; reframe_mode: Layout; focus_x: number; focus_y: number; zoom: number;
             subtitles_enabled: boolean; subtitle_position: "top" | "middle" | "bottom"; subtitle_size: number; caption_style?: string; layout?: CaptionLine[] | null; title: string; title_overlay: boolean;
             cues: { start: number; end: number; text: string }[];
             framing?: { track?: number[][] } | null;

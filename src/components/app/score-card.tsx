@@ -1,12 +1,15 @@
 "use client";
 
-import { Check, RotateCw, ThumbsDown, ThumbsUp, TriangleAlert, Wand2, Wrench, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Undo2, Check, RotateCw, ThumbsDown, ThumbsUp, TriangleAlert, Wand2, Wrench, X } from "lucide-react";
 import { useState } from "react";
 import { Panel } from "@/components/app/page-bits";
 import { Button } from "@/components/ui/button";
-import { api, errorMessage } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import {
   autoFixSummary,
+  canUndoPolish,
+  type UndoPolishResult,
   autopolishHeadline,
   FIX_AT,
   formatAdjustment,
@@ -21,6 +24,7 @@ import {
   resolveVerdict,
   sortFixes,
   tasteLine,
+  undoFailureStands,
   verdictMeta,
   type AutopolishResult,
   type RatingResult,
@@ -29,11 +33,11 @@ import {
   type ScoreViral,
   type Verdict,
 } from "@/lib/scoring";
-import { useApiMutation } from "@/lib/session";
+import { useApiMutation, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 /** The slice of a clip the card reads. The page's own clip type fits as long as its `viral` matches `ScoreViral`. */
-export type ScoreCardClip = { id: string; viral?: ScoreViral | null };
+export type ScoreCardClip = { id: string; updated_at?: string; can_undo_polish?: boolean; viral?: ScoreViral | null };
 
 type Props<C extends ScoreCardClip> = {
   clip: C;
@@ -216,10 +220,40 @@ function FixReport<C extends ScoreCardClip>({
   onClipChange: (clip: C) => void;
 }) {
   const [result, setResult] = useState<AutopolishResult<C> | null>(null);
+  const { user } = useSession();
+  const client = useQueryClient();
+  const invalidate = [["clip"], ["clips"], ["caption-layout"], ["post-pack"]];
+  const undo = useApiMutation<void, UndoPolishResult<C>>(
+    () => api.post<UndoPolishResult<C>>(`/clips/${clip.id}/autopolish/undo`, {}),
+    { invalidate, silentError: true },
+  );
+  const [undoTriedOn, setUndoTriedOn] = useState<string | undefined>(undefined);
+  const undoFailed = undoFailureStands(undo.isError, undoTriedOn, clip.updated_at);
+  const undoCode = undoFailed && undo.error instanceof ApiError ? undo.error.code : undefined;
+  const showUndo = canUndoPolish(clip.can_undo_polish, undoCode);
+
+  function undoPolish() {
+    polish.reset();
+    setUndoTriedOn(clip.updated_at);
+    undo.mutate(undefined, {
+      onSuccess: ({ clip: restored }) => {
+        setResult(null);
+        onClipChange(restored);
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && !canUndoPolish(true, error.code)) {
+          setResult(null);
+          for (const key of invalidate) void client.invalidateQueries({ queryKey: ["u", user.id, ...key] });
+        }
+      },
+    });
+  }
+
   const polish = useApiMutation<void, AutopolishResult<C>>(() => api.post<AutopolishResult<C>>(`/clips/${clip.id}/autopolish`, {}), {
-    invalidate: [["clip"], ["clips"], ["caption-layout"], ["post-pack"]],
+    invalidate,
     silentError: true,
     onSuccess: (r) => {
+      undo.reset();
       setResult(r);
       if (r.applied && r.kept === "polished") onClipChange(r.clip);
     },
@@ -233,7 +267,7 @@ function FixReport<C extends ScoreCardClip>({
           {fixes.length > 0 ? "What to fix" : "Nothing to fix"}
         </h3>
         {canPolish && (
-          <Button variant="primary" size="sm" loading={polish.isPending} onClick={() => polish.mutate()}>
+          <Button variant="primary" size="sm" disabled={undo.isPending} loading={polish.isPending} onClick={() => polish.mutate()}>
             <Wand2 /> Auto-polish
           </Button>
         )}
@@ -265,8 +299,29 @@ function FixReport<C extends ScoreCardClip>({
       )}
 
       <div role="status" aria-live="polite">
+        {undo.isSuccess && !clip.can_undo_polish && (
+          <div className="mt-3 text-xs text-success">
+            <p>Auto-polish undone.</p>
+            {undo.data && undo.data.changes.length > 0 && (
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted">
+                {undo.data.changes.map((line, i) => (
+                  <li key={`${i}-${line}`}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {result && <PolishResult result={result} onDismiss={() => setResult(null)} />}
       </div>
+      {showUndo && (
+        <Button type="button" variant="secondary" size="sm" className="mt-3"
+          disabled={polish.isPending} loading={undo.isPending} onClick={undoPolish}>
+          <Undo2 /> Undo Auto-polish
+        </Button>
+      )}
+      {undoFailed && (
+        <p role="alert" className="mt-2 text-xs text-danger">{errorMessage(undo.error)}</p>
+      )}
       {polish.isError && (
         <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-xs">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden />
