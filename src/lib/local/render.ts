@@ -5,8 +5,10 @@
  */
 import type { BufferTarget, VideoSample } from "mediabunny";
 import { CARD_FONT_FAMILY, CARD_SCALE, CARD_TRACKING_EM, CARD_WEIGHT, type CaptionLook, cardTextOn, litRuns } from "../caption-look";
+import { BOX, activeIndex, boxColorOf, boxInkOf, boxRect, captionTop, layoutWords, lineVariant, sweepFractions, variantMetrics } from "../caption-geometry";
 import type { CaptionLine } from "../captions";
 import { type FocusTrack, focusAt } from "../framing";
+import { type Layout, PIP_BORDER, effectiveLayout, pipGeometry, stackGeometry } from "../layouts";
 import { cropFractions } from "../reframe";
 import { detectBars } from "./bars";
 import { type RenderExtras, bedAt, gainAt } from "./extras";
@@ -24,7 +26,8 @@ export interface RenderJob {
   preset: { id: string; width: number; height: number; fps: number };
   start_s: number;
   end_s: number;
-  reframe_mode: "crop" | "blur_fit";
+  /** crop, blur_fit, or the split layouts stack / pip (see `../layouts`); stack and pip are drawn as crop for a source that is not wide. */
+  reframe_mode: Layout;
   focus_x: number;
   focus_y: number;
   zoom: number;
@@ -37,6 +40,8 @@ export interface RenderJob {
   subtitle_size: number;
   /** Drawable caption lines from the server (style, words per line, colours, animation, emoji). */
   layout: CaptionLine[];
+  /** The clip's caption style id ("boxed", "karaoke", "minimal", ...): picks the drawing routine for the newer looks. */
+  style?: string | null;
   /** A look this app draws over the layout ("card": the website's boxed capitals), and its box colour. */
   look?: CaptionLook | null;
   lookBox?: string;
@@ -90,12 +95,6 @@ function wrap(ctx: Ctx2D, text: string, maxWidth: number): string[] {
 export async function ensureCardFont(): Promise<void> {
   if (typeof document === "undefined" || !document.fonts) return;
   await document.fonts.load(`${CARD_WEIGHT} 96px ${CARD_FONT_FAMILY}`).catch(() => undefined);
-}
-
-/** Where a caption block sits: vertical videos keep the bottom fifth clear for the platform's own overlay. */
-function captionTop(H: number, W: number, block: number, position: RenderJob["subtitle_position"]): number {
-  const bottom = H / W >= 1.7 ? 0.8 : 0.91;
-  return position === "top" ? H * 0.12 : position === "middle" ? (H - block) / 2 : H * bottom - block;
 }
 
 /** Entrance timing shared by every look: pop 72% -> 112% in 110 ms, back to 100% by 210 ms; fade in 140 ms. */
@@ -199,6 +198,133 @@ function drawCardLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: nu
   ctx.letterSpacing = "0px";
 }
 
+/**
+ * The Boxed look: the whole line is on screen in heavy outlined capitals and the word being spoken sits in a rounded box
+ * (the line's box colour, ink or white text on it). The box hops from word to word; the other words never move.
+ */
+export function drawBoxedLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
+  const m = variantMetrics("boxed", size, W, line.scale, line);
+  ctx.font = `${m.weight} ${m.px}px "Arial Black", Arial, sans-serif`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const lay = layoutWords(line.words.map((w) => w.t), (s) => ctx.measureText(s).width, {
+    W, maxW: W * 0.88, space: ctx.measureText(" ").width, lineHeight: m.px * m.lineEm, baseline: m.px * 1.05,
+  });
+  const top = captionTop(H, W, lay.block, position);
+  const lit = activeIndex(line, t);
+  const color = boxColorOf(line);
+  const ink = boxInkOf(line);
+  const rect = lit >= 0 ? boxRect(lay, lit, { px: m.px, top, ...BOX }) : null;
+  const { scale, alpha } = entrance(line, t);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + lay.block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + lay.block / 2));
+  if (rect) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(rect.x, rect.y, rect.w, rect.h, m.px * 0.18);
+    ctx.fill();
+  }
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(3, m.px * m.strokeEm);
+  ctx.strokeStyle = "#000";
+  for (const row of lay.rows) {
+    const y = top + row.baseline;
+    for (const w of row.words) {
+      if (w.index === lit) {
+        ctx.fillStyle = ink;
+      } else {
+        ctx.strokeText(w.text, w.x, y);
+        ctx.fillStyle = "#fff";
+      }
+      ctx.fillText(w.text, w.x, y);
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * The Karaoke look: the whole line is on screen in white and the line's colour fills each word from left to right as it is
+ * spoken, so the eye can follow the speaker. Spoken words stay filled until the line changes.
+ */
+export function drawKaraokeLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
+  const m = variantMetrics("karaoke", size, W, line.scale, line);
+  ctx.font = `${m.weight} ${m.px}px "Arial Black", Arial, sans-serif`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const lay = layoutWords(line.words.map((w) => w.t), (s) => ctx.measureText(s).width, {
+    W, maxW: W * 0.88, space: ctx.measureText(" ").width, lineHeight: m.px * m.lineEm, baseline: m.px * 0.9,
+  });
+  const top = captionTop(H, W, lay.block, position);
+  const fill = sweepFractions(line, t);
+  const { scale, alpha } = entrance(line, t);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + lay.block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + lay.block / 2));
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(3, m.px * m.strokeEm);
+  ctx.strokeStyle = "#000";
+  for (const row of lay.rows) {
+    const y = top + row.baseline;
+    for (const w of row.words) {
+      const f = fill[w.index] ?? 0;
+      ctx.strokeText(w.text, w.x, y);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(w.text, w.x, y);
+      if (f <= 0) continue;
+      ctx.save();
+      ctx.beginPath();
+      const left = w.x - m.px * 0.1; // a little slack so the outline is not cut at the word's edges
+      const right = f >= 1 ? w.x + w.width + m.px * 0.1 : w.x + w.width * f;
+      ctx.rect(left, y - m.px * 1.1, right - left, m.px * 1.5);
+      ctx.clip();
+      ctx.fillStyle = line.hl;
+      ctx.fillText(w.text, w.x, y);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * The Minimal look: small regular-weight text as transcribed, a thin outline and a soft shadow, no colour. It animates only
+ * if the clip asks for an entrance (the server's ASS does the same).
+ */
+export function drawMinimalLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
+  const m = variantMetrics("minimal", size, W, line.scale, line);
+  ctx.font = `${m.weight} ${m.px}px ${FONT}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  const lay = layoutWords(line.words.map((w) => w.t), (s) => ctx.measureText(s).width, {
+    W, maxW: W * 0.8, space: ctx.measureText(" ").width, lineHeight: m.px * m.lineEm, baseline: m.px * 0.95,
+  });
+  const top = captionTop(H, W, lay.block, position);
+  const { scale, alpha } = entrance(line, t);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W / 2, top + lay.block / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -(top + lay.block / 2));
+  ctx.lineJoin = "round";
+  ctx.lineWidth = m.strokeEm * m.px;
+  ctx.strokeStyle = "rgba(0,0,0,0.85)";
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = m.px * 0.3;
+  ctx.shadowOffsetY = m.px * 0.06;
+  ctx.fillStyle = "#fff";
+  for (const row of lay.rows) {
+    for (const w of row.words) {
+      if (m.strokeEm > 0) ctx.strokeText(w.text, w.x, top + row.baseline);
+      ctx.fillText(w.text, w.x, top + row.baseline);
+    }
+  }
+  ctx.restore();
+}
+
 function drawCaptionLine(ctx: Ctx2D, line: CaptionLine, t: number, W: number, H: number, size: number, position: RenderJob["subtitle_position"]): void {
   const px = Math.max(12, Math.round((size * W * line.scale) / 1080));
   ctx.font = `900 ${px}px "Arial Black", Arial, sans-serif`;
@@ -278,7 +404,7 @@ function drawTitle(ctx: Ctx2D, text: string, W: number, H: number, topFrac = 0.0
 }
 
 /** A decoded frame, whichever way it arrived (a `process` sample or a sink canvas). */
-interface FrameSrc {
+export interface FrameSrc {
   w: number;
   h: number;
   drawTo(target: Ctx2D, dx: number, dy: number, dw: number, dh: number): void;
@@ -314,6 +440,55 @@ function drawLogo(ctx: Ctx2D, logo: NonNullable<RenderJob["logo"]>, W: number, H
   ctx.drawImage(logo.image, x, y, w, h);
 }
 
+/** The small canvas the blurred background is drawn through (downscaled, then stretched back up: a cheap, smooth blur). */
+export interface BlurPad {
+  canvas: CanvasImageSource;
+  ctx: Ctx2D;
+  w: number;
+  h: number;
+}
+
+/** blur_fit: the whole frame over a blurred, darkened copy of itself. `vw` x `vh` is the picture's true shape. */
+export function drawBlurFit(ctx: Ctx2D, src: FrameSrc, blur: BlurPad, W: number, H: number, vw: number, vh: number): void {
+  const cover = Math.max(blur.w / vw, blur.h / vh);
+  src.drawTo(blur.ctx, (blur.w - vw * cover) / 2, (blur.h - vh * cover) / 2, vw * cover, vh * cover);
+  ctx.drawImage(blur.canvas, 0, 0, W, H);
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.fillRect(0, 0, W, H);
+  const fit = Math.min(W / vw, H / vh);
+  src.drawTo(ctx, (W - vw * fit) / 2, (H - vh * fit) / 2, vw * fit, vh * fit);
+}
+
+/**
+ * A crop of the source with the aspect of the target rectangle, placed by the focus and zoom (the same window maths as crop
+ * mode), drawn into (dx, dy, dw, dh). The window is worked out in the picture's true shape and applied to the frame as fractions.
+ */
+function drawFocus(ctx: Ctx2D, src: FrameSrc, vw: number, vh: number, at: { x: number; y: number }, zoom: number, dx: number, dy: number, dw: number, dh: number): void {
+  const f = cropFractions(vw, vh, dw / dh, at.x, at.y, zoom);
+  src.crop(ctx, f.x * src.w, f.y * src.h, f.w * src.w, f.h * src.h, dx, dy, dw, dh);
+}
+
+/** stack: the whole frame on top (black around it if it does not fill the panel), a close-up at the camera's focus `at` below. */
+export function drawStack(ctx: Ctx2D, src: FrameSrc, W: number, H: number, vw: number, vh: number, at: { x: number; y: number }, zoom: number): void {
+  const { topH, bottomH, fit } = stackGeometry(W, H, vw, vh);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, topH);
+  src.drawTo(ctx, fit.x, fit.y, fit.w, fit.h);
+  drawFocus(ctx, src, vw, vh, at, zoom, 0, topH, W, bottomH);
+}
+
+/** pip: blur_fit with a square close-up at the camera's focus `at`, its white border drawn over the close-up's edge like the server's. */
+export function drawPip(ctx: Ctx2D, src: FrameSrc, blur: BlurPad, W: number, H: number, vw: number, vh: number, at: { x: number; y: number }, zoom: number): void {
+  drawBlurFit(ctx, src, blur, W, H, vw, vh);
+  const { x, y, size } = pipGeometry(W, H);
+  drawFocus(ctx, src, vw, vh, at, zoom, x, y, size, size);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(x, y, size, PIP_BORDER);
+  ctx.fillRect(x, y + size - PIP_BORDER, size, PIP_BORDER);
+  ctx.fillRect(x, y, PIP_BORDER, size);
+  ctx.fillRect(x + size - PIP_BORDER, y, PIP_BORDER, size);
+}
+
 interface Compositor {
   /** Draw one finished frame: `t` is the frame's time on the scale captions and camera use, `rel` seconds into the finished clip. */
   frame(src: FrameSrc, t: number, rel: number, base?: (ctx: Ctx2D) => void): void;
@@ -324,9 +499,12 @@ function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: n
   const { width: W, height: H } = job.preset;
   const blurW = Math.max(16, Math.round(W / 12));
   const blurH = Math.max(16, Math.round(H / 12));
-  const blurCanvas = job.reframe_mode === "blur_fit" ? new OffscreenCanvas(blurW, blurH) : null;
+  const blurCanvas = job.reframe_mode === "blur_fit" || job.reframe_mode === "pip" ? new OffscreenCanvas(blurW, blurH) : null;
   const blurCtx = blurCanvas?.getContext("2d", { alpha: false }) ?? null;
   if (blurCtx) blurCtx.imageSmoothingQuality = "high";
+  const blur: BlurPad | null = blurCanvas && blurCtx ? { canvas: blurCanvas, ctx: blurCtx, w: blurW, h: blurH } : null;
+  /** Where the crop window points at source time `t`: the camera follows the speaker frame by frame, or stays at the fixed focus. */
+  const cameraAt = (t: number) => (job.track ? focusAt(job.track, t) : { x: job.focus_x, y: job.focus_y });
   const lines = job.subtitles ? job.layout.filter((l) => l.end > job.start_s && l.start < job.start_s + duration + 1) : [];
   // the title card sits just under a logo in a top corner, so the two never collide
   let titleTop = 0.07;
@@ -340,18 +518,18 @@ function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: n
       const sh = src.h;
       const vw = trueW || sw; // the shape the picture really has
       const vh = trueH || sh;
+      // stack and pip need a wide source; a portrait or square one is drawn as plain crop
+      const mode = effectiveLayout(job.reframe_mode, vw, vh);
       if (base) {
         base(ctx); // a B-roll cutaway replaces the picture; captions, title and logo still go on top
-      } else if (job.reframe_mode === "blur_fit" && blurCtx && blurCanvas) {
-        const cover = Math.max(blurW / vw, blurH / vh);
-        src.drawTo(blurCtx, (blurW - vw * cover) / 2, (blurH - vh * cover) / 2, vw * cover, vh * cover);
-        ctx.drawImage(blurCanvas, 0, 0, W, H);
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.fillRect(0, 0, W, H);
-        const fit = Math.min(W / vw, H / vh);
-        src.drawTo(ctx, (W - vw * fit) / 2, (H - vh * fit) / 2, vw * fit, vh * fit);
+      } else if (mode === "blur_fit" && blur) {
+        drawBlurFit(ctx, src, blur, W, H, vw, vh);
+      } else if (mode === "stack") {
+        drawStack(ctx, src, W, H, vw, vh, cameraAt(t), job.zoom);
+      } else if (mode === "pip" && blur) {
+        drawPip(ctx, src, blur, W, H, vw, vh, cameraAt(t), job.zoom);
       } else {
-        const at = job.track ? focusAt(job.track, t) : { x: job.focus_x, y: job.focus_y }; // the camera follows the speaker frame by frame
+        const at = cameraAt(t);
         // Crop in the video's true shape (vw x vh), then map the window onto the frame as fractions (sw x sh).
         const pw = picture ? picture.w * vw : vw;
         const ph = picture ? picture.h * vh : vh;
@@ -366,7 +544,13 @@ function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: n
       if (lines.length) {
         const line = lines.find((l) => t >= l.start && t < l.end);
         if (line && job.look === "card") drawCardLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position, job.lookBox ?? "#FF3B1F");
-        else if (line) drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+        else if (line) {
+          const variant = lineVariant(line, job.style);
+          if (variant === "boxed") drawBoxedLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+          else if (variant === "karaoke") drawKaraokeLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+          else if (variant === "minimal") drawMinimalLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+          else drawCaptionLine(ctx, line, t, W, H, job.subtitle_size, job.subtitle_position);
+        }
       }
       if (job.logo) drawLogo(ctx, job.logo, W, H);
     },
@@ -399,14 +583,14 @@ async function renderUnreleased(job: RenderJob): Promise<RenderOutput> {
 
   const { BufferTarget: Target, Conversion, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
   const input = await openInput(job.src);
-  // Black bars baked into the footage must not end up inside the 9:16 window: crop from the real picture only.
-  const picture = job.reframe_mode === "crop" ? await detectBars(input, job.start_s, job.end_s).catch(() => null) : null;
   // The video's true picture size. Every crop below is worked out from THIS shape and applied to the frame as fractions, so even
   // if a browser or hardware decoder hands `process` a frame that was already resized to some other shape (a phone's decoder
   // can), the window still lands on the right part of the picture and is drawn back at the right proportions: never squeezed.
   const track = await input.getPrimaryVideoTrack().catch(() => null);
   const trueW = track?.displayWidth || 0;
   const trueH = track?.displayHeight || 0;
+  // Black bars baked into the footage must not end up inside the 9:16 window: crop from the real picture only.
+  const picture = effectiveLayout(job.reframe_mode, trueW, trueH) === "crop" ? await detectBars(input, job.start_s, job.end_s).catch(() => null) : null;
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new Target() });
   const compositor = createCompositor(job, ctx, picture, trueW, trueH, duration);
   try {
@@ -502,9 +686,9 @@ async function renderEdited(job: RenderJob): Promise<RenderOutput> {
   const { AudioBufferSink, AudioBufferSource, BufferTarget: Target, CanvasSink, CanvasSource, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
   const input = await openInput(job.src);
   try {
-    const picture = job.reframe_mode === "crop" ? await detectBars(input, keep[0]![0], keep[0]![1]).catch(() => null) : null;
     const vTrack = await input.getPrimaryVideoTrack();
     if (!vTrack) throw new Error("This file has no video track.");
+    const picture = effectiveLayout(job.reframe_mode, vTrack.displayWidth, vTrack.displayHeight) === "crop" ? await detectBars(input, keep[0]![0], keep[0]![1]).catch(() => null) : null;
     const aTrack = await input.getPrimaryAudioTrack().catch(() => null);
     const compositor = createCompositor(job, ctx, picture, vTrack.displayWidth, vTrack.displayHeight, mainS);
 

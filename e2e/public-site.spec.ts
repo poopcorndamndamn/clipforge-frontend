@@ -70,7 +70,7 @@ test.describe("public website", () => {
       await page.waitForLoadState("networkidle");
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-      expect(bad.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+      expect(bad.flatMap(v => v.nodes.map(n => ({ id: v.id, target: n.target, reason: n.failureSummary })))).toEqual([]);
     });
   }
 });

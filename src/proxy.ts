@@ -24,5 +24,5 @@ export function proxy(request: NextRequest) {
 // that folder and fails when a route is missing, so a new private page cannot ship unprotected. The public pages stay out
 // of this list on purpose: an unknown URL for a signed-out visitor still gets the 404 page, not the sign-in page.
 export const config = {
-  matcher: ["/dashboard/:path*", "/editor/:path*", "/exports/:path*", "/media/:path*", "/planner/:path*", "/projects/:path*", "/settings/:path*"],
+  matcher: ["/agents/:path*", "/dashboard/:path*", "/editor/:path*", "/exports/:path*", "/media/:path*", "/planner/:path*", "/projects/:path*", "/settings/:path*"],
 };

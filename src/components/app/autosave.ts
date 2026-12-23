@@ -50,6 +50,11 @@ export class AutosaveQueue<P extends object> {
     return this.state;
   }
 
+  /** Everything for one item that the server has not confirmed yet: what is being sent now and what is waiting. */
+  unsaved(id: string): Partial<P> {
+    return { ...this.sending.get(id), ...this.pending.get(id) };
+  }
+
   /** Records an edit and schedules the save. */
   update(id: string, patch: Partial<P>): void {
     this.pending.set(id, { ...this.pending.get(id), ...patch });

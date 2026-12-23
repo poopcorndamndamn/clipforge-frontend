@@ -23,14 +23,14 @@ test.describe("accounts", () => {
     await page.getByRole("button", { name: "Sign out" }).first().click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/projects");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/projects");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password", { exact: true }).fill("not-the-right-one-1");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText("Incorrect email or password");
     await page.getByLabel("Password", { exact: true }).fill(STRONG);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page).toHaveURL((url) => url.pathname === "/projects");
     // the session cookie is httpOnly: page JavaScript cannot read it
     expect(await page.evaluate(() => document.cookie)).not.toContain("cf_session");
     expect((await context.cookies()).find((c) => c.name === "cf_session")?.httpOnly).toBe(true);

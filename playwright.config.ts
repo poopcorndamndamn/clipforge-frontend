@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -12,6 +13,8 @@ const PY = process.env.CF_PYTHON ?? (process.platform === "win32" ? "..\\backend
 const BACKEND = process.env.CF_BACKEND ?? path.resolve(__dirname, "../backend");
 // A fresh directory per invocation (the web servers start before globalSetup, so we cannot wipe a live database).
 const RUN_ID = (process.env.PW_RUN_ID ||= String(Date.now()));
+// Seed a distinct test user for editor checks to keep the full run under the real signup limit.
+const stylePassword = (process.env.PW_STYLE_PASSWORD ||= randomBytes(32).toString("base64url") + "1aB!");
 const RUN = path.join(process.env.CF_E2E_DIR ?? path.resolve(__dirname, ".e2e-run"), `pw-run-${RUN_ID}`);
 
 export default defineConfig({
@@ -38,6 +41,8 @@ export default defineConfig({
         STORAGE_ROOT: path.join(RUN, "storage"),
         SECRET_KEY: "playwright-secret-key-playwright-0123456789",
         AUTO_MIGRATE: "true",
+        BOOTSTRAP_USER_EMAIL: "style-fixture@example.com",
+        BOOTSTRAP_USER_PASSWORD: stylePassword,
         WORKER_ENABLED: "true",
         CORS_ORIGINS: "http://localhost:3100",
         PUBLIC_BASE_URL: "http://localhost:3100",
