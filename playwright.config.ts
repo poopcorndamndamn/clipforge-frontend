@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  * Browser end-to-end tests against the REAL stack: a fresh SQLite database, the real FastAPI API with its embedded
  * background worker (real FFmpeg, Whisper, embeddings), and the production Next.js build.
  *
- *   npm run build
+ *   ALLOW_NO_BACKEND=1 ALLOW_NO_LEGAL_IDENTITY=1 npm run build   (a production build refuses to run without an https BACKEND_URL and the operator details; these two switches are for builds that are never deployed)
  *   CF_PYTHON=<path to venv python> CF_BACKEND=<path to backend> CF_E2E_DIR=<scratch dir> npm run test:e2e
  */
 const PY = process.env.CF_PYTHON ?? (process.platform === "win32" ? "..\\backend\\.venv\\Scripts\\python.exe" : "../backend/.venv/bin/python");
@@ -50,6 +50,6 @@ export default defineConfig({
         LOG_LEVEL: "WARNING",
       },
     },
-    { command: "npx next start -p 3100", cwd: __dirname, url: "http://localhost:3100/login", reuseExistingServer: false, timeout: 120_000 },
+    { command: "npx next start -p 3100", cwd: __dirname, env: { ...(process.env as Record<string, string>), ALLOW_NO_BACKEND: "1", ALLOW_NO_LEGAL_IDENTITY: "1" }, url: "http://localhost:3100/login", reuseExistingServer: false, timeout: 120_000 },
   ],
 });

@@ -8,7 +8,7 @@
  *  - The upload id is remembered in localStorage per (user, project, file), so re-selecting the same file after a
  *    reload resumes instead of restarting.
  */
-import { api, ApiError } from "./api";
+import { api, ApiError, REAUTH_REQUIRED } from "./api";
 import type { Asset } from "./types";
 
 export type UploadMeta = {
@@ -21,11 +21,24 @@ export type UploadProgress = { received: number; total: number; bytesPerSecond: 
 
 type UploadSession = { id: string; chunk_size: number; received_bytes: number; size_bytes: number; status: string };
 
+const MAX_CHUNK_BYTES = 64 * 1024 * 1024;
+const UPLOAD_KEY_PREFIX = "cf:upload:";
+/** How many times in a row the server may report "wrong offset" without the offset moving before we give up. */
+const MAX_RESYNCS_WITHOUT_PROGRESS = 5;
+/** Total offset_mismatch answers one upload may get, progress or not (two replicas disagreeing would otherwise ping-pong forever). */
+const MAX_TOTAL_RESYNCS = 50;
+
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => (clearTimeout(t), reject(new ApiError(0, "aborted", "Upload cancelled"))), { once: true });
+    if (signal?.aborted) return reject(new ApiError(0, "aborted", "Upload cancelled"));
+    const onAbort = () => (clearTimeout(t), reject(new ApiError(0, "aborted", "Upload cancelled")));
+    const t = setTimeout(() => (signal?.removeEventListener("abort", onAbort), resolve()), ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
+
+const badServer = (what: string) => new ApiError(502, "bad_server_response", `The server sent an unexpected upload reply (${what}). Try again in a moment.`);
+
+const isByteCount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 
 function waitOnline(signal?: AbortSignal): Promise<void> {
   if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve(); // pause only when the browser says it is offline
@@ -54,7 +67,7 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string | null> {
 /** Tunable for tests; production keeps the default backoff. */
 export const uploadConfig = { baseDelayMs: 800 };
 
-export const uploadKey = (userId: string, projectId: string, f: File) => `cf:upload:${userId}:${projectId}:${f.name}:${f.size}:${f.lastModified}`;
+export const uploadKey = (userId: string, projectId: string, f: File) => `${UPLOAD_KEY_PREFIX}${userId}:${projectId}:${f.name}:${f.size}:${f.lastModified}`;
 
 function remembered(key: string): string | null {
   try {
@@ -63,12 +76,26 @@ function remembered(key: string): string | null {
     return null;
   }
 }
-function remember(key: string, id: string | null) {
+function remember(key: string, id: string | null): void {
   try {
     if (id) localStorage.setItem(key, id);
     else localStorage.removeItem(key);
   } catch {
-    /* storage unavailable: resume across reloads simply won't work */
+    return; // storage unavailable: resume across reloads simply won't work
+  }
+}
+
+/** Forgets every remembered upload id (all users). Called on sign-out and account deletion so file names do not linger in this browser. */
+export function clearRememberedUploads(): void {
+  try {
+    const stale: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(UPLOAD_KEY_PREFIX)) stale.push(k);
+    }
+    for (const k of stale) localStorage.removeItem(k);
+  } catch {
+    return; // storage unavailable: nothing was remembered
   }
 }
 
@@ -107,7 +134,7 @@ async function putChunk(id: string, offset: number, data: ArrayBuffer, digest: s
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const err = body?.error;
-    if (res.status === 401) window.dispatchEvent(new Event("cf:unauthorized"));
+    if (res.status === 401 && err?.code !== REAUTH_REQUIRED && err?.code !== "invalid_provider_token") window.dispatchEvent(new Event("cf:unauthorized"));
     throw new ApiError(res.status, err?.code ?? "http_error", err?.message ?? `Upload failed (${res.status})`, err?.details);
   }
   return body as UploadSession;
@@ -148,6 +175,9 @@ export async function resumableUpload(opts: {
   }
   const id = session.id;
   const chunk = session.chunk_size;
+  if (typeof id !== "string" || id === "") throw badServer("no upload id");
+  if (!Number.isSafeInteger(chunk) || chunk <= 0 || chunk > MAX_CHUNK_BYTES) throw badServer("bad chunk size");
+  if (!isByteCount(session.received_bytes) || session.received_bytes > file.size) throw badServer("bad offset");
   let offset = session.received_bytes;
   const started = Date.now();
   const startOffset = offset;
@@ -160,11 +190,15 @@ export async function resumableUpload(opts: {
   emit(startOffset > 0 ? "resuming" : "uploading");
 
   // 3. send chunks
+  let resyncs = 0;
+  let totalResyncs = 0;
+  let highest = offset; // the furthest offset the server has ever confirmed
   while (offset < file.size) {
-    const data = await file.slice(offset, Math.min(offset + chunk, file.size)).arrayBuffer();
+    const sentAt = offset;
+    const data = await file.slice(sentAt, Math.min(sentAt + chunk, file.size)).arrayBuffer();
     const digest = await sha256Hex(data);
     try {
-      const s = await withRetry(() => putChunk(id, offset, data, digest, signal), {
+      const s = await withRetry(() => putChunk(id, sentAt, data, digest, signal), {
         signal,
         onRetry: (attempt, reason) => {
           retry = { attempt, reason };
@@ -172,13 +206,31 @@ export async function resumableUpload(opts: {
         },
       });
       retry = undefined;
+      // A good reply moves the offset forward and never past the end of the file. Anything else is a broken server or proxy:
+      // stop instead of sending the same chunk forever.
+      if (!isByteCount(s?.received_bytes) || s.received_bytes <= sentAt || s.received_bytes > file.size) throw badServer("no progress");
       offset = s.received_bytes;
+      resyncs = 0;
+      if (offset > highest) {
+        highest = offset;
+        totalResyncs = 0;
+      }
     } catch (e) {
       if (e instanceof ApiError && e.code === "offset_mismatch") {
         // the server already has more (or fewer) bytes than we thought: resync to its offset
-        const have = (e.details as { received_bytes?: number } | undefined)?.received_bytes;
-        if (typeof have !== "number") throw e;
+        const have = (e.details as { received_bytes?: unknown } | undefined)?.received_bytes;
+        if (!isByteCount(have) || have > file.size) throw e;
+        resyncs = have === sentAt ? resyncs + 1 : 0;
+        // Genuine progress (the server stored more than ever before, only the reply was lost) earns a fresh allowance.
+        if (have > highest) {
+          highest = have;
+          totalResyncs = 0;
+        }
+        totalResyncs++;
+        // A server that alternates between two offsets never repeats the same one, so the total is capped as well.
+        if (resyncs > MAX_RESYNCS_WITHOUT_PROGRESS || totalResyncs > MAX_TOTAL_RESYNCS) throw badServer("offset stuck");
         offset = have;
+        await sleep(Math.min(5_000, uploadConfig.baseDelayMs * 2 ** Math.max(0, resyncs - 1)), signal);
       } else {
         throw e;
       }

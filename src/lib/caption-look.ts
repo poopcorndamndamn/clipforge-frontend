@@ -61,7 +61,7 @@ function writeLook(clipId: string, look: CaptionLook | null): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(all));
   } catch {
-    /* not persisted: applies for this visit only */
+    console.warn("Caption look not saved: it applies for this visit only.");
   }
 }
 
@@ -141,7 +141,7 @@ export function useDefaultLook(): [boolean, (on: boolean) => void] {
       if (next) localStorage.setItem(DEFAULT_KEY, "card");
       else localStorage.removeItem(DEFAULT_KEY);
     } catch {
-      /* not persisted */
+      console.warn("Caption default not saved: it applies for this visit only.");
     }
     setOn(next);
   }, []);

@@ -38,13 +38,14 @@ import { Field, Input, Textarea } from "@/components/ui/form";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
 import { probeSource } from "@/lib/local/probe";
+import { forgetSource } from "@/lib/local/source";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { AnalysisBanner } from "@/components/app/analysis-banner";
 import { useLocalWork } from "@/lib/local/work";
 import { scoreVisual, topicToSee } from "@/lib/local/visual";
 import { ASSET_STATUS, STEP_LABELS, STEP_ORDER } from "@/lib/constants";
 import { useApiMutation, useApiQuery } from "@/lib/session";
-import type { Asset, Clip, Engines, Job, PipelineStep, Preset, Scene, Transcript } from "@/lib/types";
+import type { Asset, Clip, Engines, Export, Job, PipelineStep, Preset, Scene, Transcript } from "@/lib/types";
 import { cn, formatBytes, formatDate, formatDuration } from "@/lib/utils";
 
 /** Every stage of a pasted-link import: the server downloads it, a helper computer downloads it (YouTube), or the server stores what the helper uploaded. */
@@ -83,6 +84,13 @@ export default function MediaDetailPage() {
   const scenes = useApiQuery<Scene[]>(["scenes", id], ready ? `/media/${id}/scenes` : null, { refetchInterval: processing ? 3000 : false });
   const moments = useApiQuery<Clip[]>(["clips", "asset", id], `/clips?asset_id=${id}`, { refetchInterval: processing ? 3000 : false });
   const engines = useApiQuery<Engines>(["engines"], "/engines");
+  // The ZIP holds only clips that are already rendered, so the link appears once one of this video's clips has a finished export.
+  // The exports list has no per-video filter, so it is asked for this video's project (newest first) and narrowed here. Renders made in the
+  // browser are "ready" but have no stored file, so they do not count. It is re-read every 3 s while a render of this video is running.
+  const projectExports = useApiQuery<Export[]>(["exports", "project", asset.data?.project_id], asset.data && !asset.data.source_local ? `/exports?project_id=${asset.data.project_id}&limit=300` : null, {
+    refetchInterval: (q) => (q.state.data?.some((x) => x.asset_id === id && (x.status === "queued" || x.status === "rendering")) ? 3000 : false),
+  });
+  const hasRendered = (projectExports.data ?? []).some((x) => x.asset_id === id && x.status === "ready" && !x.local);
   useCrumb(asset.data?.title);
 
   const run = useApiMutation<{ steps?: string[]; force?: boolean }, Job>((b) => api.post(`/media/${id}/process`, b), { success: "Processing started", invalidate: [["jobs"], ["media"]] });
@@ -137,12 +145,19 @@ export default function MediaDetailPage() {
       if (r.clips.length) setQuery("");
     },
   });
-  const renderAllServer = useApiMutation<string, { queued: number; skipped: number }>((preset) => api.post(`/media/${id}/render-all`, { preset }), {
-    success: (r) => (r.queued ? `Rendering ${r.queued} clip${r.queued === 1 ? "" : "s"} on the server` : "Every clip already has a render in this resolution"),
+  const renderAllServer = useApiMutation<string, { queued: number; skipped: number; deferred?: number; message?: string }>((preset) => api.post(`/media/${id}/render-all`, { preset }), {
+    success: (r) => (r.deferred && r.message ? r.message : r.queued ? `Rendering ${r.queued} clip${r.queued === 1 ? "" : "s"} on the server` : "Every clip already has a render in this resolution"),
     invalidate: [["exports"], ["jobs"]],
   });
   const retryImport = useApiMutation<void>(() => api.post(`/media/${id}/import/retry`), { success: "Download restarted", invalidate: [["media"], ["jobs"]] });
-  const remove = useApiMutation<void>(() => api.del(`/media/${id}`), { success: "Video deleted", onSuccess: () => router.replace("/media") });
+  const remove = useApiMutation<void>(() => api.del(`/media/${id}`), {
+    success: "Video deleted",
+    onSuccess: () => {
+      // The kept copy of the video on this device goes with it.
+      void forgetSource(id).catch((e: unknown) => console.warn("Could not remove the kept copy of the deleted video", e));
+      router.replace("/media");
+    },
+  });
   const importSrt = useApiMutation<File, Transcript>(
     (f) => {
       const fd = new FormData();
@@ -191,22 +206,6 @@ export default function MediaDetailPage() {
     }
     for (const c of all) work.startRender(c, bestPreset, src);
     toast.success(`Rendering ${all.length} clip${all.length === 1 ? "" : "s"} on your device. Each saves to your downloads.`);
-  };
-
-  const downloadZip = async () => {
-    const res = await fetch(`/api/media/${id}/exports.zip`, { credentials: "same-origin" });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-      return void toast.error(body?.error?.message ?? "Could not build the ZIP.");
-    }
-    const url = URL.createObjectURL(await res.blob());
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${a.title.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 50) || "clips"}.zip`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const startProcessing = (body: { steps?: string[]; force?: boolean }) => (a.source_local ? void runLocal() : run.mutate(body));
@@ -279,7 +278,7 @@ export default function MediaDetailPage() {
                   <DropdownMenuItem
                     danger
                     onSelect={async () => {
-                      const r = await confirm({ title: "Delete this video permanently?", description: a.source_local ? "The clips and export records will be deleted. The video file on your computer is not touched. This cannot be undone." : "The original, proxy, thumbnails, clips and exports will be deleted. This cannot be undone.", confirmLabel: "Delete video", tone: "danger" });
+                      const r = await confirm({ title: "Delete this video permanently?", description: a.source_local ? "The clips and export records will be deleted. The video file on your computer is not touched. The copy this browser kept is removed too. This cannot be undone." : "The original, proxy, thumbnails, clips and exports will be deleted. The copy this browser kept is removed too. This cannot be undone.", confirmLabel: "Delete video", tone: "danger" });
                       if (r.confirmed) remove.mutate();
                     }}
                   >
@@ -450,12 +449,20 @@ export default function MediaDetailPage() {
                   <Button variant="secondary" size="sm" loading={renderAllServer.isPending} disabled={a.status !== "ready" || !(moments.data ?? []).some((c) => c.status !== "rejected")} onClick={renderAll}>
                     <Cpu /> Render all clips
                   </Button>
-                  {!a.source_local && (
-                    <Button variant="ghost" size="sm" onClick={downloadZip}>
-                      <Download /> Download all as ZIP
-                    </Button>
-                  )}
-                  <span className="text-xs text-subtle">Renders in {bestPreset?.label ?? "the best resolution"}.</span>
+                  {!a.source_local &&
+                    (hasRendered ? (
+                      // The server streams the ZIP and names it, so the browser saves it straight to disk instead of holding it in memory.
+                      <Button asChild variant="ghost" size="sm">
+                        <a href={`/api/media/${id}/exports.zip`} download title="Only clips already rendered are included">
+                          <Download /> Download rendered clips as ZIP
+                        </a>
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-subtle">ZIP download is available once a clip has rendered on the server.</span>
+                    ))}
+                  <span className="text-xs text-subtle">
+                    Renders in {bestPreset?.label ?? "the best resolution"}.{!a.source_local && hasRendered && " The ZIP holds only clips already rendered."}
+                  </span>
                 </div>
               </Panel>
               <Panel className="p-4">

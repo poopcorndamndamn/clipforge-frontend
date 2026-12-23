@@ -45,7 +45,7 @@ export function useLocalPrefs(): [LocalPrefs, (patch: Partial<LocalPrefs>) => vo
       try {
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {
-        /* not persisted: applies for this visit only */
+        console.warn("On-device settings not saved: they apply for this visit only.");
       }
       return next;
     });

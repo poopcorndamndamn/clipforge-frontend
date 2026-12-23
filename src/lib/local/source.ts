@@ -27,17 +27,31 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-async function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+/**
+ * Runs one request against the store. Reads and best-effort writes swallow every failure (undefined). With `strict`, a failure
+ * AFTER the database opened is thrown, so a wipe that did not happen cannot look like one that did. A database that cannot be
+ * opened at all (private window) holds nothing to wipe, so that is not a failure.
+ */
+async function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>, opts: { strict?: boolean } = {}): Promise<T | undefined> {
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openDb();
+    db = await openDb();
+    const open = db;
+    open.onversionchange = () => open.close();
     return await new Promise<T>((resolve, reject) => {
-      const req = run(db.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error ?? new Error("IndexedDB request failed"));
+      const tx = open.transaction(STORE, mode);
+      const req = run(tx.objectStore(STORE));
+      // A write is only durable once its transaction completes, not when the request succeeds.
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error ?? req.error ?? new Error("IndexedDB request failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
-  } catch {
+  } catch (e) {
     // Private windows and some embedded browsers block IndexedDB: the file simply is not remembered across visits.
+    if (opts.strict && db) throw e instanceof Error ? e : new Error("Could not remove the saved videos from this browser.");
     return undefined;
+  } finally {
+    db?.close();
   }
 }
 
@@ -116,9 +130,16 @@ export async function recallFile(assetId: string, opts: { allowPrompt: boolean }
   }
 }
 
+/** Drops one remembered video (the in-memory File and the stored copy). Call it when the asset is deleted. */
 export async function forgetSource(assetId: string): Promise<void> {
   memory.delete(assetId);
-  await idb("readwrite", (s) => s.delete(assetId));
+  await idb("readwrite", (s) => s.delete(assetId), { strict: true });
+}
+
+/** Drops every remembered video for every asset on this device. Call it on sign-out and when an account is deleted. Rejects if the stored copies could not be removed. */
+export async function forgetAllLocalSources(): Promise<void> {
+  memory.clear();
+  await idb("readwrite", (s) => s.clear(), { strict: true });
 }
 
 /** True when `file` plausibly is the video this asset was made from. */

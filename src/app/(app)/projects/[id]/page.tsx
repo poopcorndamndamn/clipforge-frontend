@@ -8,6 +8,7 @@ import { AssetCard } from "@/components/app/asset-card";
 import { useConfirm } from "@/components/app/confirm";
 import { EmptyState, ErrorState, KeyValue, PageHeader, PageSkeleton, Panel, SkeletonRows, useCrumb } from "@/components/app/page-bits";
 import { ProjectDialog } from "@/components/app/project-dialog";
+import { internalPath } from "@/components/app/safe-links";
 import { UploadDialog } from "@/components/app/upload-dialog";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/contro
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/menus";
 import { api } from "@/lib/api";
 import { EXPORT_STATUS, PROJECT_STATUS } from "@/lib/constants";
+import { forgetSource } from "@/lib/local/source";
 import { useApiMutation, useApiQuery } from "@/lib/session";
 import type { ActivityItem, Asset, Clip, Export, Project } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatDuration, relativeTime } from "@/lib/utils";
@@ -33,7 +35,27 @@ export default function ProjectDetailPage() {
   useCrumb(project.data?.name);
 
   const setStatus = useApiMutation<string, Project>((status) => api.patch(`/projects/${id}`, { status }), { success: "Project updated" });
-  const remove = useApiMutation<void>(() => api.del(`/projects/${id}`), { success: "Project deleted", onSuccess: () => router.replace("/projects") });
+  // The media list is paged, so every page is read before the delete: no video's kept copy on this device is left behind.
+  const remove = useApiMutation<void, string[]>(
+    async () => {
+      const ids: string[] = [];
+      const PAGE = 500;
+      for (let offset = 0; ; offset += PAGE) {
+        const page = await api.get<Asset[]>(`/media?project_id=${id}&limit=${PAGE}&offset=${offset}`);
+        ids.push(...page.map((a) => a.id));
+        if (page.length < PAGE) break;
+      }
+      await api.del(`/projects/${id}`);
+      return ids;
+    },
+    {
+      success: "Project deleted",
+      onSuccess: (ids) => {
+        for (const assetId of ids) void forgetSource(assetId).catch((e: unknown) => console.warn("Could not remove the kept copy of a deleted video", e));
+        router.replace("/projects");
+      },
+    },
+  );
 
   if (project.error) return <ErrorState error={project.error} onRetry={project.refetch} title="Project unavailable" />;
   if (!project.data) return <PageSkeleton />;
@@ -75,7 +97,7 @@ export default function ProjectDetailPage() {
                   <DropdownMenuItem
                     danger
                     onSelect={async () => {
-                      const r = await confirm({ title: "Delete this project permanently?", description: "All its media, clips, exports and files will be removed. This can't be undone. Consider archiving instead.", confirmLabel: "Delete project", tone: "danger" });
+                      const r = await confirm({ title: "Delete this project permanently?", description: "All its media, clips, exports and files will be removed, and the copies this browser kept are removed too. This can't be undone. Consider archiving instead.", confirmLabel: "Delete project", tone: "danger" });
                       if (r.confirmed) remove.mutate();
                     }}
                   >
@@ -122,8 +144,8 @@ export default function ProjectDetailPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                           <span className="text-[13.5px] font-medium">
-                            {a.href ? (
-                              <Link href={a.href} className="hover:text-accent-strong hover:underline">
+                            {internalPath(a.href) ? (
+                              <Link href={internalPath(a.href)!} className="hover:text-accent-strong hover:underline">
                                 {a.title}
                               </Link>
                             ) : (

@@ -3,10 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, ScanSearch, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorState, KeyValue, PageSkeleton, Panel, useCrumb } from "@/components/app/page-bits";
+import { useAutosave } from "@/components/app/autosave";
 import { Timeline } from "@/components/app/timeline";
 import { CaptionPreview } from "@/components/app/caption-preview";
 import { ExtrasPanel } from "@/components/app/extras-panel";
@@ -16,11 +17,11 @@ import { ANIMATIONS, CAPTION_STYLES, HIGHLIGHT_COLORS, type CaptionLine, lineAt 
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress, Slider, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/form";
 import { Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip } from "@/components/ui/menus";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { useLocalWork } from "@/lib/local/work";
@@ -89,9 +90,6 @@ export default function ClipEditorPage() {
 
   // ---- local draft with debounced autosave --------------------------------------------------
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const pending = useRef<Partial<Draft>>({});
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedFor = useRef<string | null>(null);
   useEffect(() => {
     if (clip && loadedFor.current !== clip.id) {
@@ -100,34 +98,56 @@ export default function ClipEditorPage() {
     }
   }, [clip]);
 
-  const flush = useCallback(async () => {
-    const patch = pending.current;
-    pending.current = {};
-    if (!Object.keys(patch).length) return;
-    setSaveState("saving");
-    try {
-      const updated = await api.patch<Clip>(`/clips/${id}`, patch);
+  // Edits are queued per clip and saved after 600 ms of quiet. They are also flushed when the tab is hidden or the page is
+  // left (keepalive request), the browser asks before closing while one is unsaved, and a failure stays on screen until it is retried.
+  const { queue: saves, state: saveState } = useAutosave<Draft>({
+    send: async (clipId, patch) => {
+      const updated = await api.patch<Clip>(`/clips/${clipId}`, patch);
       // Keep the cached clip current: dependent queries (captions in range) key off `updated_at`.
-      qc.setQueryData(["u", user.id, "clip", id], updated);
-      setSaveState("saved");
-    } catch (e) {
-      pending.current = { ...patch, ...pending.current };
-      setSaveState("error");
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
-    }
-  }, [user.id, id, qc]);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+      qc.setQueryData(["u", user.id, "clip", clipId], updated);
+    },
+    sendOnExit: (clipId, patch) => {
+      fetch(`/api/clips/${clipId}`, {
+        method: "PATCH",
+        keepalive: true,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      }).catch((e: unknown) => console.warn("Could not save the last edits while leaving the page", e));
+    },
+    onFailure: (_clipId, e) => toast.error(e instanceof ApiError ? e.message : "Couldn't reach the server. Your edits are kept here: check your connection, then use Retry."),
+  });
+  /** Saves what is waiting. Throws when it could not, so an export or reframe never runs on edits the server has not seen. */
+  const saveNow = useCallback(async () => {
+    if (!(await saves.flush())) throw new Error("Your latest edits are not saved yet. Check your connection, then try again.");
+  }, [saves]);
+
+  // A link click (back to the video, the side menu, the top bar) while an edit could not be saved asks first instead of dropping it.
+  const router = useRouter();
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (saves.current !== "error") return;
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(a instanceof HTMLAnchorElement) || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || (url.pathname === window.location.pathname && url.search === window.location.search)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [saves]);
 
   const update = useCallback(
     (patch: Partial<Draft>) => {
       if (!canEdit) return;
       setDraft((d) => (d ? { ...d, ...patch } : d));
-      pending.current = { ...pending.current, ...patch };
-      setSaveState("saving");
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(flush, 600);
+      saves.update(id, patch);
     },
-    [canEdit, flush],
+    [canEdit, saves, id],
   );
 
   // ---- player ------------------------------------------------------------------------------------
@@ -173,8 +193,13 @@ export default function ClipEditorPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable || t.getAttribute("role") === "slider") return;
+      // Text entry, sliders, tab lists, radios, menus and dialogs keep every key. A focused button or link keeps only Space and Enter,
+      // so the arrows and I, O, L still work after clicking Play.
+      const t = e.target;
+      if (t instanceof Element) {
+        if (t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="tab"], [role="radio"], [role="menuitem"], [role="menuitemradio"], [role="option"], [role="slider"], [role="dialog"], [role="alertdialog"]') || (t instanceof HTMLElement && t.isContentEditable)) return;
+        if ((e.key === " " || e.key === "Enter") && t.closest("button, a[href]")) return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const v = video.current;
       if (e.key === " ") {
@@ -204,8 +229,7 @@ export default function ClipEditorPage() {
 
   const requestExport = useApiMutation<void, Export | null>(
     async () => {
-      if (timer.current) clearTimeout(timer.current);
-      await flush();
+      await saveNow();
       if (!onDevice) return api.post<Export>("/exports", { clip_id: id, preset: presetId });
       if (!clip) return null;
       const preset = presetsQ.data?.find((p) => p.id === presetId);
@@ -242,8 +266,7 @@ export default function ClipEditorPage() {
   );
   const autoReframe = useApiMutation<void, Clip>(
     async () => {
-      if (timer.current) clearTimeout(timer.current);
-      await flush();
+      await saveNow();
       if (asset?.source_local) {
         // The video stays on this device, so the faces are found here and only their positions go to the server.
         let src = source.src;
@@ -267,8 +290,7 @@ export default function ClipEditorPage() {
   );
   const polishClip = useApiMutation<void, Clip>(
     async () => {
-      if (timer.current) clearTimeout(timer.current);
-      await flush();
+      await saveNow();
       return api.post<Clip>(`/clips/${id}/polish`);
     },
     {
@@ -281,8 +303,7 @@ export default function ClipEditorPage() {
     },
   );
   const stopFollowing = useApiMutation<void, Clip>(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    await flush();
+    await saveNow();
     return api.patch<Clip>(`/clips/${id}`, { follow_speaker: false });
   }, { success: "Stopped following. The crop stays where it is", invalidate: [["clip"]], onSuccess: adopt });
   const opts = (draft?.caption_opts ?? {}) as { chunk?: number; highlight?: string; animation?: string; emoji?: boolean };
@@ -309,6 +330,36 @@ export default function ClipEditorPage() {
 
   return (
     <div className="-mt-2 space-y-5">
+      <Dialog open={leaveTo !== null} onOpenChange={(o) => !o && setLeaveTo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Leave without saving?</DialogTitle>
+            <DialogDescription>Your latest edits to this clip could not be saved yet. If you leave now they are lost.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const to = leaveTo;
+                setLeaveTo(null);
+                if (to) router.push(to);
+              }}
+            >
+              Leave anyway
+            </Button>
+            <Button
+              variant="primary"
+              autoFocus
+              onClick={() => {
+                setLeaveTo(null);
+                void saves.flush();
+              }}
+            >
+              Stay and retry
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* toolbar: where the clip came from, its title, save state, score, and the way to export */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Link href={`/media/${asset.id}`} className="inline-flex max-w-[16rem] items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:border-border-strong hover:text-foreground">
@@ -328,7 +379,7 @@ export default function ClipEditorPage() {
             className="display-md w-full truncate rounded-lg border border-transparent bg-transparent px-2 py-1 text-[clamp(1.4rem,2.1vw,1.9rem)] hover:border-border focus:border-accent focus:outline-none disabled:opacity-100"
           />
         </div>
-        <SaveIndicator state={saveState} canEdit={canEdit} />
+        <SaveIndicator state={saveState} canEdit={canEdit} onRetry={() => void saves.flush()} />
         {clip.viral && (
           <button type="button" onClick={() => jump("hit")} className="rounded-full transition-opacity hover:opacity-80" aria-label={`Viral meter ${clip.viral.score.toFixed(1)} out of 10, open details`}>
             <ViralBadge viral={clip.viral} className="h-8 rounded-full px-3 text-[13px]" />
@@ -1128,7 +1179,7 @@ function Stage({
 }
 
 /* ================================================================ small controls */
-function SaveIndicator({ state, canEdit }: { state: string; canEdit: boolean }) {
+function SaveIndicator({ state, canEdit, onRetry }: { state: string; canEdit: boolean; onRetry: () => void }) {
   if (!canEdit) return <Badge tone="neutral">Read-only</Badge>;
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted" role="status" aria-live="polite">
@@ -1142,7 +1193,14 @@ function SaveIndicator({ state, canEdit }: { state: string; canEdit: boolean }) 
           <Check className="size-3.5 text-success" /> Saved
         </>
       )}
-      {state === "error" && <span className="text-danger">Not saved</span>}
+      {state === "error" && (
+        <>
+          <span className="text-danger">Not saved. Your edits are kept on this page: retry before you leave.</span>
+          <button type="button" onClick={onRetry} className="rounded font-medium text-foreground underline underline-offset-2 outline-offset-2 hover:text-accent-strong">
+            Retry
+          </button>
+        </>
+      )}
       {state === "idle" && <span className="text-subtle">Changes save automatically</span>}
     </span>
   );

@@ -9,7 +9,7 @@ const config = [
   {
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
-      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/set-state-in-effect": "off", // still off: turning it on reports 20 existing setState-in-effect sites (src/lib/local and several components) that need a refactor first
       "react/no-unescaped-entities": "off", // apostrophes/quotes in JSX copy are valid HTML
     },
   },

@@ -9,6 +9,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { SESSION_ENDED_EVENT } from "@/lib/session-sync";
 import type { CaptionLine } from "@/lib/captions";
 import type { Asset, Clip, Export, Preset } from "@/lib/types";
 import type { FocusTrack } from "@/lib/framing";
@@ -18,9 +19,9 @@ import type { ProbeResult } from "./probe";
 import { readVerdict } from "./benchmark";
 import { planEngine } from "./plan";
 import { readPrefs } from "./prefs";
-import { type ExtrasPlan, loadExtras } from "./extras";
+import { type ExtrasPlan, type RenderExtras, loadExtras } from "./extras";
 import { cardBoxColor, readLook } from "../caption-look";
-import { type RenderJob, ensureCardFont, renderClip, saveBlob, sha256Hex } from "./render";
+import { type RenderJob, ensureCardFont, releaseRenderBitmaps, renderClip, saveBlob, sha256Hex } from "./render";
 import { type VisualScores, scoreVisual, topicToSee } from "./visual";
 import type { VideoSource } from "./source";
 
@@ -81,6 +82,22 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
   const patch = useCallback((id: string, p: Partial<LocalTask>) => setTasks((all) => all.map((t) => (t.id === id ? { ...t, ...p } : t))), []);
   const add = useCallback((t: LocalTask) => setTasks((all) => [...all.filter((x) => x.id !== t.id), t]), []);
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: ["u", user.id] }), [qc, user.id]);
+
+  // Leaving the signed-in area (sign-out, an expired session, a link to the marketing pages) ends the work: nothing may keep
+  // running, or post results without a session, once this provider is gone.
+  useEffect(() => {
+    const running = aborts.current;
+    const stopAll = () => {
+      for (const ctl of running.values()) ctl.abort();
+    };
+    window.addEventListener(SESSION_ENDED_EVENT, stopAll);
+    window.addEventListener("cf:unauthorized", stopAll);
+    return () => {
+      window.removeEventListener(SESSION_ENDED_EVENT, stopAll);
+      window.removeEventListener("cf:unauthorized", stopAll);
+      stopAll();
+    };
+  }, []);
 
   // Closing the tab would stop the work: ask first while something is running.
   const busy = tasks.some((t) => t.stage !== "done" && t.stage !== "error");
@@ -197,8 +214,15 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
       aborts.current.set(taskId, ctl);
       add({ id: taskId, kind: "render", title: clip.title, stage: "starting", fraction: 0, detail: "Waiting for the render queue", etaS: null, href: `/editor/${clip.id}` });
       const run = async () => {
-        if (ctl.signal.aborted) return;
+        if (ctl.signal.aborted) {
+          // Cancelled while it waited in the queue: leave the queue and the task list, nothing was started.
+          aborts.current.delete(taskId);
+          setTasks((all) => all.filter((t) => t.id !== taskId));
+          return;
+        }
         let exportId: string | null = null;
+        let logo: RenderJob["logo"] = null;
+        let extras: RenderExtras | null = null;
         try {
           const exp = await api.post<Export>("/exports", { clip_id: clip.id, preset: preset.id, mode: "local" });
           exportId = exp.id;
@@ -216,8 +240,8 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
           if (!cfg) throw new Error("The server did not return the clip settings.");
           const t0 = performance.now();
           patch(taskId, { stage: "working", detail: "Rendering on your GPU/CPU" });
-          const logo = await loadLogo(cfg.brand);
-          const extras = cfg.extras_plan ? await loadExtras(exp.id, cfg.extras_plan) : null;
+          logo = await loadLogo(cfg.brand);
+          extras = cfg.extras_plan ? await loadExtras(exp.id, cfg.extras_plan) : null;
           const look = readLook(clip.id);
           if (look === "card") await ensureCardFont();
           for (const note of cfg.extras_plan?.notes ?? []) toast.message(note);
@@ -252,6 +276,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             toast.error(message);
           }
         } finally {
+          releaseRenderBitmaps({ logo, extras }); // renderClip frees them too; this covers a failure before it started
           aborts.current.delete(taskId);
           void refresh();
         }
@@ -262,7 +287,13 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
     [add, patch, refresh],
   );
 
-  const cancel = useCallback((id: string) => aborts.current.get(id)?.abort(), []);
+  const cancel = useCallback((id: string) => {
+    const ctl = aborts.current.get(id);
+    if (!ctl) return;
+    ctl.abort();
+    // A render still waiting in the queue has nothing to stop: take it off the list now instead of when its turn comes.
+    setTasks((all) => all.filter((t) => !(t.id === id && t.kind === "render" && t.stage === "starting")));
+  }, []);
   const dismiss = useCallback((id: string) => setTasks((all) => all.filter((t) => t.id !== id)), []);
   const isAnalyzing = useCallback((assetId: string) => tasks.some((t) => t.id === `analyze:${assetId}` && t.stage !== "done" && t.stage !== "error"), [tasks]);
 

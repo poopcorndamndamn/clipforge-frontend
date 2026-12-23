@@ -1,4 +1,15 @@
 node_modules
 .next
-.env.local
+.git
+.github
+.env
+.env.*
+!.env.example
 npm-debug.log
+e2e
+docs
+test-results
+playwright-report
+tsconfig.tsbuildinfo
+Dockerfile
+.dockerignore

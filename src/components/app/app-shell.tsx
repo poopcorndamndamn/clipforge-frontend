@@ -20,6 +20,7 @@ import { cn, relativeTime } from "@/lib/utils";
 import { Avatar, CrumbProvider, Kbd, useCrumbLabel } from "./page-bits";
 import { ConfirmProvider } from "./confirm";
 import { LocalWorkIndicator } from "./local-work-indicator";
+import { internalPath } from "./safe-links";
 
 
 /* ================================================================ Sidebar */
@@ -160,7 +161,8 @@ function GlobalSearch() {
   const go = (hit: SearchHit) => {
     setOpen(false);
     setQ("");
-    router.push(hit.href);
+    const to = internalPath(hit.href);
+    if (to) router.push(to);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!data?.length) return;
@@ -266,7 +268,8 @@ function NotificationsMenu() {
                 if (!n.read_at) await api.post(`/notifications/${n.id}/read`).catch(() => undefined);
                 refresh();
                 setOpen(false);
-                if (n.link) router.push(n.link);
+                const to = internalPath(n.link);
+                if (to) router.push(to);
               }}
             >
               <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read_at ? "bg-border-strong" : (sev[n.severity] ?? "bg-blue"))} />

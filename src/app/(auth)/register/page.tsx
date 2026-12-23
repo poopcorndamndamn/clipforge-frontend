@@ -11,6 +11,7 @@ import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { api, errorMessage } from "@/lib/api";
+import { postSessionSignal } from "@/lib/session-sync";
 import type { Me } from "@/lib/types";
 import { AuthShell } from "../auth-shell";
 
@@ -33,6 +34,7 @@ export default function RegisterPage() {
     try {
       const me = await api.post<Me>("/auth/register", v);
       qc.setQueryData(["me"], me);
+      postSessionSignal({ type: "login", userId: me.user.id });
       router.replace("/dashboard");
     } catch (err) {
       setFormError(errorMessage(err));

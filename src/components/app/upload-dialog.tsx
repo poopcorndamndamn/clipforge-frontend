@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/app/confirm";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,7 +44,26 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Asset | null>(null);
   const [dragOver, setDragOver] = useState(false);
-  const abort = useRef<AbortController | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [closeHint, setCloseHint] = useState(false);
+  const pauseBtn = useRef<HTMLButtonElement>(null);
+  // One controller per kind of work, so pausing an upload never cancels a link import and the other way round.
+  const uploadAbort = useRef<AbortController | null>(null);
+  const linkAbort = useRef<AbortController | null>(null);
+  // False once the page this dialog lives on is gone: a finished import then must not pull the user to another page.
+  const mounted = useRef(true);
+  // The dialog may be closed while a request is still running: a finished import then must not move the page.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const confirm = useConfirm();
   const limits = useApiQuery<Limits>(["limits"], open ? "/limits" : null, { staleTime: 60_000 });
   const pending = useApiQuery<UploadSessionInfo[]>(["uploads", "pending", pid], open && pid ? `/uploads?project_id=${pid}` : null);
   const maxBytes = limits.data?.max_upload_bytes ?? 2048 * 1024 * 1024;
@@ -86,13 +106,15 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     setLinkBusy(true);
     setError(null);
     setLinkProgress(null);
-    abort.current = new AbortController();
+    const ctl = new AbortController();
+    linkAbort.current = ctl;
     try {
       if (await canImportOnDevice(url)) {
-        const video = await importYoutubeOnDevice(url, pid, { title: title.trim() || undefined, signal: abort.current.signal, onProgress: (fraction, message) => setLinkProgress({ fraction, message }) });
+        const video = await importYoutubeOnDevice(url, pid, { title: title.trim() || undefined, signal: ctl.signal, onProgress: (fraction, message) => setLinkProgress({ fraction, message }) });
         await saveWishes(video.asset.id);
         qc.invalidateQueries({ queryKey: ["u", user.id] });
         work.startAnalysis(video.asset, video.src, video.probe);
+        if (!mounted.current || !openRef.current) return;
         onOpenChange(false);
         router.push(`/media/${video.asset.id}`);
         return;
@@ -100,14 +122,39 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
       const res = await startLinkImport(url, pid);
       await saveWishes(res.asset.id);
       qc.invalidateQueries({ queryKey: ["u", user.id] });
+      // The server keeps downloading on its own; if the dialog was closed meanwhile the video simply shows up in the list.
+      if (ctl.signal.aborted || !mounted.current || !openRef.current) return;
       onOpenChange(false);
       router.push(`/media/${res.asset.id}`);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) setError(errorMessage(e));
     } finally {
+      if (linkAbort.current === ctl) linkAbort.current = null;
       setLinkBusy(false);
       setLinkProgress(null);
     }
+  };
+
+  /** Closing while a link is being imported would silently drop the download, so it needs a yes. An upload in progress has its own Pause button. */
+  const requestOpenChange = async (next: boolean) => {
+    if (next) return onOpenChange(true);
+    if (busy) {
+      // Escape or a click outside must not drop a running upload: say why, and move focus to the control that does stop it.
+      setCloseHint(true);
+      pauseBtn.current?.focus();
+      return;
+    }
+    if (linkBusy && linkProgress) {
+      const r = await confirm({
+        title: "Stop importing this link?",
+        description: "The video is still being downloaded to this device. If you close this window now, that download stops.",
+        confirmLabel: "Stop and close",
+        tone: "danger",
+      });
+      if (!r.confirmed) return;
+      linkAbort.current?.abort();
+    }
+    onOpenChange(false);
   };
 
   const reset = useCallback(() => {
@@ -120,6 +167,8 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     setError(null);
     setDone(null);
     setBusy(false);
+    setNotice(null);
+    setCloseHint(false);
   }, []);
   useEffect(() => {
     if (open) {
@@ -132,9 +181,11 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   }, [open, pid, projects]);
 
   const pickFile = async (f: File | undefined | null) => {
-    if (!f) return;
-    const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!EXTS.includes(ext)) return setError(`Unsupported file type ${ext || ""}. Use ${EXTS.join(", ")}.`);
+    if (!f || busy || linkBusy) return; // a drop while something is uploading or importing must not swap the file under it
+    const dot = f.name.lastIndexOf(".");
+    const ext = dot > 0 ? f.name.slice(dot).toLowerCase() : "";
+    if (!ext) return setError(`"${f.name}" has no file extension, so its type is unknown. Use ${EXTS.join(", ")}.`);
+    if (!EXTS.includes(ext)) return setError(`Unsupported file type ${ext}. Use ${EXTS.join(", ")}.`);
     if (mode === "server" && f.size > maxBytes) return setError(`That file is ${formatBytes(f.size)}. The limit is ${formatBytes(maxBytes)}.`);
     setError(null);
     setFile(f);
@@ -169,14 +220,17 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     if (!file || !pid) return;
     setBusy(true);
     setError(null);
-    abort.current = new AbortController();
+    setNotice(null);
+    setCloseHint(false);
+    const ctl = new AbortController();
+    uploadAbort.current = ctl;
     try {
       const asset = await resumableUpload({
         userId: user.id,
         projectId: pid,
         file,
         meta: { title: title.trim() },
-        signal: abort.current.signal,
+        signal: ctl.signal,
         onProgress: setProgress,
       });
       if (transcript) {
@@ -190,8 +244,10 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
       if (asset.duplicate_of) toast.warning("This file matches a video you already uploaded.");
     } catch (e) {
       const cancelled = e instanceof Error && e.message === "Upload cancelled";
-      setError(cancelled ? "Upload paused. Select the same file again to resume where it stopped." : errorMessage(e));
+      if (cancelled) setNotice("Upload paused. Select the same file again to resume where it stopped.");
+      else setError(errorMessage(e));
     } finally {
+      if (uploadAbort.current === ctl) uploadAbort.current = null;
       setBusy(false);
     }
   };
@@ -199,7 +255,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   const canSubmit = !!file && !!pid && title.trim().length > 0 && !busy && !error?.startsWith("This video is");
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (busy ? undefined : onOpenChange(o))}>
+    <Dialog open={open} onOpenChange={(o) => void requestOpenChange(o)}>
       <DialogContent size="lg">
         {done ? (
           <UploadDone asset={done} onClose={() => onOpenChange(false)} />
@@ -245,7 +301,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                       <span className="tabular">{Math.round(linkProgress.fraction * 100)}%</span>
                     </div>
                     <Progress value={linkProgress.fraction} />
-                    <Button variant="ghost" size="sm" onClick={() => abort.current?.abort()}>
+                    <Button variant="ghost" size="sm" onClick={() => linkAbort.current?.abort()}>
                       Cancel download
                     </Button>
                   </div>
@@ -257,7 +313,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   </p>
                 )}
               </div>
-              <div role="radiogroup" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
+              <div role="group" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
                 {(
                   [
                     ["device", "On this device", "Fastest to start, no upload"],
@@ -267,8 +323,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <button
                     key={value}
                     type="button"
-                    role="radio"
-                    aria-checked={mode === value}
+                    aria-pressed={mode === value}
                     disabled={busy || (value === "device" && !!deviceBlocked)}
                     onClick={() => (setMode(value), setError(null))}
                     className={cn("rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50", mode === value ? "bg-surface-3 text-foreground shadow-sm" : "text-muted hover:text-foreground")}
@@ -286,7 +341,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 onDragOver={(e) => (e.preventDefault(), setDragOver(true))}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={(e) => (e.preventDefault(), setDragOver(false), void pickFile(e.dataTransfer.files[0]))}
-                className={cn("relative rounded-xl border border-dashed p-5 text-center transition-colors", dragOver ? "border-accent bg-accent/5" : "border-border-strong bg-surface-2/40")}
+                className={cn("relative rounded-xl border border-dashed p-5 text-center transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40", dragOver ? "border-accent bg-accent/5" : "border-border-strong bg-surface-2/40")}
               >
                 {file ? (
                   <div className="flex items-center gap-3 text-left">
@@ -347,7 +402,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                       {progress.phase === "finalising"
                         ? "Verifying and inspecting the video…"
                         : progress.retry
-                          ? `Connection problem — retrying (attempt ${progress.retry.attempt})…`
+                          ? `Connection lost. Retrying (attempt ${progress.retry.attempt}).`
                           : progress.phase === "resuming"
                             ? `Resuming from ${formatBytes(progress.received)}…`
                             : `Uploading ${formatBytes(progress.received)} of ${formatBytes(progress.total)}`}
@@ -357,7 +412,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                     <span className="tabular">{Math.round((progress.received / progress.total) * 100)}%</span>
                   </div>
                   <Progress value={progress.received / progress.total} />
-                  <p className="text-[11.5px] text-subtle">Safe to lose connection: the upload resumes where it stopped. Keep this tab open.</p>
+                  <p className="text-[11.5px] text-subtle">If your connection drops, the upload resumes by itself. Keep this tab open.</p>
                 </div>
               )}
               {!busy && (pending.data?.length ?? 0) > 0 && !file && (
@@ -375,6 +430,16 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <ClipWishes value={wishes} onChange={setWishes} disabled={busy || linkBusy} idPrefix="up" />
                 </div>
               </details>
+              {notice && !error && (
+                <p role="status" className="rounded-lg border border-border bg-surface-2/60 px-3 py-2.5 text-[13px] text-foreground">
+                  {notice}
+                </p>
+              )}
+              {closeHint && busy && (
+                <p role="status" className="text-[12.5px] text-muted">
+                  {mode === "server" ? "Pause the upload to close this window." : "Adding your video. This window closes by itself when it is done."}
+                </p>
+              )}
               {error && (
                 <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
                   {error}
@@ -382,12 +447,12 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
               )}
             </DialogBody>
             <DialogFooter>
-              {busy ? (
-                <Button variant="ghost" onClick={() => abort.current?.abort()}>
+              {busy && mode === "server" ? (
+                <Button ref={pauseBtn} variant="ghost" onClick={() => uploadAbort.current?.abort()}>
                   Pause upload
                 </Button>
               ) : (
-                <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                <Button variant="ghost" disabled={busy} onClick={() => void requestOpenChange(false)}>
                   Close
                 </Button>
               )}

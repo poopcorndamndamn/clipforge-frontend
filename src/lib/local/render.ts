@@ -10,6 +10,7 @@ import { type FocusTrack, focusAt } from "../framing";
 import { cropFractions } from "../reframe";
 import { detectBars } from "./bars";
 import { type RenderExtras, bedAt, gainAt } from "./extras";
+import { sha256OfBlob } from "./sha256";
 import { type VideoSource, openInput } from "./source";
 
 export interface RenderCue {
@@ -372,7 +373,16 @@ function createCompositor(job: RenderJob, ctx: Ctx2D, picture: { x: number; y: n
   };
 }
 
+/** Renders one clip to an MP4. The job's pictures (logo, cards, B-roll) are released when it ends, however it ends. */
 export async function renderClip(job: RenderJob): Promise<RenderOutput> {
+  try {
+    return await renderUnreleased(job);
+  } finally {
+    releaseRenderBitmaps(job);
+  }
+}
+
+async function renderUnreleased(job: RenderJob): Promise<RenderOutput> {
   if (job.keep?.length || job.bleeps?.length || job.extras) return renderEdited(job);
   const { width: W, height: H } = job.preset;
   const duration = job.end_s - job.start_s;
@@ -652,11 +662,24 @@ export function saveBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Files up to this size are hashed natively in one go (fast); bigger ones are hashed slice by slice so no second full copy is made. */
+const NATIVE_HASH_MAX = 32 * 1024 * 1024;
+
 export async function sha256Hex(blob: Blob): Promise<string | null> {
   try {
+    if (blob.size > NATIVE_HASH_MAX) return await sha256OfBlob(blob);
     const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
     return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
+  } catch (e) {
+    console.warn("Could not hash the finished file:", e);
     return null; // hashing is optional bookkeeping; the export is still valid without it
   }
+}
+
+/** Frees the pictures a render job holds (logo, intro and outro cards, B-roll). Safe to call more than once. */
+export function releaseRenderBitmaps(job: Pick<RenderJob, "logo" | "extras">): void {
+  job.logo?.image.close();
+  job.extras?.intro?.close();
+  job.extras?.outro?.close();
+  for (const b of job.extras?.broll ?? []) b.image.close();
 }

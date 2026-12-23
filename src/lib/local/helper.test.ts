@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { HELPER_URL, HelperError, downloadWithHelper, helperAvailable } from "./helper";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HELPER_URL, HelperError, downloadWithHelper, forgetHelperCheck, helperAvailable } from "./helper";
 
 type Reply = { status?: number; body?: unknown; blob?: Blob; stream?: Uint8Array[]; breakStreamAfter?: number } | Error;
 const YT = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
@@ -49,6 +49,9 @@ function script(...replies: Reply[]) {
   return calls;
 }
 
+const HELLO: Reply = { body: { app: "clipforge-helper", version: 1, busy: false, max_height: 1080 } };
+
+beforeEach(() => forgetHelperCheck());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("helperAvailable", () => {
@@ -66,8 +69,31 @@ describe("helperAvailable", () => {
     expect(await helperAvailable({ fresh: true })).toBe(false);
   });
 
+  it.each([
+    ["no version", { app: "clipforge-helper" }],
+    ["a text version", { app: "clipforge-helper", version: "1" }],
+    ["a fractional version", { app: "clipforge-helper", version: 1.5 }],
+    ["version zero", { app: "clipforge-helper", version: 0 }],
+    ["a non-boolean busy flag", { app: "clipforge-helper", version: 1, busy: "no" }],
+    ["a list", ["clipforge-helper"]],
+    ["null", null],
+    ["a string", "clipforge-helper"],
+  ])("refuses an answer with %s", async (_name, body) => {
+    script({ body });
+    expect(await helperAvailable({ fresh: true })).toBe(false);
+  });
+
+  it("works with only the headers a cross-origin page can see (no Access-Control-Allow-Origin is exposed to scripts)", async () => {
+    vi.stubGlobal("location", { origin: "https://app.example" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, status: 200, headers: new Headers({ "content-type": "application/json" }), json: async () => ({ app: "clipforge-helper", version: 1 }) }) as unknown as Response),
+    );
+    expect(await helperAvailable({ fresh: true })).toBe(true);
+  });
+
   it("remembers the answer for a few seconds", async () => {
-    const calls = script({ body: { app: "clipforge-helper" } });
+    const calls = script({ body: { app: "clipforge-helper", version: 1 } });
     expect(await helperAvailable({ fresh: true })).toBe(true);
     expect(await helperAvailable()).toBe(true);
     expect(calls).toHaveLength(1);
@@ -78,6 +104,7 @@ describe("downloadWithHelper", () => {
   it("starts the download, follows its progress and returns the finished video as a file", async () => {
     const video = new Blob(["fake video bytes"], { type: "video/mp4" });
     const calls = script(
+      HELLO,
       { status: 202, body: status({ status: "queued", progress: 0 }) },
       { body: status() },
       { body: status({ status: "ready", progress: 1, message: "Ready", filename: "A title.mp4", size_bytes: 16 }) },
@@ -91,42 +118,63 @@ describe("downloadWithHelper", () => {
     expect(got.title).toBe("A title");
     expect(got.durationS).toBe(61);
     expect(seen[0]).toEqual([0.5, "Downloading 50%"]);
-    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["POST /downloads", `GET /downloads/${ID}`, `GET /downloads/${ID}`, `GET /downloads/${ID}/file`]);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["GET /hello", "POST /downloads", `GET /downloads/${ID}`, `GET /downloads/${ID}`, `GET /downloads/${ID}/file`]);
   });
 
   it("reads the finished video as a stream, never with blob() (which Chrome fails for big local responses)", async () => {
     const pieces = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5]), new Uint8Array([6])];
-    script({ status: 202, body: status({ status: "queued" }) }, { body: status({ status: "ready", progress: 1, filename: "v.mp4", size_bytes: 6 }) }, { stream: pieces });
+    script(HELLO, { status: 202, body: status({ status: "queued" }) }, { body: status({ status: "ready", progress: 1, filename: "v.mp4", size_bytes: 6 }) }, { stream: pieces });
     const got = await downloadWithHelper(YT);
     expect(got.file.size).toBe(6);
     expect(Array.from(new Uint8Array(await got.file.arrayBuffer()))).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it("reports a stream that breaks halfway instead of returning a damaged file", async () => {
-    script({ status: 202, body: status({ status: "queued" }) }, { body: status({ status: "ready", filename: "v.mp4" }) }, { stream: [new Uint8Array([1]), new Uint8Array([2])], breakStreamAfter: 1 });
+    script(HELLO, { status: 202, body: status({ status: "queued" }) }, { body: status({ status: "ready", filename: "v.mp4" }) }, { stream: [new Uint8Array([1]), new Uint8Array([2])], breakStreamAfter: 1 });
     await expect(downloadWithHelper(YT)).rejects.toMatchObject({ name: "HelperError", code: "read_failed" });
   });
 
   it("shows the helper's own reason when the download fails", async () => {
-    script({ status: 202, body: status({ status: "queued" }) }, { body: status({ status: "failed", error: "That video is private." }) });
+    script(HELLO, { status: 202, body: status({ status: "queued" }) }, { body: status({ status: "failed", error: "That video is private." }) });
     await expect(downloadWithHelper(YT)).rejects.toMatchObject({ name: "HelperError", code: "failed", message: "That video is private." });
   });
 
   it("explains a busy helper", async () => {
-    script({ status: 409, body: { error: { code: "busy", message: "The helper is already downloading a video. Wait for it to finish." } } });
+    script(HELLO, { status: 409, body: { error: { code: "busy", message: "The helper is already downloading a video. Wait for it to finish." } } });
     await expect(downloadWithHelper(YT)).rejects.toMatchObject({ code: "busy", message: expect.stringContaining("already downloading") });
   });
 
   it("says so when the helper window was closed halfway", async () => {
-    script({ status: 202, body: status({ status: "queued" }) }, new TypeError("Failed to fetch"));
+    script(HELLO, { status: 202, body: status({ status: "queued" }) }, new TypeError("Failed to fetch"));
     const err = await downloadWithHelper(YT).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(HelperError);
     expect((err as HelperError).code).toBe("unreachable");
   });
 
+  it("sends nothing, not even the link, to a listener that does not answer like the helper", async () => {
+    const calls = script({ body: { app: "something-else", version: 1 } });
+    await expect(downloadWithHelper(YT)).rejects.toMatchObject({ name: "HelperError", code: "unreachable" });
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["GET /hello"]);
+  });
+
+  it("refuses a finished 'video' that is really a web page or JSON", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const path = url.replace(HELPER_URL, "");
+        const ok = (body: unknown, type = "application/json") => ({ ok: true, status: 200, headers: new Headers({ "content-type": type }), body: null, json: async () => body }) as unknown as Response;
+        if (path === "/hello") return ok({ app: "clipforge-helper", version: 1 });
+        if (path === "/downloads") return ok(status({ status: "ready", filename: "v.mp4" }));
+        if (path === `/downloads/${ID}`) return ok(status({ status: "ready", filename: "v.mp4" }));
+        return ok(null, "text/html");
+      }),
+    );
+    await expect(downloadWithHelper(YT)).rejects.toMatchObject({ code: "not_a_video" });
+  });
+
   it("stops the helper and deletes the half-made file when the user cancels", async () => {
     const ctl = new AbortController();
-    const calls = script({ status: 202, body: status({ status: "queued" }) }, { status: 204 });
+    const calls = script(HELLO, { status: 202, body: status({ status: "queued" }) }, { status: 204 });
     const pending = downloadWithHelper(YT, { signal: ctl.signal });
     setTimeout(() => ctl.abort(), 50);
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });

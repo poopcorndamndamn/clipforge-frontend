@@ -2123,8 +2123,11 @@ export interface components {
         };
         /** ChangePasswordIn */
         ChangePasswordIn: {
-            /** Current Password */
-            current_password: string;
+            /**
+             * Current Password
+             * @description Not needed (and ignored) when the account has no password yet: the user is setting a first one.
+             */
+            current_password?: string | null;
             /** New Password */
             new_password: string;
         };
@@ -2323,11 +2326,14 @@ export interface components {
         };
         /**
          * DeleteAccountIn
-         * @description Deleting an account is permanent, so it needs the password and the word DELETE.
+         * @description Deleting an account is permanent, so it needs the word DELETE, and the password when the account has one.
          */
         DeleteAccountIn: {
-            /** Password */
-            password: string;
+            /**
+             * Password
+             * @description Omitted by accounts that signed in only with Google or GitHub (they re-confirm through their provider instead).
+             */
+            password?: string | null;
             /**
              * Confirm
              * @constant
@@ -3185,6 +3191,12 @@ export interface components {
              * @default false
              */
             external_ai_consent: boolean;
+            /**
+             * Password Set
+             * @description False for an account that signs in only with Google or GitHub and has never chosen a password.
+             * @default true
+             */
+            password_set: boolean;
         };
         /** ValidationError */
         ValidationError: {

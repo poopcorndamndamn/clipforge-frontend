@@ -66,19 +66,23 @@ export function parseWav(buf: ArrayBuffer): Bed {
   throw new Error("The WAV file has no sound data.");
 }
 
-async function bitmap(url: string): Promise<ImageBitmap> {
+async function bitmap(url: string, made: ImageBitmap[]): Promise<ImageBitmap> {
   const res = await fetch(url, { credentials: "include" });
   if (!res.ok) throw new Error(`Could not load a picture for this clip (${res.status}).`);
-  return createImageBitmap(await res.blob());
+  const image = await createImageBitmap(await res.blob());
+  made.push(image);
+  return image;
 }
 
-/** Downloads everything an export's `extras_plan` names. */
+/** Downloads everything an export's `extras_plan` names. If any part fails, the pictures already made are freed before the error is thrown. */
 export async function loadExtras(exportId: string, plan: ExtrasPlan): Promise<RenderExtras> {
   const base = `/api/exports/${exportId}/extras`;
-  const [intro, outro, broll, bed] = await Promise.all([
-    plan.intro ? bitmap(`${base}/${plan.intro}`) : null,
-    plan.outro ? bitmap(`${base}/${plan.outro}`) : null,
-    Promise.all(plan.broll.map(async (b) => ({ at: b.at, dur: b.dur, image: await bitmap(`${base}/${b.name}`) }))),
+  const made: ImageBitmap[] = [];
+  // allSettled, not all: every download finishes (or fails) before cleanup, so no picture is made after the others were freed.
+  const [intro, outro, broll, bed] = await Promise.allSettled([
+    plan.intro ? bitmap(`${base}/${plan.intro}`, made) : null,
+    plan.outro ? bitmap(`${base}/${plan.outro}`, made) : null,
+    Promise.all(plan.broll.map(async (b) => ({ at: b.at, dur: b.dur, image: await bitmap(`${base}/${b.name}`, made) }))),
     plan.bed
       ? fetch(`${base}/${plan.bed}`, { credentials: "include" }).then(async (r) => {
           if (!r.ok) throw new Error(`Could not load the music and voices for this clip (${r.status}).`);
@@ -86,7 +90,12 @@ export async function loadExtras(exportId: string, plan: ExtrasPlan): Promise<Re
         })
       : null,
   ]);
-  return { introS: plan.intro_s, outroS: plan.outro_s, intro, outro, bed, duck: plan.duck.map((d) => [d[0]!, d[1]!, d[2]!]), broll };
+  if (intro.status === "fulfilled" && outro.status === "fulfilled" && broll.status === "fulfilled" && bed.status === "fulfilled") {
+    return { introS: plan.intro_s, outroS: plan.outro_s, intro: intro.value, outro: outro.value, bed: bed.value, duck: plan.duck.map((d) => [d[0]!, d[1]!, d[2]!]), broll: broll.value };
+  }
+  for (const image of made) image.close();
+  const failed = [intro, outro, broll, bed].find((r): r is PromiseRejectedResult => r.status === "rejected");
+  throw failed?.reason instanceof Error ? failed.reason : new Error("Could not load what this clip needs.");
 }
 
 /** The original voice's gain at time `t` of the finished clip. */

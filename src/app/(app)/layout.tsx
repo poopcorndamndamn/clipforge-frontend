@@ -1,24 +1,9 @@
-"use client";
+import type { Metadata } from "next";
+import { AppProviders } from "@/components/app/app-providers";
 
-import { AppShell } from "@/components/app/app-shell";
-import { PageSkeleton } from "@/components/app/page-bits";
-import { PasteImport } from "@/components/app/paste-import";
-import { LocalWorkProvider } from "@/lib/local/work";
-import { SessionProvider } from "@/lib/session";
+// Everything under this layout is behind the sign-in: keep it out of search results even if a link leaks.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <SessionProvider
-      fallback={
-        <div className="mx-auto max-w-5xl p-8" aria-busy>
-          <PageSkeleton />
-        </div>
-      }
-    >
-      <LocalWorkProvider>
-        <PasteImport />
-        <AppShell>{children}</AppShell>
-      </LocalWorkProvider>
-    </SessionProvider>
-  );
+  return <AppProviders>{children}</AppProviders>;
 }

@@ -13,6 +13,8 @@
 //                            { type: "error", id?, message }
 
 const MODEL = "Xenova/clip-vit-base-patch32";
+// Pinned to an exact commit so an upstream change (or removal) of the model cannot silently change results. Bump on purpose.
+const REVISION = "6b7c523703ae26e39be4b03774966f8571c7f523";
 let lib = null;
 let tokenizer = null;
 let textModel = null;
@@ -29,10 +31,10 @@ async function load() {
   const progress_callback = (p) => {
     if (p && p.status === "progress") self.postMessage({ type: "progress", file: p.file, loaded: p.loaded, total: p.total });
   };
-  const options = { device: "wasm", dtype: "q8", progress_callback };
-  tokenizer = await AutoTokenizer.from_pretrained(MODEL, { progress_callback });
+  const options = { device: "wasm", dtype: "q8", revision: REVISION, progress_callback };
+  tokenizer = await AutoTokenizer.from_pretrained(MODEL, { revision: REVISION, progress_callback });
   textModel = await CLIPTextModelWithProjection.from_pretrained(MODEL, options);
-  processor = await AutoProcessor.from_pretrained(MODEL, { progress_callback });
+  processor = await AutoProcessor.from_pretrained(MODEL, { revision: REVISION, progress_callback });
   visionModel = await CLIPVisionModelWithProjection.from_pretrained(MODEL, options);
   self.postMessage({ type: "ready" });
 }

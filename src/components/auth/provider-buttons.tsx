@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { safeNext } from "@/lib/safe-next";
+import { postSessionSignal } from "@/lib/session-sync";
 import type { Me } from "@/lib/types";
 
 type Providers = { google_client_id: string | null; github: boolean };
@@ -32,10 +33,17 @@ function loadGoogleScript(): Promise<void> {
   });
 }
 
-function GoogleButton({ clientId, next, onError }: { clientId: string; next: string; onError: (message: string) => void }) {
+function GoogleButton({ clientId, next, onError, onSuccess }: { clientId: string; next: string; onError: (message: string) => void; onSuccess?: () => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const qc = useQueryClient();
+  // Keep the latest handlers in refs so a parent re-render (every keystroke in a form) never re-initializes the Google button.
+  const onErrorRef = useRef(onError);
+  const onSuccessRef = useRef(onSuccess);
+  useEffect(() => {
+    onErrorRef.current = onError;
+    onSuccessRef.current = onSuccess;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -49,23 +57,25 @@ function GoogleButton({ clientId, next, onError }: { clientId: string; next: str
           auto_select: false,
           cancel_on_tap_outside: true,
           callback: async ({ credential }) => {
-            if (!credential) return onError("Google did not return a sign-in. Please try again.");
+            if (!credential) return onErrorRef.current("Google did not return a sign-in. Please try again.");
             try {
               const me = await api.post<Me>("/auth/google", { credential });
               qc.setQueryData(["me"], me);
-              router.replace(next);
+              postSessionSignal({ type: "login", userId: me.user.id });
+              if (onSuccessRef.current) onSuccessRef.current();
+              else router.replace(next);
             } catch (e) {
-              onError(errorMessage(e));
+              onErrorRef.current(errorMessage(e));
             }
           },
         });
         window.google.accounts.id.renderButton(el, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "rectangular", width: Math.min(400, Math.max(200, el.clientWidth)), logo_alignment: "left" });
       })
-      .catch((e: unknown) => onError(errorMessage(e)));
+      .catch((e: unknown) => onErrorRef.current(errorMessage(e)));
     return () => {
       cancelled = true;
     };
-  }, [clientId, next, onError, qc, router]);
+  }, [clientId, next, qc, router]);
 
   return <div ref={holder} className="flex min-h-11 w-full justify-center" aria-label="Continue with Google" />;
 }
@@ -79,16 +89,18 @@ function GitHubMark() {
 }
 
 /** "Continue with Google / GitHub", shown only for the providers the server has switched on. Nothing secret is ever sent to the browser. */
-export function ProviderButtons({ onError }: { onError: (message: string) => void }) {
-  const [next, setNext] = useState("/dashboard");
-  useEffect(() => setNext(safeNext(new URLSearchParams(window.location.search).get("next"))), []);
+export function ProviderButtons({ onError, onSuccess, next: fixedNext, divider = true }: { onError: (message: string) => void; onSuccess?: () => void; next?: string; divider?: boolean }) {
+  const [urlNext, setUrlNext] = useState("/dashboard");
+  useEffect(() => setUrlNext(safeNext(new URLSearchParams(window.location.search).get("next"))), []);
+  // `next` sets where to land afterwards (default: the ?next= of the sign-in page); `divider={false}` drops the "or" line outside a sign-in form.
+  const next = fixedNext ? safeNext(fixedNext) : urlNext;
   const providers = useQuery({ queryKey: ["providers"], queryFn: () => api.get<Providers>("/auth/providers"), staleTime: 5 * 60_000, retry: false });
   const p = providers.data;
   if (!p || (!p.google_client_id && !p.github)) return null;
 
   return (
-    <div className="mb-5 space-y-3">
-      {p.google_client_id && <GoogleButton clientId={p.google_client_id} next={next} onError={onError} />}
+    <div role="group" aria-label="Sign in with a provider" className={divider ? "mb-5 space-y-3" : "space-y-3"}>
+      {p.google_client_id && <GoogleButton clientId={p.google_client_id} next={next} onError={onError} onSuccess={onSuccess} />}
       {p.github && (
         <a
           href={`/api/auth/github/start?next=${encodeURIComponent(next)}`}
@@ -97,9 +109,11 @@ export function ProviderButtons({ onError }: { onError: (message: string) => voi
           <GitHubMark /> Continue with GitHub
         </a>
       )}
-      <div className="flex items-center gap-3 pt-1 text-[12px] uppercase tracking-wide text-subtle">
-        <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-      </div>
+      {divider && (
+        <div className="flex items-center gap-3 pt-1 text-[12px] uppercase tracking-wide text-subtle">
+          <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+        </div>
+      )}
     </div>
   );
 }
