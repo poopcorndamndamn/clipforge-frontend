@@ -7,7 +7,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, errorMessage } from "@/lib/api";
+import { ApiError, api, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { SESSION_ENDED_EVENT } from "@/lib/session-sync";
 import type { CaptionLine } from "@/lib/captions";
@@ -16,6 +16,7 @@ import type { FocusTrack } from "@/lib/framing";
 import type { Layout } from "@/lib/layouts";
 import { analyzeSource, isCancelled } from "./analyze";
 import { detectFaces } from "./faces";
+import { INTERRUPTED_MESSAGE, holdJob, reportInterrupted } from "./interrupted";
 import type { ProbeResult } from "./probe";
 import { readVerdict } from "./benchmark";
 import { planEngine } from "./plan";
@@ -109,6 +110,28 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [busy]);
 
+  // A reload or a closed tab ends on-device work without the server hearing of it, which would leave a video "processing" and a
+  // render "rendering" for hours. Report what no tab is running any more: on arrival, and again when the connection comes back.
+  useEffect(() => {
+    const sweep = async () => {
+      const reported = await reportInterrupted(user.id, (job) =>
+        api
+          .post(job.kind === "analyze" ? `/media/${job.id}/local-analysis/failed` : `/exports/${job.id}/local-fail`, { error: INTERRUPTED_MESSAGE })
+          .catch((e) => {
+            if (e instanceof ApiError && (e.status === 404 || e.status === 409)) return; // it is gone: nothing left to tell
+            throw e;
+          }),
+      );
+      if (!reported) return;
+      toast.message("Work on this computer was interrupted", { description: "Run it again from the video or the clip.", id: "local-interrupted" });
+      void refresh();
+    };
+    const run = () => void sweep().catch((e) => console.warn("Could not report interrupted work:", e));
+    run();
+    window.addEventListener("online", run);
+    return () => window.removeEventListener("online", run);
+  }, [user.id, refresh]);
+
   const findSpeaker = useCallback(async (clip: Clip, src: VideoSource, signal?: AbortSignal): Promise<Clip> => {
     const found = await detectFaces(src, clip.start_s, clip.end_s, { signal, onNote: (note) => toast.message(note, { id: "object-finder-note" }) });
     return api.post<Clip>(`/clips/${clip.id}/framing`, { width: found.width, height: found.height, samples: found.samples });
@@ -124,6 +147,8 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
       const plan = planEngine(readPrefs(), readVerdict(), typeof navigator !== "undefined" && "gpu" in navigator);
       let workStart = 0;
       void (async () => {
+        const finish = await holdJob({ kind: "analyze", id: asset.id, userId: user.id });
+        let told = false; // whether the server knows how this ended
         try {
           const result = await analyzeSource(src, probe, {
             language: "auto", // detect per block; Hindi is turned into Roman letters on the server
@@ -162,6 +187,8 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             silences: result.silences,
             scenes: result.scenes,
           });
+          told = true;
+          finish(true);
           // The suggestions are saved: say so now, on this page, before the slower crop work below. The clips are already usable.
           let suggested: Clip[] = [];
           try {
@@ -191,7 +218,8 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
         } catch (e) {
           const message = isCancelled(e) ? "Analysis was cancelled" : errorMessage(e);
           // Tell the server so the video stops showing as "processing"; the user can simply run the analysis again.
-          await api.post(`/media/${asset.id}/local-analysis/failed`, { error: message }).catch(() => undefined);
+          const sent = await api.post(`/media/${asset.id}/local-analysis/failed`, { error: message }).then(() => true, () => false);
+          told = told || sent;
           if (isCancelled(e)) {
             setTasks((all) => all.filter((t) => t.id !== id));
             toast.message("Analysis cancelled");
@@ -200,12 +228,13 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
             toast.error(message);
           }
         } finally {
+          finish(told);
           aborts.current.delete(id);
           void refresh();
         }
       })();
     },
-    [add, patch, refresh, findSpeaker],
+    [add, patch, refresh, findSpeaker, user.id],
   );
 
   const startRender = useCallback(
@@ -222,11 +251,14 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
           return;
         }
         let exportId: string | null = null;
+        let finish: (told: boolean) => void = () => undefined;
+        let told = false;
         let logo: RenderJob["logo"] = null;
         let extras: RenderExtras | null = null;
         try {
           const exp = await api.post<Export>("/exports", { clip_id: clip.id, preset: preset.id, mode: "local" });
           exportId = exp.id;
+          finish = await holdJob({ kind: "render", id: exp.id, userId: user.id });
           void refresh();
           const cfg = exp.local_config as {
             start_s: number; end_s: number; reframe_mode: Layout; focus_x: number; focus_y: number; zoom: number;
@@ -265,12 +297,13 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
           patch(taskId, { stage: "saving", fraction: 1, detail: "Saving the file", etaS: null });
           saveBlob(out.blob, out.filename);
           await api.post(`/exports/${exp.id}/local-complete`, { size_bytes: out.blob.size, duration_s: out.duration_s, sha256: await sha256Hex(out.blob) });
+          told = true;
           patch(taskId, { stage: "done", detail: `Saved ${out.filename} to your downloads` });
           toast.success(`Rendered on your device: ${out.filename}`);
         } catch (e) {
           const cancelled = ctl.signal.aborted;
           const message = cancelled ? "Cancelled" : errorMessage(e);
-          if (exportId) await api.post(`/exports/${exportId}/local-fail`, { error: message }).catch(() => undefined);
+          if (exportId) told = await api.post(`/exports/${exportId}/local-fail`, { error: message }).then(() => true, () => told);
           if (cancelled) setTasks((all) => all.filter((t) => t.id !== taskId));
           else {
             patch(taskId, { stage: "error", error: message, detail: "Failed" });
@@ -278,6 +311,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
           }
         } finally {
           releaseRenderBitmaps({ logo, extras }); // renderClip frees them too; this covers a failure before it started
+          finish(told);
           aborts.current.delete(taskId);
           void refresh();
         }
@@ -285,7 +319,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
       // One render at a time: parallel encodes only fight over the same GPU.
       renderQueue.current = renderQueue.current.then(run, run);
     },
-    [add, patch, refresh],
+    [add, patch, refresh, user.id],
   );
 
   const cancel = useCallback((id: string) => {

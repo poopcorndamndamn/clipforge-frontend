@@ -50,7 +50,7 @@ test.describe("on-device processing in a real browser", () => {
     await expect(page.getByRole("heading", { level: 1, name: "On-device project" })).toBeVisible();
 
     await page.getByRole("button", { name: "Upload video" }).first().click();
-    await expect(page.getByRole("radio", { name: /On this device/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("button", { name: /On this device/ })).toHaveAttribute("aria-pressed", "true");
     await page.locator('label input[type="file"]').first().setInputFiles(FIXTURE);
     await page.getByLabel("Title").fill("Device talk");
     await page.getByRole("button", { name: "Add & analyse" }).click();

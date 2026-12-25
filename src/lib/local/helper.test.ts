@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HELPER_URL, HelperError, downloadWithHelper, forgetHelperCheck, helperAvailable } from "./helper";
+import { HELPER_URL, HelperError, canInstallHelper, downloadWithHelper, forgetHelperCheck, helperAvailable } from "./helper";
 
 type Reply = { status?: number; body?: unknown; blob?: Blob; stream?: Uint8Array[]; breakStreamAfter?: number } | Error;
 const YT = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
@@ -179,5 +179,15 @@ describe("downloadWithHelper", () => {
     setTimeout(() => ctl.abort(), 50);
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     await vi.waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url === `/downloads/${ID}`)).toBe(true));
+  });
+});
+
+describe("canInstallHelper", () => {
+  it("offers the Windows installer on Windows only", () => {
+    expect(canInstallHelper("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0")).toBe(true);
+    expect(canInstallHelper("Mozilla/5.0 (Linux; Android 15; Pixel 7) Mobile Chrome/140.0")).toBe(false);
+    expect(canInstallHelper("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari")).toBe(false);
+    expect(canInstallHelper("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari")).toBe(false);
+    expect(canInstallHelper("")).toBe(false);
   });
 });

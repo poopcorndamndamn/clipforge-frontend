@@ -14,12 +14,13 @@ import { Field, Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
+import { OwnVideoSteps } from "@/components/app/own-video-steps";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
 import { canonicalYoutubeUrl, detectImportLink, startLinkImport } from "@/lib/import-link";
 import { addDeviceVideo, canImportOnDevice, importYoutubeOnDevice } from "@/lib/local/device-import";
-import { helperAvailable } from "@/lib/local/helper";
+import { canInstallHelper, helperAvailable } from "@/lib/local/helper";
 import { useLocalWork } from "@/lib/local/work";
-import { abortRemembered, probeDuration, resumableUpload, type UploadProgress } from "@/lib/upload";
+import { abortRemembered, probeDuration, resumableUpload, unfinishedUploads, type UnfinishedUpload, type UploadProgress } from "@/lib/upload";
 import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
 import type { Asset, Job, Limits, Project, UploadSessionInfo } from "@/lib/types";
 import { cn, formatBytes, formatDuration } from "@/lib/utils";
@@ -156,6 +157,26 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     }
     onOpenChange(false);
   };
+
+  // Closing or reloading the tab stops an upload: ask first. (What is already sent stays on the server and can be resumed.)
+  useEffect(() => {
+    if (!busy || mode !== "server") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy, mode]);
+
+  const [unfinished, setUnfinished] = useState<UnfinishedUpload[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void unfinishedUploads(user.id).then((found) => {
+      if (!cancelled) setUnfinished(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user.id]);
 
   const reset = useCallback(() => {
     setLink("");
@@ -309,7 +330,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <p className="mt-1 text-[11.5px] text-subtle">
                     {onDeviceLink
                       ? "The helper on this computer downloads it and it never leaves this device. Only import videos you have the right to use."
-                      : canonicalYoutubeUrl(link)
+                      : canonicalYoutubeUrl(link) && canInstallHelper()
                         ? (
                           <>
                             No download helper detected on this computer. YouTube often refuses this from our server (unlike Google Drive) — it may fail.{" "}
@@ -319,10 +340,28 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                             for reliable imports — entirely optional.
                           </>
                         )
-                        : "The server downloads it for you. Only import videos you have the right to use."}
+                        : canonicalYoutubeUrl(link)
+                          ? "YouTube often refuses this from our server, so it may fail. If it does, save the video to this device and add the file instead. Only import videos you have the right to use."
+                          : "The server downloads it for you. Only import videos you have the right to use."}
                   </p>
                 )}
+                {!linkBusy && !onDeviceLink && canonicalYoutubeUrl(link) && (
+                  <details className="mt-2 rounded-lg border border-border bg-surface-2/40 px-3 py-2">
+                    <summary className="cursor-pointer text-[12.5px] font-medium">Your own video? How to get the file and add it here</summary>
+                    <OwnVideoSteps className="mt-2" />
+                  </details>
+                )}
               </div>
+              {!file && !busy && unfinished[0] && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-surface-2/60 px-3 py-2 text-[12.5px]">
+                  <span>
+                    <span className="font-medium">{unfinished[0].filename}</span> stopped at {Math.round((unfinished[0].received / Math.max(1, unfinished[0].total)) * 100)}%. Choose the same file again to continue.
+                  </span>
+                  <Button variant="secondary" size="sm" onClick={() => (setMode("server"), setPid(unfinished[0]!.projectId), setError(null))}>
+                    Get ready to resume
+                  </Button>
+                </div>
+              )}
               <div role="group" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
                 {(
                   [

@@ -39,6 +39,11 @@ interface DownloadStatus {
   error: string;
 }
 
+/** The helper's installer is Windows only, so phones, Macs and Linux are never offered it. */
+export function canInstallHelper(userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent): boolean {
+  return /Windows NT/.test(userAgent);
+}
+
 let lastCheck: { at: number; ok: boolean } | null = null;
 
 /**

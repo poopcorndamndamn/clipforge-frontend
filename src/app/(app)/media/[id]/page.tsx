@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
 import { HelperOfferDialog } from "@/components/app/helper-offer-dialog";
+import { OwnVideoSteps } from "@/components/app/own-video-steps";
 import { JobsTable } from "@/components/app/jobs-table";
 import { UploadDialog } from "@/components/app/upload-dialog";
 import { ViralBadge } from "@/components/app/viral-meter";
@@ -38,7 +39,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
-import { helperAvailable } from "@/lib/local/helper";
+import { canInstallHelper, helperAvailable } from "@/lib/local/helper";
 import { probeSource } from "@/lib/local/probe";
 import { forgetSource } from "@/lib/local/source";
 import { useVideoSource } from "@/lib/local/use-video-source";
@@ -174,7 +175,7 @@ export default function MediaDetailPage() {
   const importDetail = asset.data?.status === "failed" ? (asset.data.pipeline_state as Record<string, { status?: string; detail?: string }>).import : undefined;
   const blockedByYoutube = importDetail?.status === "failed" && !!importDetail.detail?.includes("YouTube");
   useEffect(() => {
-    if (!blockedByYoutube) return;
+    if (!blockedByYoutube || !canInstallHelper()) return;
     try {
       if (localStorage.getItem("clipforge.local.helperOfferDismissed.v1") === "1") return;
     } catch {
@@ -327,7 +328,7 @@ export default function MediaDetailPage() {
           {/* player */}
           <AnalysisBanner assetId={id} onReview={() => document.getElementById("suggested-moments")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
           {waitingForLink && (
-            <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-surface-2 px-6 text-center">
+            <div className={cn("flex w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-surface-2 px-6 text-center", a.status === "importing" ? "aspect-video" : "py-8")}>
               {a.status === "importing" ? (
                 <>
                   <Loader2 className="size-6 animate-spin text-accent-strong" />
@@ -345,13 +346,17 @@ export default function MediaDetailPage() {
                   <p className="max-w-md text-[13.5px] text-danger">{importState?.detail ?? "The download failed."}</p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button variant="primary" onClick={() => setAddFromDevice(true)}>
-                      <Upload /> Add from this device
+                      <Upload /> Add the video file
                     </Button>
                     <Button variant="secondary" loading={retryImport.isPending} onClick={() => retryImport.mutate()}>
                       <RefreshCw /> Retry download
                     </Button>
                   </div>
                   <p className="max-w-md text-xs text-subtle">Tip: a Google Drive link (anyone with the link) imports without this problem.</p>
+                  <details open={blockedByYoutube} className="w-full max-w-md rounded-lg border border-border bg-surface px-4 py-3">
+                    <summary className="cursor-pointer text-left text-[13px] font-medium">Your own YouTube video? How to get the file</summary>
+                    <OwnVideoSteps className="mt-3" />
+                  </details>
                 </>
               )}
             </div>

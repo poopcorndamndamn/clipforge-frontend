@@ -29,7 +29,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"], ["json", { outputFile: path.join(process.env.CF_E2E_DIR ?? ".", "playwright-report.json") }]],
-  use: { baseURL: WEB, trace: "retain-on-failure", screenshot: "only-on-failure", acceptDownloads: true },
+  // A click or a fill that finds nothing fails after a minute with the missing element's name, instead of hanging until the test's own (long) timeout.
+  use: { baseURL: WEB, actionTimeout: 60_000, trace: "retain-on-failure", screenshot: "only-on-failure", acceptDownloads: true },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /responsive/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /responsive/ },

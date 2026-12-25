@@ -35,8 +35,8 @@ export default function ReframePage() {
         />
         <Detail
           index="03"
-          title="Crop, or fit the whole frame"
-          text="Crop fills the vertical frame. Fit + blur keeps the entire landscape picture and fills the space above and below with a soft, blurred copy of it, which is useful for slides, wide shots and screen recordings."
+          title="Four layouts for one recording"
+          text="Fill crops to the speaker. Whole frame keeps the entire landscape picture over a soft, blurred copy of itself. Stacked puts the whole shot on top and a close-up of the speaker below, and Picture in picture adds that close-up as a small window. The last two need a wide source."
           visual={<ModesVisual />}
         />
       </DetailSection>
@@ -46,11 +46,11 @@ export default function ReframePage() {
           ["Shapes", "9:16, 4:5, 1:1 and 16:9"],
           ["Follow", "The speaker, matched by lip movement and voice"],
           ["No speaker", "The main action, or a steady centre"],
-          ["Modes", "Crop, or Fit + blur"],
+          ["Layouts", "Fill, Whole frame, Stacked, Picture in picture"],
           ["Manual", "Drag the crop or use the sliders at any time"],
           ["Preview", "Live, over the reframed output or the source frame"],
         ]}
-        limits={["It crops from the video's true shape, so a pre-resized file never comes out stretched.", "It can't invent picture outside the frame. For very wide shots, use Fit + blur."]}
+        limits={["It crops from the video's true shape, so a pre-resized file never comes out stretched.", "It can't invent picture outside the frame. For very wide shots, use Whole frame."]}
       />
       <NextChapter href={CHAPTERS[3].href} label={CHAPTERS[3].label} blurb={CHAPTERS[3].blurb} />
       <CtaBand />

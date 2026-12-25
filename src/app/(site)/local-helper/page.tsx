@@ -1,6 +1,7 @@
 import { Download, Eye, FileCheck2, Gauge, ShieldCheck, Wifi } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OwnVideoSteps } from "@/components/app/own-video-steps";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -87,10 +88,15 @@ export default function LocalHelperPage() {
           </section>
         ))}
       </div>
+      <section id="own-video" className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-lift">
+        <h2 className="text-[18px] font-semibold tracking-tight">No helper needed for your own videos</h2>
+        <p className="mt-2 mb-4 text-[14px] leading-relaxed text-muted">If you uploaded the video yourself, you can get the file from YouTube and add it to Hilitr like any other file.</p>
+        <OwnVideoSteps />
+      </section>
       <section className="mt-6 rounded-2xl border border-border bg-surface-2/40 p-6">
         <h2 className="text-[16px] font-semibold">Uninstalling</h2>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          Press Win+R, type <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">shell:startup</code>, and delete <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">Hilitr YouTube Helper.vbs</code>. Then end its <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">python.exe</code> process in Task Manager (or just restart). That removes everything; it never installed anything system-wide.
+          Press Win+R, type <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">shell:startup</code>, and delete <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">Hilitr YouTube Helper.vbs</code>. Then end its <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">python.exe</code> process in Task Manager (or just restart). That removes the helper itself; you can delete the unzipped folder too. Python, Node.js, ffmpeg and yt-dlp stay installed, because other programs may use them. Remove them from Windows Settings if you don&apos;t want them.
         </p>
       </section>
       <div className="mt-10 flex flex-wrap gap-3">

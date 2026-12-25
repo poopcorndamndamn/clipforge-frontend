@@ -36,6 +36,8 @@ To uninstall:
      (press Win+R, type shell:startup, delete it there).
   2. End the python.exe process for it in Task Manager (or just restart
      your computer).
-  That's everything -- nothing else is installed or left running.
+  3. Delete this folder.
+  Python, Node.js, ffmpeg and yt-dlp stay installed, because other programs
+  may use them. Remove them from Windows Settings if you don't want them.
 
 More detail: https://clipforge-frontend-woad.vercel.app/local-helper

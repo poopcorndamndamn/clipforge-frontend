@@ -23,7 +23,7 @@ test.describe("golden path in a real browser", () => {
     // ------------------------------------------------------------ resumable upload through the real UI
     await page.getByRole("button", { name: "Upload video" }).first().click();
     // The default is "On this device"; this test covers the server pipeline, so switch to it (see on-device.spec.ts).
-    await page.getByRole("radio", { name: /Upload to server/ }).click();
+    await page.getByRole("button", { name: /Upload to server/ }).click();
     await page.locator('label input[type="file"]').first().setInputFiles(FIXTURE);
     await page.getByLabel("Title").fill("Playwright speech talk");
     await page.getByRole("button", { name: "Upload & inspect" }).click();

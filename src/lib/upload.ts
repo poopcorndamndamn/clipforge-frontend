@@ -85,6 +85,40 @@ function remember(key: string, id: string | null): void {
   }
 }
 
+export type UnfinishedUpload = { projectId: string; filename: string; received: number; total: number };
+
+/**
+ * This user's uploads that stopped part way (a reload, a closed tab, a lost connection) and that the server still holds, so the
+ * page can say which file to choose again. Ids the server no longer knows are forgotten.
+ */
+export async function unfinishedUploads(userId: string): Promise<UnfinishedUpload[]> {
+  const prefix = `${UPLOAD_KEY_PREFIX}${userId}:`;
+  const keys: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(prefix)) keys.push(k);
+    }
+  } catch {
+    return [];
+  }
+  const found: UnfinishedUpload[] = [];
+  for (const key of keys) {
+    const id = remembered(key);
+    // the rest of the key is project:name:size:lastModified, and the name may itself contain colons
+    const parts = key.slice(prefix.length).split(":");
+    if (!id || parts.length < 4) continue;
+    try {
+      const s = await api.get<UploadSession>(`/uploads/${id}`);
+      if (s.status === "uploading") found.push({ projectId: parts[0]!, filename: parts.slice(1, -2).join(":"), received: s.received_bytes, total: s.size_bytes });
+      else remember(key, null);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) remember(key, null); // otherwise offline or a hiccup: keep it
+    }
+  }
+  return found;
+}
+
 /** Forgets every remembered upload id (all users). Called on sign-out and account deletion so file names do not linger in this browser. */
 export function clearRememberedUploads(): void {
   try {
