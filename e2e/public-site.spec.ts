@@ -46,7 +46,7 @@ test.describe("public website", () => {
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByRole("status")).toContainText("we'll be in touch");
     // the honeypot path is silently accepted but never stored
-    const bot = await request.post("http://127.0.0.1:8000/api/public/contact", { data: { name: "Bot", email: "b@x.example", message: "buy cheap watches now", website: "http://spam.example" } });
+    const bot = await request.post(`http://127.0.0.1:${process.env.PW_API_PORT || "8000"}/api/public/contact`, { data: { name: "Bot", email: "b@x.example", message: "buy cheap watches now", website: "http://spam.example" } });
     expect(bot.status()).toBe(202);
   });
 

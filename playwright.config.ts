@@ -15,6 +15,11 @@ const BACKEND = process.env.CF_BACKEND ?? path.resolve(__dirname, "../backend");
 const RUN_ID = (process.env.PW_RUN_ID ||= String(Date.now()));
 // Seed a distinct test user for editor checks to keep the full run under the real signup limit.
 const stylePassword = (process.env.PW_STYLE_PASSWORD ||= randomBytes(32).toString("base64url") + "1aB!");
+// Both ports can be moved when something else on the machine holds them. The site bakes the API address in at BUILD time, so
+// build with BACKEND_URL=http://127.0.0.1:<PW_API_PORT> when PW_API_PORT is not 8000.
+const API_PORT = process.env.PW_API_PORT || "8000";
+const WEB_PORT = process.env.PW_WEB_PORT || "3100";
+const WEB = `http://localhost:${WEB_PORT}`;
 const RUN = path.join(process.env.CF_E2E_DIR ?? path.resolve(__dirname, ".e2e-run"), `pw-run-${RUN_ID}`);
 
 export default defineConfig({
@@ -24,16 +29,16 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"], ["json", { outputFile: path.join(process.env.CF_E2E_DIR ?? ".", "playwright-report.json") }]],
-  use: { baseURL: "http://localhost:3100", trace: "retain-on-failure", screenshot: "only-on-failure", acceptDownloads: true },
+  use: { baseURL: WEB, trace: "retain-on-failure", screenshot: "only-on-failure", acceptDownloads: true },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /responsive/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /responsive/ },
   ],
   webServer: [
     {
-      command: `"${PY}" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --log-level warning`,
+      command: `"${PY}" -m uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT} --log-level warning`,
       cwd: BACKEND,
-      url: "http://127.0.0.1:8000/api/health",
+      url: `http://127.0.0.1:${API_PORT}/api/health`,
       reuseExistingServer: false,
       timeout: 120_000,
       env: {
@@ -44,8 +49,8 @@ export default defineConfig({
         BOOTSTRAP_USER_EMAIL: "style-fixture@example.com",
         BOOTSTRAP_USER_PASSWORD: stylePassword,
         WORKER_ENABLED: "true",
-        CORS_ORIGINS: "http://localhost:3100",
-        PUBLIC_BASE_URL: "http://localhost:3100",
+        CORS_ORIGINS: WEB,
+        PUBLIC_BASE_URL: WEB,
         UPLOAD_CHUNK_MB: "1",
         WHISPER_MODEL: process.env.WHISPER_MODEL ?? "base",
         WHISPER_MODEL_DIR: process.env.WHISPER_MODEL_DIR ?? path.join(RUN, "whisper"),
@@ -55,6 +60,6 @@ export default defineConfig({
         LOG_LEVEL: "WARNING",
       },
     },
-    { command: "npx next start -p 3100", cwd: __dirname, env: { ...(process.env as Record<string, string>), ALLOW_NO_BACKEND: "1", ALLOW_NO_LEGAL_IDENTITY: "1" }, url: "http://localhost:3100/login", reuseExistingServer: false, timeout: 120_000 },
+    { command: `npx next start -p ${WEB_PORT}`, cwd: __dirname, env: { ...(process.env as Record<string, string>), ALLOW_NO_BACKEND: "1", ALLOW_NO_LEGAL_IDENTITY: "1" }, url: `${WEB}/login`, reuseExistingServer: false, timeout: 120_000 },
   ],
 });
