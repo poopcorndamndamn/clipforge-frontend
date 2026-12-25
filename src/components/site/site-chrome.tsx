@@ -10,11 +10,10 @@ import { getLenis } from "@/components/site/landing/motion";
 import { CHAPTERS, type SitePage, USE_CASES } from "@/components/site/product/pages";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { COMPANY } from "@/lib/operator";
 import type { Me } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const COMPANY = process.env.NEXT_PUBLIC_COMPANY_NAME || "Hilitr";
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
 export const STATIC_SITE = process.env.NEXT_PUBLIC_STATIC_SITE === "1"; // true only in the GitHub Pages build (scripts/build-pages.mjs)
 
 // Top-level links beside the Product and Use cases menus.

@@ -13,7 +13,7 @@ export interface LocalJob {
   userId: string;
 }
 
-export const INTERRUPTED_MESSAGE = "Interrupted: the tab was closed or reloaded before this finished. Run it again.";
+export const INTERRUPTED_MESSAGE = "This was interrupted before Hilitr heard that it finished. Check your downloads, or run it again.";
 
 const KEY = "cf:local-jobs";
 const lockName = (j: LocalJob) => `cf-job:${j.kind}:${j.id}`;
@@ -50,8 +50,10 @@ export async function holdJob(job: LocalJob): Promise<(settled: boolean) => void
   if (!manager) return () => undefined;
   let release: () => void = () => undefined;
   await new Promise<void>((held) => {
+    // Shared: the same video may be worked on in two tabs, and neither may wait for the other. The job counts as running while
+    // any tab holds the lock.
     void manager
-      .request(lockName(job), () => {
+      .request(lockName(job), { mode: "shared" }, () => {
         held();
         return new Promise<void>((done) => (release = done));
       })

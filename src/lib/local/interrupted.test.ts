@@ -2,20 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LocalJob, holdJob, notedJobs, reportInterrupted } from "./interrupted";
 
 const store = new Map<string, string>();
-const held = new Set<string>();
+let held: { name: string; mode: string }[] = [];
 
 beforeEach(() => {
   store.clear();
-  held.clear();
+  held = [];
   vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
   vi.stubGlobal("navigator", {
     locks: {
-      request: async (name: string, run: () => Promise<void>) => {
-        held.add(name);
+      request: async (name: string, options: { mode: string }, run: () => Promise<void>) => {
+        const lock = { name, mode: options.mode };
+        held.push(lock);
         await run();
-        held.delete(name);
+        held.splice(held.indexOf(lock), 1);
       },
-      query: async () => ({ held: [...held].map((name) => ({ name })) }),
+      query: async () => ({ held: [...held] }),
     },
   });
 });
@@ -35,12 +36,18 @@ describe("interrupted on-device jobs", () => {
 
   it("reports a job whose tab went away, once", async () => {
     await holdJob(job);
-    held.clear(); // the browser releases a closed tab's locks
+    held = []; // the browser releases a closed tab's locks
     const report = vi.fn(async () => undefined);
     expect(await reportInterrupted("u1", report)).toBe(1);
     expect(report).toHaveBeenCalledWith(job);
     expect(await reportInterrupted("u1", report)).toBe(0);
     expect(notedJobs()).toEqual([]);
+  });
+
+  it("holds a shared lock, so a second tab working on the same video never waits for the first", async () => {
+    await holdJob(job);
+    await holdJob(job);
+    expect(held.map((l) => l.mode)).toEqual(["shared", "shared"]);
   });
 
   it("forgets a job that ended and was told to the server", async () => {

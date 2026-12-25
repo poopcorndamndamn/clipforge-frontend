@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { COMPANY, CONTACT_EMAIL } from "@/components/site/site-chrome";
+import { COMPANY, CONTACT_EMAIL } from "@/lib/operator";
 
 export const metadata: Metadata = { title: "Privacy Policy" };
 
@@ -41,9 +41,9 @@ export default function Privacy() {
       <p>We do not use advertising or analytics cookies. These are the things Hilitr keeps on your device, and why:</p>
       <ul>
         <li><b>A session cookie, plus a short-lived one while you sign in with GitHub.</b> Both are strictly necessary and httpOnly, so scripts on the page cannot read them. The first keeps you signed in. The second lasts about ten minutes and only exists to complete the GitHub sign-in safely.</li>
-        <li><b>Local storage (small settings).</b> Your caption looks and your default look, the on-device preferences you choose and the result of the device speed check, a note of each unfinished upload so it can resume (an upload ID with the project, file name, size and date of the file), and a short-lived message that tells your other open tabs when you sign in or out.</li>
+        <li><b>Local storage (small settings).</b> Your caption looks and your default look, the on-device preferences you choose and the result of the device speed check, a note of each unfinished upload so it can resume (an upload ID with the project, file name, size and date of the file), a note of any video being processed or rendered on this computer (an ID for it and your user ID), so an interrupted one can be reported, and a short-lived message that tells your other open tabs when you sign in or out.</li>
         <li><b>Session storage.</b> A flag that remembers the home page animation has already played in this tab, and, only while you confirm a sensitive action (such as deleting your account or setting a password) by signing in with Google or GitHub again, a one-word note that brings you back to that step. It is removed when you finish or close the tab.</li>
-        <li><b>IndexedDB (videos).</b> When the helper downloads a YouTube video on your computer, Hilitr keeps a full copy of that video in your browser's storage, so previews and renders still work after you reload the page. Videos you pick from your own disk are not copied. This copy is removed when you delete that video or its project, and when your session ends in this browser: you sign out, you are signed out from another device, or the session expires. It is removed the next time this browser talks to the server after that, and when you delete your account. You can also clear it yourself in the browser's site settings. You can also clear it from your browser's site settings.</li>
+        <li><b>IndexedDB (videos).</b> When the helper downloads a YouTube video on your computer, Hilitr keeps a full copy of that video in your browser's storage, so previews and renders still work after you reload the page. Videos you pick from your own disk are not copied. This copy is removed when you delete that video or its project, and when your session ends in this browser: you sign out, you are signed out from another device, or the session expires. It is removed the next time this browser talks to the server after that, and when you delete your account. You can also clear it yourself in the browser's site settings.</li>
         <li><b>Browser cache (model files).</b> The downloaded model files described above. They contain no personal data and stay until you clear the site's data.</li>
       </ul>
       <p>Anything stored by your browser stays on your device unless you choose to upload it. On a shared computer, sign out when you finish.</p>

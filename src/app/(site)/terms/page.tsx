@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { COMPANY } from "@/components/site/site-chrome";
+import { COMPANY } from "@/lib/operator";
 
 export const metadata: Metadata = { title: "Terms of Service" };
 

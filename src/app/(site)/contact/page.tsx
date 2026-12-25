@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CONTACT_EMAIL } from "@/components/site/site-chrome";
+import { CONTACT_EMAIL } from "@/lib/operator";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { api, errorMessage } from "@/lib/api";
