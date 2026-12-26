@@ -41,7 +41,11 @@ const BACKEND_URL = resolveBackendUrl(process.env);
 const isProd = process.env.NODE_ENV === "production";
 
 // If media is served from S3 via presigned URLs, list that origin (space separated) so the browser may load it.
-const MEDIA_ORIGINS = (process.env.MEDIA_ORIGINS ?? "").trim();
+// The API serves stored media by redirecting to a short-lived signed link in the private media bucket, and the browser checks the security
+// header against where a redirect ends up. Without these addresses, loading an intro, outro, music or photo fails with "Failed to fetch".
+// Only our own bucket is listed (both names S3 answers to); set MEDIA_ORIGINS to use a different one.
+const DEFAULT_MEDIA_ORIGINS = "https://clipforge-media-255958090680.s3.amazonaws.com https://clipforge-media-255958090680.s3.ap-southeast-2.amazonaws.com";
+const MEDIA_ORIGINS = (process.env.MEDIA_ORIGINS ?? "").trim() || (process.env.NODE_ENV === "production" ? DEFAULT_MEDIA_ORIGINS : "");
 
 // On-device AI: the speech model weights are the only thing fetched from outside (Hugging Face, then cached by the
 // browser). Code and WebAssembly are served from /vendor on this origin. 'wasm-unsafe-eval' lets the browser compile

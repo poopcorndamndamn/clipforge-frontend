@@ -2,10 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { UploadDialog } from "@/components/app/upload-dialog";
 import { api, errorMessage } from "@/lib/api";
-import { detectImportLink, isEditable, startLinkImport } from "@/lib/import-link";
+import { canonicalYoutubeUrl, detectImportLink, isEditable, startLinkImport } from "@/lib/import-link";
 import { canImportOnDevice, importYoutubeOnDevice } from "@/lib/local/device-import";
 import { useLocalWork } from "@/lib/local/work";
 import { useSession } from "@/lib/session";
@@ -22,21 +23,28 @@ async function targetProject(): Promise<string | null> {
 /**
  * Paste a YouTube or Google Drive link anywhere in the app (not into a text box) and the video is downloaded and put to
  * work. A YouTube link goes through the helper on this computer when it is running (fast: nothing is uploaded, the video is
- * analysed right here); otherwise it opens on its page while the server fetches it, then it is processed automatically.
+ * analysed right here). Without the helper a YouTube link opens the upload window, which offers to install it before anything
+ * is sent to the server. A Google Drive link opens on its page while the server fetches it, then it is processed automatically.
  */
 export function PasteImport() {
   const router = useRouter();
   const qc = useQueryClient();
   const { user } = useSession();
   const work = useLocalWork();
+  const [inDialog, setInDialog] = useState<{ link: string; projectId?: string } | null>(null);
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if (isEditable(e.target) || isEditable(document.activeElement)) return;
+      if (document.querySelector('[role="dialog"]')) return; // never start something behind an open window
       const link = detectImportLink(e.clipboardData?.getData("text") ?? "");
       if (!link) return;
       e.preventDefault();
       void (async () => {
+        if (canonicalYoutubeUrl(link.url) && !(await canImportOnDevice(link.url))) {
+          setInDialog({ link: link.url, projectId: window.location.pathname.match(/^\/projects\/([^/]+)/)?.[1] });
+          return;
+        }
         const toastId = toast.loading(`Importing from ${link.label}…`);
         try {
           const projectId = await targetProject();
@@ -64,5 +72,6 @@ export function PasteImport() {
     return () => document.removeEventListener("paste", onPaste);
   }, [qc, router, user.id, work]);
 
-  return null;
+  if (!inDialog) return null;
+  return <UploadDialog open onOpenChange={(open) => !open && setInDialog(null)} initialLink={inDialog.link} projectId={inDialog.projectId} />;
 }

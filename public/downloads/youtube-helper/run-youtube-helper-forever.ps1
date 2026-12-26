@@ -9,8 +9,8 @@
 #
 # Restarts the bridge if it ever exits (crash, YouTube hiccup, update). Started silently at login by the
 # Startup-folder entry ("Hilitr YouTube Helper.vbs") that install-on-new-device.ps1 writes. Logs to
-# run-youtube-helper.log beside this script; delete that file any time, it is just rotated in-place.
-# To stop for good: End Task its python.exe in Task Manager, and remove the .vbs from shell:startup.
+# run-youtube-helper.log beside this script; it is emptied when it passes 1 MB.
+# To stop and remove it: run "Uninstall Hilitr YouTube Helper.cmd".
 #
 # Uses Start-Process (raw OS-level output redirection) rather than piping youtube_helper.py's streams through
 # PowerShell directly: it logs routine lines to stderr, and PowerShell wraps a piped-through native-process stderr
@@ -24,13 +24,38 @@ $LogFile = Join-Path $PSScriptRoot "run-youtube-helper.log"
 $WorkDir = Join-Path $env:LOCALAPPDATA "Hilitr\youtube-helper"
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 
+function Write-Log([string]$message) {
+    $current = Get-Item -LiteralPath $LogFile -ErrorAction SilentlyContinue
+    if ($current -and $current.Length -gt 1MB) { Remove-Item -LiteralPath $LogFile -Force }
+    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message" | Add-Content -LiteralPath $LogFile
+}
+
+# The installer records the programs it verified, so a different or broken "python" on PATH is never picked up.
+try {
+    $paths = Get-Content -LiteralPath (Join-Path $PSScriptRoot "helper-paths.json") -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+} catch {
+    Write-Log "cannot read helper-paths.json ($($_.Exception.Message)). Run the installer again."
+    exit 1
+}
+if (-not $paths.python -or -not (Test-Path -LiteralPath $paths.python)) {
+    Write-Log "Python is no longer at '$($paths.python)'. Run the installer again."
+    exit 1
+}
+# Node goes in last so that it ends up first: an older node.exe beside ffmpeg must not win.
+foreach ($tool in $paths.ffmpeg, $paths.node) {
+    if ($tool) { $env:Path = (Split-Path -Parent $tool) + ";" + $env:Path }
+}
+
+# Start-Process joins arguments with spaces without quoting them, so paths are quoted here.
+$HelperScript = Join-Path $PSScriptRoot "youtube_helper.py"
+$HelperArgs = @("""$HelperScript""", "--work", """$WorkDir""")
+
 while ($true) {
-    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') starting on-device bridge (local only; no server job queue is used)" | Add-Content -Path $LogFile
-    $p = Start-Process -FilePath "python" `
-        -ArgumentList @((Join-Path $PSScriptRoot "youtube_helper.py"), "--work", $WorkDir) `
+    Write-Log "starting on-device bridge (local only; no server job queue is used)"
+    $p = Start-Process -FilePath $paths.python -ArgumentList $HelperArgs -WorkingDirectory $PSScriptRoot `
         -WindowStyle Hidden -PassThru -Wait `
         -RedirectStandardOutput "$LogFile.out" -RedirectStandardError "$LogFile.err"
-    Get-Content "$LogFile.out", "$LogFile.err" -ErrorAction SilentlyContinue | Add-Content -Path $LogFile
-    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') bridge exited (code $($p.ExitCode)), restarting in 5s" | Add-Content -Path $LogFile
+    Get-Content -LiteralPath "$LogFile.out", "$LogFile.err" -ErrorAction SilentlyContinue | Add-Content -LiteralPath $LogFile
+    Write-Log "bridge exited (code $($p.ExitCode)), restarting in 5s"
     Start-Sleep -Seconds 5
 }

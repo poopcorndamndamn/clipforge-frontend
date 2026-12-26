@@ -10,6 +10,9 @@
 
 export const HELPER_URL = "http://127.0.0.1:47831";
 
+/** The installer, served by this site. */
+export const HELPER_DOWNLOAD_URL = "/downloads/hilitr-youtube-helper.zip";
+
 export class HelperError extends Error {
   constructor(
     message: string,

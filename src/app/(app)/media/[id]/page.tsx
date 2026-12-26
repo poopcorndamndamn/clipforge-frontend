@@ -26,8 +26,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
-import { HelperOfferDialog } from "@/components/app/helper-offer-dialog";
-import { OwnVideoSteps } from "@/components/app/own-video-steps";
+import { FailedImport } from "@/components/app/failed-import";
 import { JobsTable } from "@/components/app/jobs-table";
 import { UploadDialog } from "@/components/app/upload-dialog";
 import { ViralBadge } from "@/components/app/viral-meter";
@@ -39,7 +38,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
-import { canInstallHelper, helperAvailable } from "@/lib/local/helper";
+import { assetTitle } from "@/lib/import-link";
 import { probeSource } from "@/lib/local/probe";
 import { forgetSource } from "@/lib/local/source";
 import { useVideoSource } from "@/lib/local/use-video-source";
@@ -66,7 +65,6 @@ export default function MediaDetailPage() {
   const [inOut, setInOut] = useState<{ start: number | null; end: number | null }>({ start: null, end: null });
   const [clipTitle, setClipTitle] = useState("");
   const [addFromDevice, setAddFromDevice] = useState(false);
-  const [helperOffer, setHelperOffer] = useState(false);
 
   const busyJob = (jobs?: Job[]) => jobs?.some((j) => (j.kind === "process_source" || IMPORT_KINDS.includes(j.kind)) && (j.status === "queued" || j.status === "running"));
   const jobs = useApiQuery<Job[]>(["jobs", "asset", id], `/jobs?asset_id=${id}&limit=20`, { refetchInterval: (q) => (busyJob(q.state.data) ? 1500 : 8000) });
@@ -95,7 +93,7 @@ export default function MediaDetailPage() {
     refetchInterval: (q) => (q.state.data?.some((x) => x.asset_id === id && (x.status === "queued" || x.status === "rendering")) ? 3000 : false),
   });
   const hasRendered = (projectExports.data ?? []).some((x) => x.asset_id === id && x.status === "ready" && !x.local);
-  useCrumb(asset.data?.title);
+  useCrumb(asset.data && assetTitle(asset.data));
 
   const run = useApiMutation<{ steps?: string[]; force?: boolean }, Job>((b) => api.post(`/media/${id}/process`, b), { success: "Processing started", invalidate: [["jobs"], ["media"]] });
   const accept = useApiMutation<string, Clip>((cid) => api.post(`/clips/${cid}/accept`), { onSuccess: (c) => router.push(`/editor/${c.id}`), invalidate: [["clips"]] });
@@ -171,25 +169,6 @@ export default function MediaDetailPage() {
     { success: "Transcript imported", invalidate: [["transcript"], ["media"]] },
   );
 
-  /** The fixed messages for a YouTube-refused download (server or helper) always name YouTube; other failure reasons (private, copyright, unavailable, too large, network) do not. */
-  const importDetail = asset.data?.status === "failed" ? (asset.data.pipeline_state as Record<string, { status?: string; detail?: string }>).import : undefined;
-  const blockedByYoutube = importDetail?.status === "failed" && !!importDetail.detail?.includes("YouTube");
-  useEffect(() => {
-    if (!blockedByYoutube || !canInstallHelper()) return;
-    try {
-      if (localStorage.getItem("clipforge.local.helperOfferDismissed.v1") === "1") return;
-    } catch {
-      /* storage blocked: offer it anyway */
-    }
-    let cancelled = false;
-    void helperAvailable({ fresh: true }).then((on) => {
-      if (!cancelled && !on) setHelperOffer(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [blockedByYoutube, id]);
-
   if (asset.error) return <ErrorState error={asset.error} onRetry={asset.refetch} title="Media unavailable" />;
   if (!asset.data) return <PageSkeleton />;
   const a = asset.data;
@@ -238,16 +217,6 @@ export default function MediaDetailPage() {
   const waitingForHelper = activeJob?.kind === "import_helper" && activeJob.status === "queued";
   const importState = (a.pipeline_state as Record<string, { status?: string; detail?: string }>).import;
   const waitingForLink = a.status === "importing" || (a.status === "failed" && importState?.status === "failed");
-  const dismissHelperOffer = (o: boolean) => {
-    setHelperOffer(o);
-    if (!o) {
-      try {
-        localStorage.setItem("clipforge.local.helperOfferDismissed.v1", "1");
-      } catch {
-        /* not persisted: may be offered again this visit */
-      }
-    }
-  };
   const lastFailed = jobs.data?.find((j) => j.kind === "process_source" && j.status === "failed");
   const state = (a.pipeline_state ?? {}) as Record<string, PipelineStep>;
 
@@ -266,7 +235,7 @@ export default function MediaDetailPage() {
           <p className="label flex items-center gap-2 text-subtle">
             <span className={cn("size-1.5 rounded-full", processing ? "rec-dot" : "bg-accent")} /> {a.project_name ?? "Video"}
           </p>
-          <h1 className="display-md max-w-[24ch] text-[clamp(1.9rem,3.4vw,3.1rem)]">{waitingForLink && a.status === "failed" ? a.title.replace(/^Importing from (.+?)…$/, "Import from $1 failed") : a.title}</h1>
+          <h1 className="display-md max-w-[24ch] text-[clamp(1.9rem,3.4vw,3.1rem)]">{assetTitle(a)}</h1>
           {/* until a link has been downloaded there is no file to describe */}
           <ul className={cn("flex flex-wrap gap-1.5", waitingForLink && "hidden")} aria-label="File details">
             {[a.original_filename, a.width && a.height ? `${a.width}×${a.height}` : null, a.fps ? `${Math.round(a.fps)} fps` : null, formatDuration(a.duration_s), formatBytes(a.size_bytes)]
@@ -346,22 +315,7 @@ export default function MediaDetailPage() {
                   )}
                 </>
               ) : (
-                <>
-                  <p className="max-w-md text-[13.5px] text-danger">{importState?.detail ?? "The download failed."}</p>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Button variant="primary" onClick={() => setAddFromDevice(true)}>
-                      <Upload /> Add the video file
-                    </Button>
-                    <Button variant="secondary" loading={retryImport.isPending} onClick={() => retryImport.mutate()}>
-                      <RefreshCw /> Retry download
-                    </Button>
-                  </div>
-                  <p className="max-w-md text-xs text-subtle">Tip: a Google Drive link (anyone with the link) imports without this problem.</p>
-                  <details open={blockedByYoutube} className="w-full max-w-md rounded-lg border border-border bg-surface px-4 py-3">
-                    <summary className="cursor-pointer text-left text-[13px] font-medium">Your own YouTube video? How to get the file</summary>
-                    <OwnVideoSteps className="mt-3" />
-                  </details>
-                </>
+                <FailedImport key={a.id} asset={a} onAddFile={() => setAddFromDevice(true)} onRetry={() => retryImport.mutate()} retrying={retryImport.isPending} />
               )}
             </div>
           )}
@@ -740,7 +694,6 @@ export default function MediaDetailPage() {
 
       <EditMetaDialog asset={a} open={editing} onOpenChange={setEditing} />
       <UploadDialog open={addFromDevice} onOpenChange={setAddFromDevice} projectId={a.project_id} />
-      <HelperOfferDialog open={helperOffer} onOpenChange={dismissHelperOffer} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { ImportResult } from "@/lib/types";
+import type { Asset, ImportResult } from "@/lib/types";
 
 /**
  * Recognises a pasted YouTube or Google Drive link. This only decides whether to offer an import: the server validates the
@@ -57,6 +57,19 @@ export function canonicalYoutubeUrl(link: string): string | null {
       ? (url.pathname.split("/")[1] ?? "")
       : (url.searchParams.get("v") ?? url.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/)?.[1] ?? "");
   return VIDEO_ID.test(id) ? `https://www.youtube.com/watch?v=${id}` : null;
+}
+
+/** The server names a link import "Importing from YouTube…" (or Google Drive) until the file has arrived. */
+const PLACEHOLDER_TITLE = /^Importing from (.+?)…$/;
+
+export function isPlaceholderTitle(title: string): boolean {
+  return PLACEHOLDER_TITLE.test(title);
+}
+
+/** The title to show for a video: a failed link import keeps its placeholder name, so say that the import failed instead. */
+export function assetTitle(asset: Pick<Asset, "title" | "status" | "pipeline_state">): string {
+  const step = (asset.pipeline_state as Record<string, { status?: string } | undefined> | undefined)?.import;
+  return asset.status === "failed" && step?.status === "failed" ? asset.title.replace(PLACEHOLDER_TITLE, "Import from $1 failed") : asset.title;
 }
 
 /** True when the keyboard focus is somewhere the user types text, where a paste must be left alone. */

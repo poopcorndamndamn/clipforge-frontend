@@ -17,8 +17,11 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       }
     >
       <LocalWorkProvider>
-        <PasteImport />
-        <AppShell>{children}</AppShell>
+        <AppShell>
+          {/* Inside the shell so the upload window it may open can ask for confirmation. */}
+          <PasteImport />
+          {children}
+        </AppShell>
       </LocalWorkProvider>
     </SessionProvider>
   );
