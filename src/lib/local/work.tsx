@@ -16,7 +16,7 @@ import type { FocusTrack } from "@/lib/framing";
 import type { Layout } from "@/lib/layouts";
 import { analyzeSource, isCancelled } from "./analyze";
 import { detectFaces } from "./faces";
-import { INTERRUPTED_MESSAGE, holdJob, reportInterrupted } from "./interrupted";
+import { holdJob, interruptedMessage, reportInterrupted } from "./interrupted";
 import type { ProbeResult } from "./probe";
 import { readVerdict } from "./benchmark";
 import { planEngine } from "./plan";
@@ -116,7 +116,7 @@ export function LocalWorkProvider({ children }: { children: ReactNode }) {
     const sweep = async () => {
       const reported = await reportInterrupted(user.id, (job) =>
         api
-          .post(job.kind === "analyze" ? `/media/${job.id}/local-analysis/failed` : `/exports/${job.id}/local-fail`, { error: INTERRUPTED_MESSAGE })
+          .post(job.kind === "analyze" ? `/media/${job.id}/local-analysis/failed` : `/exports/${job.id}/local-fail`, { error: interruptedMessage(job.kind) })
           .catch((e) => {
             if (e instanceof ApiError && (e.status === 404 || e.status === 409)) return; // it is gone: nothing left to tell
             throw e;

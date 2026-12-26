@@ -53,7 +53,7 @@ export function ProjectDialog({ open, onOpenChange, project, onSaved }: { open: 
             <Field label="Project name" htmlFor="p-name" error={e.name?.message}>
               <Input id="p-name" autoFocus placeholder="e.g. Founders Podcast · Season 3" aria-invalid={!!e.name} {...form.register("name")} />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Client" htmlFor="p-client" optional error={e.client_name?.message}>
                 <Input id="p-client" placeholder="Client or brand" {...form.register("client_name")} />
               </Field>

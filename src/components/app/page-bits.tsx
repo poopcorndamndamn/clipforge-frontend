@@ -120,7 +120,7 @@ export function PageSkeleton() {
         <Skeleton className="h-7 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
@@ -141,12 +141,12 @@ export function Panel({ className, children, ...p }: React.HTMLAttributes<HTMLDi
 
 export function PanelHeader({ title, description, actions, className }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 border-b border-border px-5 py-3.5", className)}>
-      <div className="min-w-0">
+    <div className={cn("flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5", className)}>
+      <div className="min-w-0 flex-1 basis-48">
         <h2 className="text-sm font-semibold">{title}</h2>
         {description && <p className="text-xs text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

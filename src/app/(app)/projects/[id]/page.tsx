@@ -110,8 +110,8 @@ export default function ProjectDetailPage() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <Tabs defaultValue="media">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <Tabs defaultValue="media" className="min-w-0">
           <TabsList>
             <TabsTrigger value="media">
               <Library className="size-4" /> Media <Badge>{assets.data?.length ?? 0}</Badge>
@@ -174,7 +174,7 @@ export default function ProjectDetailPage() {
             ) : !assets.data?.length ? (
               <EmptyState icon={Upload} title="No videos in this project" description="Upload a source video, then process it to get a transcript and suggested clips." action={<Button variant="primary" onClick={() => setUpload(true)}><Upload /> Upload video</Button>} />
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {assets.data.map((a) => (
                   <AssetCard key={a.id} asset={a} />
                 ))}

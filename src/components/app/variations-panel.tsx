@@ -173,7 +173,7 @@ export function VariationsPanel({ clipId, onOpenClip }: { clipId: string; onOpen
 
         <fieldset>
           <legend className="mb-2 text-[13px] font-medium">What to change</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {VARY_OPTIONS.map((o) => {
               const on = vary.includes(o.key);
               const only = on && vary.length === 1;

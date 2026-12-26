@@ -104,7 +104,7 @@ export function ApiKeysPanel() {
       {fresh && <NewKey made={fresh} copied={copied} onCopied={() => setCopied(true)} onDismiss={() => void dismiss()} />}
 
       <form
-        className="grid gap-4 border-b border-border p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start"
+        className="grid grid-cols-1 gap-4 border-b border-border p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -117,7 +117,7 @@ export function ApiKeysPanel() {
           </Field>
           <fieldset className="min-w-0">
             <legend className="mb-1.5 text-[13px] font-medium">What can it do?</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {SCOPES.map((s) => (
                 <label key={s.value} className="relative block cursor-pointer">
                   <input type="radio" name={scopeId} value={s.value} checked={scope === s.value} onChange={() => setScope(s.value)} className="peer sr-only" />

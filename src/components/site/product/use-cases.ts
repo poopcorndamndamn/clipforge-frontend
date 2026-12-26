@@ -74,13 +74,13 @@ export const USE_CASE_DATA: UseCase[] = [
     ],
     steps: [
       { href: "/clipping", title: "Ask for the explanation", text: "Describe the topic you want, like “the part where she explains compound interest”, and it looks for exactly that." },
-      { href: "/reframe", title: "Keep the slides", text: "Fit + blur keeps the whole landscape frame, slides and all, inside a vertical clip." },
+      { href: "/reframe", title: "Keep the slides", text: "Whole frame keeps the entire landscape picture, slides and all, inside a vertical clip." },
       { href: "/captions", title: "Captions for every room", text: "Classic captions, burned in or as an SRT for your own player, readable in a lecture hall or on a bus." },
       { href: "/editing", title: "Reach another language", text: "Dub a clip into another language in a free local voice. It works best on one clear speaker." },
     ],
     settings: [
       ["Clip length", "Long, 45 to 60 s", "Explanations need room to land"],
-      ["Frame", "Fit + blur", "Slides stay whole and readable"],
+      ["Frame", "Whole frame", "Slides stay whole and readable"],
       ["Caption style", "Classic", "Plain text that reads as notes"],
       ["Captions file", "SRT download", "Use them in your own video player"],
       ["Extras", "Dub into another language", "One lecture, more students"],

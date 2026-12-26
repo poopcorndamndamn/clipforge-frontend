@@ -428,7 +428,7 @@ function ClipEditor({ id }: { id: string }) {
         </Button>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-5">
           {/* the deck: player, transport and timeline in one dark stage */}
           <section aria-label="Preview and timeline" className="overflow-hidden rounded-[22px] border border-border bg-[#070707]">

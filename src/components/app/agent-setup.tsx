@@ -98,7 +98,7 @@ const TOOLS = [
 export function AgentSetup() {
   const origin = useOrigin();
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <Panel>
         <PanelHeader title="Connect an agent" description="Pick where you will use it. The key goes in an environment variable, never in a chat or a repository." />
         <div className="p-5">

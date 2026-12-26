@@ -39,7 +39,7 @@ export function BrandSettings() {
   return (
     <Panel>
       <PanelHeader title="Brand kit" description="Applied to every clip you render: your colour on the highlighted caption word and your logo in a corner." />
-      <div className="grid gap-5 p-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
         <Field label="Caption highlight colour" htmlFor="brand-accent" hint="Replaces the style's yellow or green. A colour you pick for a single clip still wins.">
           <div className="flex items-center gap-2">
             <input id="brand-accent" type="color" value={cur.accent ?? "#ffd60a"} onChange={(e) => setAccent(e.target.value)} className="h-9 w-14 cursor-pointer rounded-md border border-border bg-surface-2 p-1" />

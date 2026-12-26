@@ -166,6 +166,21 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     return () => window.removeEventListener("beforeunload", warn);
   }, [busy, mode]);
 
+  // Say so while the connection is gone: a chunk already on its way can sit there, with the last speed still on screen.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const check = () => setOffline(!navigator.onLine);
+    check();
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    return () => {
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+    };
+  }, []);
+  // On a phone the progress bar starts below the fold of the dialog.
+  const showProgress = useCallback((el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest" }), []);
+
   const [unfinished, setUnfinished] = useState<UnfinishedUpload[]>([]);
   useEffect(() => {
     if (!open) return;
@@ -273,6 +288,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     }
   };
 
+  const others = (pending.data ?? []).filter((x) => x.filename !== unfinished[0]?.filename);
   const canSubmit = !!file && !!pid && title.trim().length > 0 && !busy && !error?.startsWith("This video is");
 
   return (
@@ -357,9 +373,11 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <span>
                     <span className="font-medium">{unfinished[0].filename}</span> stopped at {Math.round((unfinished[0].received / Math.max(1, unfinished[0].total)) * 100)}%. Choose the same file again to continue.
                   </span>
-                  <Button variant="secondary" size="sm" onClick={() => (setMode("server"), setPid(unfinished[0]!.projectId), setError(null))}>
-                    Get ready to resume
-                  </Button>
+                  {(mode !== "server" || pid !== unfinished[0].projectId) && (
+                    <Button variant="secondary" size="sm" onClick={() => (setMode("server"), setPid(unfinished[0]!.projectId), setError(null))}>
+                      Get ready to resume
+                    </Button>
+                  )}
                 </div>
               )}
               <div role="group" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
@@ -420,7 +438,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Project" htmlFor="u-project">
                   <Select value={pid} onValueChange={setPid} disabled={busy}>
                     <SelectTrigger id="u-project">
@@ -445,18 +463,20 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 )}
               </div>
               {busy && progress && (
-                <div className="space-y-1.5" role="status" aria-live="polite">
+                <div ref={showProgress} className="space-y-1.5" role="status" aria-live="polite">
                   <div className="flex justify-between gap-3 text-xs text-muted">
                     <span>
-                      {progress.phase === "finalising"
+                      {offline
+                        ? "You are offline. The upload continues when the connection is back."
+                        : progress.phase === "finalising"
                         ? "Verifying and inspecting the video…"
                         : progress.retry
                           ? `Connection lost. Retrying (attempt ${progress.retry.attempt}).`
                           : progress.phase === "resuming"
                             ? `Resuming from ${formatBytes(progress.received)}…`
                             : `Uploading ${formatBytes(progress.received)} of ${formatBytes(progress.total)}`}
-                      {progress.phase === "uploading" && !progress.retry && progress.bytesPerSecond > 0 && ` · ${formatBytes(progress.bytesPerSecond)}/s`}
-                      {progress.etaSeconds != null && progress.phase !== "finalising" && progress.etaSeconds > 2 && ` · ${formatDuration(progress.etaSeconds)} left`}
+                      {!offline && progress.phase === "uploading" && !progress.retry && progress.bytesPerSecond > 0 && ` · ${formatBytes(progress.bytesPerSecond)}/s`}
+                      {!offline && progress.etaSeconds != null && progress.phase !== "finalising" && progress.etaSeconds > 2 && ` · ${formatDuration(progress.etaSeconds)} left`}
                     </span>
                     <span className="tabular">{Math.round((progress.received / progress.total) * 100)}%</span>
                   </div>
@@ -464,10 +484,10 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <p className="text-[11.5px] text-subtle">If your connection drops, the upload resumes by itself. Keep this tab open.</p>
                 </div>
               )}
-              {!busy && (pending.data?.length ?? 0) > 0 && !file && (
+              {!busy && !file && others.length > 0 && (
                 <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2.5 text-[12.5px] text-muted">
-                  Unfinished upload{pending.data!.length > 1 ? "s" : ""}:{" "}
-                  {pending.data!.map((u) => `${u.filename} (${Math.round((u.received_bytes / u.size_bytes) * 100)}%)`).join(", ")}. Select the same file again to resume.
+                  Unfinished upload{others.length > 1 ? "s" : ""}:{" "}
+                  {others.map((x) => `${x.filename} (${Math.round((x.received_bytes / x.size_bytes) * 100)}%)`).join(", ")}. Select the same file again to resume.
                 </div>
               )}
               <details open className="group rounded-lg border border-border bg-surface-2/40">

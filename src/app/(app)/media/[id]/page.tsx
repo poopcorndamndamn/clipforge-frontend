@@ -266,9 +266,10 @@ export default function MediaDetailPage() {
           <p className="label flex items-center gap-2 text-subtle">
             <span className={cn("size-1.5 rounded-full", processing ? "rec-dot" : "bg-accent")} /> {a.project_name ?? "Video"}
           </p>
-          <h1 className="display-md max-w-[24ch] text-[clamp(1.9rem,3.4vw,3.1rem)]">{a.title}</h1>
-          <ul className="flex flex-wrap gap-1.5" aria-label="File details">
-            {[a.original_filename, `${a.width}×${a.height}`, a.fps ? `${Math.round(a.fps)} fps` : null, formatDuration(a.duration_s), formatBytes(a.size_bytes)]
+          <h1 className="display-md max-w-[24ch] text-[clamp(1.9rem,3.4vw,3.1rem)]">{waitingForLink && a.status === "failed" ? a.title.replace(/^Importing from (.+?)…$/, "Import from $1 failed") : a.title}</h1>
+          {/* until a link has been downloaded there is no file to describe */}
+          <ul className={cn("flex flex-wrap gap-1.5", waitingForLink && "hidden")} aria-label="File details">
+            {[a.original_filename, a.width && a.height ? `${a.width}×${a.height}` : null, a.fps ? `${Math.round(a.fps)} fps` : null, formatDuration(a.duration_s), formatBytes(a.size_bytes)]
               .filter(Boolean)
               .map((x) => (
                 <li key={x} className="timecode rounded-full border border-border bg-surface px-2.5 py-1 text-[11.5px] text-muted">
@@ -279,10 +280,13 @@ export default function MediaDetailPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
             <StatusBadge map={ASSET_STATUS} value={a.status} />
-            <Button variant="primary" loading={run.isPending || !!processing} onClick={() => startProcessing({})}>
-              {a.source_local ? <Cpu /> : <Sparkles />}{" "}
-              {a.source_local ? (a.status === "ready" ? "Re-analyse on this device" : "Analyse on this device") : a.status === "ready" ? "Resume / re-check" : lastFailed ? "Retry processing" : "Process video"}
-            </Button>
+            {/* nothing to process until the file is here: the import panel below carries the actions */}
+            {!waitingForLink && (
+              <Button variant="primary" loading={run.isPending || !!processing} onClick={() => startProcessing({})}>
+                {a.source_local ? <Cpu /> : <Sparkles />}{" "}
+                {a.source_local ? (a.status === "ready" ? "Re-analyse on this device" : "Analyse on this device") : a.status === "ready" ? "Resume / re-check" : lastFailed ? "Retry processing" : "Process video"}
+              </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" aria-label="Media actions">
@@ -323,7 +327,7 @@ export default function MediaDetailPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {/* player */}
           <AnalysisBanner assetId={id} onReview={() => document.getElementById("suggested-moments")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
@@ -337,7 +341,7 @@ export default function MediaDetailPage() {
                   <p className="text-xs text-subtle">It is processed automatically when the download finishes. You can leave this page.</p>
                   {waitingForHelper && (
                     <p className="max-w-md text-xs text-subtle">
-                      YouTube blocks cloud servers, so a helper computer fetches YouTube links. It picks this one up within a minute when it is on. If it is off for 20 minutes you will get a clear message, and you can add the video from your device instead.
+                      YouTube blocks cloud servers, so a helper computer fetches YouTube links. It picks this one up within a minute when it is on. If it is off, you will get a clear message, and you can add the video from your device instead.
                     </p>
                   )}
                 </>
@@ -721,7 +725,7 @@ export default function MediaDetailPage() {
           <Panel className="p-5">
             <h2 className="mb-1 text-sm font-semibold">Technical details</h2>
             <dl className="divide-y divide-border">
-              <KeyValue label="Resolution">{a.width}×{a.height}</KeyValue>
+              <KeyValue label="Resolution">{a.width && a.height ? `${a.width}×${a.height}` : "—"}</KeyValue>
               <KeyValue label="Frame rate">{a.fps ? `${a.fps} fps` : "—"}</KeyValue>
               <KeyValue label="Video codec">{a.video_codec ?? "—"}</KeyValue>
               <KeyValue label="Audio">{a.has_audio ? (a.audio_codec ?? "yes") : "none"}</KeyValue>

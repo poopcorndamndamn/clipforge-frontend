@@ -443,7 +443,7 @@ function UsageTab() {
   if (!data) return <SkeletonRows rows={3} />;
   const l = limits.data;
   return (
-    <div className="grid max-w-4xl gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 max-w-4xl gap-5 lg:grid-cols-2">
       <Panel className="p-5">
         <h2 className="mb-3 text-sm font-semibold">Your usage</h2>
         <dl className="divide-y divide-border">

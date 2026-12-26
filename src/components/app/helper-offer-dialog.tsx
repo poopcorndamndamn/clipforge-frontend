@@ -11,12 +11,12 @@ export function HelperOfferDialog({ open, onOpenChange }: { open: boolean; onOpe
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>YouTube blocked this from our server</DialogTitle>
+          <DialogTitle>Our server couldn&apos;t get this from YouTube</DialogTitle>
           <DialogDescription>A free, optional program fixes this for every future YouTube import on this computer.</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-2.5">
           <ul className="space-y-2 text-[13.5px] leading-relaxed text-muted">
-            <li>YouTube accepts downloads from a normal computer but refuses our server. This runs the download on your own connection instead, so it isn&apos;t blocked.</li>
+            <li>YouTube often refuses downloads from servers but accepts them from a normal computer. This runs the download on your own connection instead.</li>
             <li>Downloads go straight from YouTube to this computer, never through our server.</li>
             <li>Entirely optional, free, and removable anytime — nothing else about Hilitr changes.</li>
             <li>Your own video? You can skip this: close this window, download it from YouTube with the steps shown there, and add the file.</li>

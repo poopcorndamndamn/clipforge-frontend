@@ -13,7 +13,8 @@ export interface LocalJob {
   userId: string;
 }
 
-export const INTERRUPTED_MESSAGE = "This was interrupted before Hilitr heard that it finished. Check your downloads, or run it again.";
+/** Short enough to read in the processing panel. A render may have saved its file before the server heard of it. */
+export const interruptedMessage = (kind: LocalJob["kind"]) => (kind === "analyze" ? "Interrupted. Run it again." : "Interrupted. Check your downloads or run it again.");
 
 const KEY = "cf:local-jobs";
 const lockName = (j: LocalJob) => `cf-job:${j.kind}:${j.id}`;

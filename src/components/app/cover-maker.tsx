@@ -492,7 +492,7 @@ function CoverStudio({ clip, previewUrl }: { clip: Clip; previewUrl: string }) {
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Group label="Shape">
           <Tabs value={aspect} onValueChange={(v) => setAspect(v as CoverAspect)}>
             <TabsList aria-label="Cover shape">
