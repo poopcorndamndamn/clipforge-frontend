@@ -4,8 +4,8 @@ import { useRef } from "react";
 import { gsap, prefersReducedMotion, useIsoLayoutEffect } from "./motion";
 
 const TEXT =
-  "Nobody has an afternoon to scrub through an hour of footage for forty good seconds. Hilitr reads the whole recording, word by word, finds where it comes alive, and cuts it into clips built for the feed: captioned, framed on whoever is talking, ready to post.";
-const LIT = new Set(["forty", "good", "seconds.", "comes", "alive,"]);
+  "Nobody has an afternoon to scrub through an hour of footage for forty good seconds. Hilitr reads the whole recording on your own computer, word by word, finds where it comes alive, and cuts it into clips built for the feed: captioned, framed on whoever is talking, ready to post.";
+const LIT = new Set(["forty", "good", "seconds.", "own", "computer,"]);
 
 /** The idea, read at the pace you scroll. Screen readers get the sentence whole; the split words are decorative. */
 export function Statement() {
@@ -24,7 +24,7 @@ export function Statement() {
           scrollTrigger: { trigger: "[data-words]", start: "top 78%", end: "bottom 50%", scrub: true },
         },
       );
-      gsap.fromTo("[data-head] > span > span", { yPercent: 105 }, { yPercent: 0, duration: 1, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: "[data-head]", start: "top 85%" } });
+      gsap.fromTo("[data-head] > span > span", { yPercent: 125 }, { yPercent: 0, duration: 1, stagger: 0.08, ease: "expo.out", scrollTrigger: { trigger: "[data-head]", start: "top 85%" } });
     }, root);
     return () => ctx.revert();
   }, []);
@@ -37,10 +37,10 @@ export function Statement() {
         </p>
         <div>
           <h2 data-head className="display text-[clamp(2.7rem,6.6vw,6.6rem)]">
-            <span className="block overflow-hidden pb-[0.05em]">
+            <span className="block overflow-hidden pb-[0.2em] -mb-[0.15em]">
               <span className="block">An hour in.</span>
             </span>
-            <span className="block overflow-hidden pb-[0.05em]">
+            <span className="block overflow-hidden pb-[0.2em] -mb-[0.15em]">
               <span className="block text-muted">Only the good parts out.</span>
             </span>
           </h2>

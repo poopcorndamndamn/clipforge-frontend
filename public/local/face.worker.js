@@ -27,7 +27,13 @@ async function load() {
   ort = await import("/vendor/ort.wasm.min.mjs");
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = { mjs: "/vendor/ort-wasm-simd-threaded.asyncify.mjs", wasm: "/vendor/ort-wasm-simd-threaded.asyncify.wasm" };
-  const get = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const get = async (url) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Could not download the face model ${url.split("/").pop()} (HTTP ${res.status}). Check your connection and try again.`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length === 0) throw new Error(`The face model ${url.split("/").pop()} downloaded empty. Try again.`);
+    return bytes;
+  };
   const [face, lips] = await Promise.all([get("/local/face_detection_yunet_2023mar.onnx"), get("/local/face_landmarks_detector.onnx")]);
   faceNet = await ort.InferenceSession.create(face, { executionProviders: ["wasm"] });
   lipNet = await ort.InferenceSession.create(lips, { executionProviders: ["wasm"] });

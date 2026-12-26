@@ -99,7 +99,7 @@ export default function ProjectsPage() {
           <ul className="divide-y divide-border">
             {data.map((p) => (
               <li key={p.id}>
-                <Link href={`/projects/${p.id}`} onMouseEnter={() => router.prefetch(`/projects/${p.id}`)} className="grid items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors hover:bg-surface-2/50 md:grid-cols-[minmax(0,2.4fr)_1fr_0.7fr_0.7fr_0.9fr_1fr]">
+                <Link href={`/projects/${p.id}`} onMouseEnter={() => router.prefetch(`/projects/${p.id}`)} className="grid grid-cols-1 items-center gap-x-4 gap-y-1 px-5 py-3.5 transition-colors hover:bg-surface-2/50 md:grid-cols-[minmax(0,2.4fr)_1fr_0.7fr_0.7fr_0.9fr_1fr]">
                   <span className="flex min-w-0 items-center gap-3.5">
                     {p.thumbnail_asset_id ? (
                       <AssetThumb assetId={p.thumbnail_asset_id} hasThumbnail className="hidden w-20 shrink-0 sm:block" />

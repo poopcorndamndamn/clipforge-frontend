@@ -13,6 +13,10 @@ describe("buildCsp", () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
 
+  it("leaves the nonce out, not empty, for responses that have none", () => {
+    expect(buildCsp()).not.toContain("'nonce-");
+  });
+
   it("carries the given nonce in script-src", () => {
     const csp = buildCsp("abc123");
     expect(csp).toContain("'nonce-abc123'");

@@ -1,4 +1,4 @@
-import { CalendarClock, Clapperboard, Download, FolderKanban, LayoutDashboard, Library, Settings, type LucideIcon } from "lucide-react";
+import { CalendarClock, Clapperboard, Download, FolderKanban, KeyRound, LayoutDashboard, Library, Settings, type LucideIcon } from "lucide-react";
 
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "blue";
 
@@ -9,6 +9,7 @@ export const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/editor", label: "Clip Editor", icon: Clapperboard },
   { href: "/exports", label: "Exports", icon: Download },
   { href: "/planner", label: "Post planner", icon: CalendarClock },
+  { href: "/agents", label: "Agents", icon: KeyRound },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

@@ -10,6 +10,9 @@
 
 export const HELPER_URL = "http://127.0.0.1:47831";
 
+/** The installer, served by this site. */
+export const HELPER_DOWNLOAD_URL = "/downloads/hilitr-youtube-helper.zip";
+
 export class HelperError extends Error {
   constructor(
     message: string,
@@ -39,7 +42,28 @@ interface DownloadStatus {
   error: string;
 }
 
+/** The helper's installer is Windows only, so phones, Macs and Linux are never offered it. */
+export function canInstallHelper(userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent): boolean {
+  return /Windows NT/.test(userAgent);
+}
+
 let lastCheck: { at: number; ok: boolean } | null = null;
+
+/**
+ * Whether a /hello answer really looks like the Hilitr helper: the exact app id, a whole-number protocol version, and the fields
+ * the helper always sends. The helper has no secret to prove who it is (anyone can run it), so this is a sanity check against
+ * another program that happens to listen on the same port, not authentication.
+ */
+export function isHelperHello(body: unknown): boolean {
+  if (typeof body !== "object" || body === null) return false;
+  const b = body as Record<string, unknown>;
+  return b.app === "clipforge-helper" && typeof b.version === "number" && Number.isInteger(b.version) && b.version >= 1 && (b.busy === undefined || typeof b.busy === "boolean");
+}
+
+/** Drops the remembered answer, so the next `helperAvailable()` or download asks the helper again. */
+export function forgetHelperCheck(): void {
+  lastCheck = null;
+}
 
 /** True when the helper runs on this computer and this page may use it. The answer is remembered for a few seconds. */
 export async function helperAvailable(opts: { fresh?: boolean } = {}): Promise<boolean> {
@@ -48,7 +72,9 @@ export async function helperAvailable(opts: { fresh?: boolean } = {}): Promise<b
   try {
     // Chrome asks once for permission to reach a local address; the long timeout leaves time to answer, a refused connection is instant.
     const res = await fetch(`${HELPER_URL}/hello`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    ok = res.ok && ((await res.json()) as { app?: string }).app === "clipforge-helper";
+    // No origin header check: the browser only lets this page read the answer if the helper allowed this site's origin (CORS),
+    // and it never exposes Access-Control-Allow-Origin to scripts. The shape check is what remains.
+    ok = res.ok && isHelperHello(await res.json());
   } catch {
     ok = false; // not running, permission declined, or the browser blocks local addresses: the server queue is used instead
   }
@@ -109,8 +135,10 @@ async function readToBlob(res: Response, type: string, signal?: AbortSignal): Pr
 
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => (clearTimeout(timer), reject(cancelled())), { once: true });
+    if (signal?.aborted) return reject(cancelled());
+    const onAbort = () => (clearTimeout(timer), reject(cancelled()));
+    const timer = setTimeout(() => (signal?.removeEventListener("abort", onAbort), resolve()), ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
 
 /**
@@ -119,6 +147,8 @@ const sleep = (ms: number, signal?: AbortSignal) =>
  */
 export async function downloadWithHelper(url: string, opts: { signal?: AbortSignal; onProgress?: (fraction: number, message: string) => void } = {}): Promise<HelperDownload> {
   const { signal, onProgress } = opts;
+  // Nothing (not even the link the user pasted) goes to whatever listens on the port until it has answered like the helper.
+  if (!(await helperAvailable())) throw new HelperError("The helper on this computer is not running, or this site is not allowed to use it. Start it and try again.", "unreachable");
   const started = await json<DownloadStatus>(await call("/downloads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }), signal }));
   const id = started.id;
   const stop = () => void fetch(`${HELPER_URL}/downloads/${id}`, { method: "DELETE" }).catch((e) => console.warn("Could not tell the helper to stop:", e));
@@ -135,7 +165,9 @@ export async function downloadWithHelper(url: string, opts: { signal?: AbortSign
     // The helper keeps the finished file for a week, so it can be picked again after a page reload. Reading it is a local copy.
     const res = await call(`/downloads/${id}/file`, { signal });
     if (!res.ok) throw new HelperError("The helper could not hand over the finished video.", `http_${res.status}`);
-    const blob = await readToBlob(res, res.headers?.get("content-type") || "video/mp4", signal);
+    const type = res.headers?.get("content-type") || "video/mp4";
+    if (/^text\/|json|html/i.test(type)) throw new HelperError("The helper sent something that is not a video.", "not_a_video");
+    const blob = await readToBlob(res, type, signal);
     return { file: new File([blob], status.filename || "YouTube video.mp4", { type: blob.type || "video/mp4" }), title: status.title, durationS: status.duration_s };
   } catch (e) {
     if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) stop();

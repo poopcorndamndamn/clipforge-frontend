@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { cn, clamp, formatDuration } from "@/lib/utils";
 
 type Props = {
@@ -44,20 +44,29 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
     [timeAt, onChange, start, end, duration, onSeek],
   );
 
+  // Removes the window listeners of a drag in progress. Runs when the drag ends, is cancelled by the browser, or the timeline unmounts.
+  const endDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => endDrag.current?.(), []);
+
   const begin = (mode: "in" | "out" | "range" | "scrub", e: React.PointerEvent) => {
     if (disabled) return;
     e.preventDefault();
     e.stopPropagation();
+    endDrag.current?.();
     drag.current = mode;
     if (mode === "range") grab.current = timeAt(e.clientX) - start;
     const move = (ev: PointerEvent) => onMove(ev);
-    const up = () => {
+    const stop = () => {
       drag.current = null;
+      endDrag.current = null;
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
     };
+    endDrag.current = stop;
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
     if (mode === "scrub") onSeek(timeAt(e.clientX));
   };
 
@@ -65,7 +74,15 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
   const nudge = (handle: "in" | "out", e: React.KeyboardEvent) => {
     const step = e.shiftKey ? 1 : 0.1;
     const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
-    if (!dir || disabled) return;
+    if (disabled) return;
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const toStart = e.key === "Home";
+      if (handle === "in") onChange(toStart ? 0 : end - MIN_LEN, end);
+      else onChange(start, toStart ? start + MIN_LEN : duration);
+      return;
+    }
+    if (!dir) return;
     e.preventDefault();
     if (handle === "in") onChange(clamp(start + dir * step, 0, end - MIN_LEN), end);
     else onChange(start, clamp(end + dir * step, start + MIN_LEN, duration));
@@ -116,7 +133,7 @@ export function Timeline({ duration, start, end, playhead, scenes, disabled, onC
             aria-valuetext={formatDuration(h === "in" ? start : end, true)}
             onPointerDown={(e) => begin(h, e)}
             onKeyDown={(e) => nudge(h, e)}
-            className={cn("absolute inset-y-0 z-10 flex w-3.5 -translate-x-1/2 items-center justify-center bg-accent outline-offset-2", h === "in" ? "rounded-l-md" : "rounded-r-md", !disabled && "cursor-ew-resize")}
+            className={cn("absolute inset-y-0 z-10 flex w-5 -translate-x-1/2 items-center justify-center bg-accent outline-offset-2", h === "in" ? "rounded-l-md" : "rounded-r-md", !disabled && "cursor-ew-resize")}
             style={{ left: pct(h === "in" ? start : end) }}
           >
             <span className="h-5 w-0.5 rounded bg-on-accent/60" />

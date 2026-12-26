@@ -46,7 +46,10 @@ export async function addDeviceVideo(args: { file: File; title: string; projectI
 export async function canImportOnDevice(link: string): Promise<boolean> {
   if (!canonicalYoutubeUrl(link)) return false;
   if (blockingReason(await detectCaps())) return false;
-  return helperAvailable();
+  // Fresh, not the 5s-cached check: this decides whether THIS import goes on-device or falls back to the server
+  // (which, for YouTube, usually fails -- see linkimport.py's friendly_error). A helper that only just started
+  // (e.g. right after login) must not be judged by a "not running" result from moments ago.
+  return helperAvailable({ fresh: true });
 }
 
 /** The fast path for a YouTube link: this computer downloads it and the browser reads it from there. Nothing is uploaded. */

@@ -76,16 +76,19 @@ export async function analyzeSource(src: VideoSource, probe: ProbeResult, opts: 
   const input = await openInput(src);
   const { AudioBufferSink } = await import("mediabunny");
   let pool: WhisperPool | null = null;
+  let disposeOnAbort: (() => void) | null = null;
   try {
     const track = await input.getPrimaryAudioTrack();
     if (!track || !probe.has_audio) return { engine: "none", language: opts.language, segments: [], silences: [], scenes: [] };
     if (!(await track.canDecode())) throw new Error(`This browser cannot decode the ${track.codec ?? "audio"} track of this file.`);
 
     opts.onProgress?.(0, "model", "Loading the speech model");
-    pool = await WhisperPool.create({ size: opts.size, useGpu: opts.useGpu, cpuWorkers: opts.cpuWorkers, onDownload: (d) => opts.onModelDownload?.(d) });
+    // The signal goes into create(): cancelling during the model download stops the workers that are still starting.
+    pool = await WhisperPool.create({ size: opts.size, useGpu: opts.useGpu, cpuWorkers: opts.cpuWorkers, onDownload: (d) => opts.onModelDownload?.(d) }, opts.signal);
     stop();
     const live = pool;
-    opts.signal?.addEventListener("abort", () => live.dispose(), { once: true }); // end in-flight blocks at once
+    disposeOnAbort = () => live.dispose();
+    opts.signal?.addEventListener("abort", disposeOnAbort, { once: true }); // end in-flight blocks at once
     const language = opts.language === "auto" ? null : opts.language;
     // Short videos get smaller blocks so that every worker has something to do.
     const blockS = Math.min(MAX_BLOCK_S, Math.max(MIN_BLOCK_S, Math.round(probe.duration_s / (pool.workerCount * 2))));
@@ -201,6 +204,7 @@ export async function analyzeSource(src: VideoSource, probe: ProbeResult, opts: 
       scenes: [],
     };
   } finally {
+    if (disposeOnAbort) opts.signal?.removeEventListener("abort", disposeOnAbort);
     pool?.dispose();
     input.dispose();
   }

@@ -1,0 +1,47 @@
+# CI for the Hilitr website (audit DI-3). No secrets are used or needed.
+# Action versions are pinned by MAJOR tag (commit SHAs could not be looked up offline); to pin by full SHA replace
+# "actions/checkout@v4" by "actions/checkout@<40-hex sha> # v4.x.y".
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: typecheck, lint, tests, build (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # next.config.ts rewrites /api/* to this address at BUILD time; a build needs only some valid URL
+      BACKEND_URL: http://127.0.0.1:8000
+      ALLOW_NO_BACKEND: "1"
+      ALLOW_NO_LEGAL_IDENTITY: "1"
+    steps:
+      - uses: actions/checkout@v4 # major tag, see header
+      - uses: actions/setup-node@v4 # major tag, see header
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci
+      - name: Lint
+        run: npx eslint .
+      - name: Unit tests
+        run: npx vitest run
+      - name: Build (also writes next-env.d.ts, which declares the image imports tsc needs on a fresh checkout, audit TB-2)
+        run: npx next build
+      - name: Typecheck (after the build, for the reason above)
+        run: npx tsc --noEmit
+      - name: Security audit of shipped dependencies
+        run: npm audit --omit=dev --audit-level=high

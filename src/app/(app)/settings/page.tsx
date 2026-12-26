@@ -3,10 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Cpu, Gauge, Palette, Server, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/app/confirm";
 import { BrandSettings } from "@/components/app/brand-settings";
+import { ProviderButtons } from "@/components/auth/provider-buttons";
 import { DeviceSettings } from "@/components/app/device-settings";
 import { ErrorState, KeyValue, PageHeader, Panel, PanelHeader, SkeletonRows } from "@/components/app/page-bits";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { Field, Input } from "@/components/ui/form";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, isReauthRequired, REAUTH_MESSAGE } from "@/lib/api";
+import { clearDeviceData } from "@/lib/logout";
 import { useApiQuery, useSession } from "@/lib/session";
 import type { Engines, Limits, Me, Usage } from "@/lib/types";
 import { formatBytes, formatNumber } from "@/lib/utils";
@@ -61,6 +63,43 @@ export default function SettingsPage() {
   );
 }
 
+/**
+ * Remembers that a provider sign-in was started to confirm a sensitive step, because that sign-in is a full-page redirect. Holds the step
+ * ("delete" or "password"), the account it was for and when. It is honoured only for the same account and for 10 minutes (the window the
+ * server uses); anything else is dropped, so a stale or foreign flag can never open the delete dialog.
+ */
+const REAUTH_FLAG = "cf-reauth";
+const REAUTH_WINDOW_MS = 10 * 60_000;
+type ReauthKind = "delete" | "password";
+const writeReauthFlag = (value: { kind: ReauthKind; userId: string } | null) => {
+  try {
+    if (value) window.sessionStorage.setItem(REAUTH_FLAG, JSON.stringify({ ...value, at: Date.now() }));
+    else window.sessionStorage.removeItem(REAUTH_FLAG);
+  } catch {
+    // Storage blocked: the flag only reopens the dialog after a redirect, so nothing else is lost.
+  }
+};
+/** True once when a fresh flag of this kind exists for this account. A flag for another account, an expired one or an unreadable one is removed. */
+const takeReauthFlag = (kind: ReauthKind, userId: string): boolean => {
+  try {
+    const raw = window.sessionStorage.getItem(REAUTH_FLAG);
+    if (!raw) return false;
+    const flag: unknown = JSON.parse(raw);
+    const mine = typeof flag === "object" && flag !== null && "userId" in flag && "at" in flag && flag.userId === userId && typeof flag.at === "number" && Date.now() - flag.at < REAUTH_WINDOW_MS;
+    if (!mine) {
+      window.sessionStorage.removeItem(REAUTH_FLAG);
+      return false;
+    }
+    if (!("kind" in flag) || flag.kind !== kind) return false; // the other panel on this page takes it
+    window.sessionStorage.removeItem(REAUTH_FLAG);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const FRIENDLY_FAILURE = "That did not work. Check your connection and try again.";
+
 /** Tiny helper: run an async action with a busy flag (errors surface as toasts). */
 function useAction(fn: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
@@ -71,7 +110,7 @@ function useAction(fn: () => Promise<void>) {
       try {
         await fn();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Something went wrong");
+        toast.error(e instanceof ApiError ? e.message : FRIENDLY_FAILURE);
       } finally {
         setBusy(false);
       }
@@ -82,6 +121,7 @@ function useAction(fn: () => Promise<void>) {
 /* ---------------------------------------------------------------- account */
 function Account() {
   const { user } = useSession();
+  const hasPw = user.password_set !== false;
   const qc = useQueryClient();
   const confirm = useConfirm();
   const [name, setName] = useState(user.name);
@@ -89,6 +129,13 @@ function Account() {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [pwErr, setPwErr] = useState<string | null>(null);
+  const [pwCode, setPwCode] = useState<string | null>(null);
+  const [reauth, setReauth] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+
+  useEffect(() => {
+    if (takeReauthFlag("password", user.id)) setConfirmed(true);
+  }, [user.id]);
 
   const patchMe = async (body: { name?: string; default_language?: string; external_ai_consent?: boolean }) => {
     const me = await api.patch<Me>("/auth/me", body);
@@ -107,15 +154,33 @@ function Account() {
   });
   const changePw = useAction(async () => {
     setPwErr(null);
+    setPwCode(null);
+    if (next.length < 10) {
+      setReauth(false);
+      setPwErr("Use at least 10 characters.");
+      return;
+    }
     try {
-      await api.post("/auth/change-password", { current_password: cur, new_password: next });
+      // An account made with Google or GitHub has no password yet: it can set one without a current password, but only shortly after signing in with the provider.
+      await api.post("/auth/change-password", hasPw ? { current_password: cur, new_password: next } : { new_password: next });
       setCur("");
       setNext("");
-      toast.success("Password changed. Your other devices were signed out.");
+      setReauth(false);
+      setConfirmed(false);
+      writeReauthFlag(null);
+      if (!hasPw) await qc.invalidateQueries({ queryKey: ["me"] });
+      toast.success(hasPw ? "Password changed. Your other devices were signed out." : "Password set. You can now sign in with your email and password too.");
     } catch (e) {
-      setPwErr(e instanceof ApiError ? e.message : "Could not change the password");
+      setReauth(isReauthRequired(e));
+      setConfirmed(false);
+      setPwCode(e instanceof ApiError ? e.code : null);
+      if (isReauthRequired(e)) writeReauthFlag({ kind: "password", userId: user.id });
+      setPwErr(isReauthRequired(e) ? REAUTH_MESSAGE : e instanceof ApiError ? e.message : "Could not change the password. Check your connection and try again.");
     }
   });
+  // A wrong current password is reported under the current-password field; every other failure under the new one.
+  const curErr = pwErr && hasPw && !reauth && !confirmed && (pwCode === "wrong_password" || pwCode === "too_many_attempts") ? pwErr : undefined;
+  const newErr = curErr ? undefined : pwErr ?? undefined;
   const resend = useAction(async () => {
     const r = await api.post<{ already_verified: boolean; email_configured: boolean }>("/auth/resend-verification");
     toast[r.email_configured ? "success" : "warning"](r.already_verified ? "Already confirmed" : r.email_configured ? "Confirmation email sent" : "Email delivery isn't configured on this server");
@@ -193,7 +258,8 @@ function Account() {
       </Panel>
 
       <Panel className="p-5">
-        <h2 className="mb-4 text-sm font-semibold">Password</h2>
+        <h2 className={`text-sm font-semibold ${hasPw ? "mb-4" : "mb-1"}`}>{hasPw ? "Password" : "Set a password"}</h2>
+        {!hasPw && <p className="mb-4 text-[13px] text-muted">You sign in with Google or GitHub, so this account has no password. Setting one is optional and lets you also sign in with your email.</p>}
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -201,22 +267,45 @@ function Account() {
             void changePw.run();
           }}
         >
-          <Field label="Current password" htmlFor="a-cur">
-            <Input id="a-cur" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
-          </Field>
-          <Field label="New password" htmlFor="a-new" error={pwErr ?? undefined} hint="At least 10 characters. Changing it signs out every other device.">
+          {hasPw && (
+            <Field label="Current password" htmlFor="a-cur" error={curErr}>
+              <Input id="a-cur" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+            </Field>
+          )}
+          <Field label="New password" htmlFor="a-new" error={newErr} hint="At least 10 characters. Changing it signs out every other device.">
             <Input id="a-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
           </Field>
-          <Button type="submit" variant="primary" disabled={!cur || next.length < 10} loading={changePw.busy}>
-            Change password
+          <Button type="submit" variant="primary" disabled={hasPw && !cur} loading={changePw.busy}>
+            {hasPw ? "Change password" : "Set password"}
           </Button>
         </form>
+        {confirmed && (
+          <p role="status" className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-[13px] text-foreground">
+            <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden /> Confirmed. Press {hasPw ? "Change password" : "Set password"} again.
+          </p>
+        )}
+        {reauth && !confirmed && (
+          <div className="mt-4 border-t border-border pt-4">
+            <p className="mb-3 text-[13px] text-muted">Sign in with your provider again to confirm it is you.</p>
+            <ProviderButtons
+              next="/settings"
+              divider={false}
+              onError={(m) => setPwErr(m)}
+              onSuccess={() => {
+                setReauth(false);
+                setPwErr(null);
+                setConfirmed(true);
+                writeReauthFlag(null);
+              }}
+            />
+          </div>
+        )}
       </Panel>
 
       <Panel className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
           <h2 className="text-sm font-semibold">Sessions</h2>
-          <p className="text-[13px] text-muted">Lost a device or used a shared computer? Sign out everywhere else.</p>
+          <p className="text-[13px] text-muted">Lost a device or used a shared computer? Sign out everywhere else. Signing out ends your session in every browser and on every device. Each browser removes its saved copies of your videos the next time it contacts the server.</p>
         </div>
         <Button variant="secondary" loading={others.busy} onClick={() => void others.run()}>
           Sign out other devices
@@ -232,20 +321,41 @@ function Account() {
 function DeleteAccount() {
   const qc = useQueryClient();
   const router = useRouter();
+  const { user } = useSession();
+  const needsPassword = user.password_set !== false;
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [word, setWord] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [reauth, setReauth] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => {
+    if (takeReauthFlag("delete", user.id)) {
+      setOpen(true);
+      setConfirmed(true);
+    }
+  }, [user.id]);
   const del = useAction(async () => {
     setErr(null);
     try {
-      await api.post("/auth/delete-account", { password, confirm: "DELETE" });
+      // An account that only ever signed in with Google or GitHub has no password: the server then asks for a recent provider sign-in instead.
+      await api.post("/auth/delete-account", needsPassword ? { password, confirm: "DELETE" } : { confirm: "DELETE" });
     } catch (e) {
-      setErr(e instanceof ApiError ? e.message : "Could not delete the account");
+      setReauth(isReauthRequired(e));
+      setConfirmed(false);
+      if (isReauthRequired(e)) writeReauthFlag({ kind: "delete", userId: user.id });
+      setErr(isReauthRequired(e) ? REAUTH_MESSAGE : e instanceof ApiError ? e.message : "Could not delete the account. Check your connection and try again.");
       return;
     }
     qc.clear();
-    toast.success("Your account and everything in it were deleted.");
+    try {
+      // Stops on-device jobs and removes the videos this browser kept for the account.
+      await clearDeviceData();
+      toast.success("Your account and everything in it were deleted.");
+    } catch (e) {
+      console.warn("Could not remove the saved copies after deleting the account", e);
+      toast.warning("Your account was deleted, but this browser could not remove its saved copies of your videos. Clear this site's data in the browser settings to remove them.");
+    }
     router.replace("/");
   });
   const reset = (o: boolean) => {
@@ -254,6 +364,9 @@ function DeleteAccount() {
       setPassword("");
       setWord("");
       setErr(null);
+      setReauth(false);
+      setConfirmed(false);
+      writeReauthFlag(null);
     }
   };
   return (
@@ -261,7 +374,7 @@ function DeleteAccount() {
       <Panel className="flex flex-wrap items-center justify-between gap-4 border-danger/40 p-5">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Delete account</h2>
-          <p className="text-[13px] text-muted">Permanently removes your projects, videos, clips, renders and sign-in from this server. Files saved on your own computer are not touched. This cannot be undone.</p>
+          <p className="text-[13px] text-muted">Permanently removes your projects, videos, clips, renders and sign-in from this server, and the copies of videos this browser kept for you. Other browsers where you used Hilitr remove theirs the next time they contact the server. Files saved on your own computer are not touched. This cannot be undone.</p>
         </div>
         <Button variant="danger" onClick={() => setOpen(true)}>
           Delete my account
@@ -271,21 +384,48 @@ function DeleteAccount() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete your account?</DialogTitle>
-            <DialogDescription>Everything you made on this server is deleted for good. Type your password and the word DELETE to confirm.</DialogDescription>
+            <DialogDescription>
+              Everything in the account {user.email} is deleted for good. {needsPassword ? "Type your password and the word DELETE in capitals to confirm." : "Type the word DELETE in capitals to confirm."}
+            </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">
-            <Field label="Password" htmlFor="d-pw" error={err ?? undefined}>
-              <Input id="d-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </Field>
-            <Field label="Type DELETE" htmlFor="d-word">
+            {needsPassword && (
+              <Field label="Password" htmlFor="d-pw">
+                <Input id="d-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+            )}
+            <Field label="Type DELETE" htmlFor="d-word" hint="In capitals, exactly as shown.">
               <Input id="d-word" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} />
             </Field>
+            {confirmed && !err && (
+              <p role="status" className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-[13px] text-foreground">
+                <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden /> Confirmed. Press Delete everything again.
+              </p>
+            )}
+            {err && (
+              <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
+                {err}
+              </div>
+            )}
+            {reauth && (
+              <ProviderButtons
+                next="/settings"
+                divider={false}
+                onError={(m) => setErr(m)}
+                onSuccess={() => {
+                  setReauth(false);
+                  setErr(null);
+                  setConfirmed(true);
+                  writeReauthFlag(null);
+                }}
+              />
+            )}
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => reset(false)}>
               Keep my account
             </Button>
-            <Button variant="danger" disabled={!password || word !== "DELETE"} loading={del.busy} onClick={() => void del.run()}>
+            <Button variant="danger" disabled={(needsPassword && !password) || word !== "DELETE"} loading={del.busy} onClick={() => void del.run()}>
               Delete everything
             </Button>
           </DialogFooter>
@@ -303,7 +443,7 @@ function UsageTab() {
   if (!data) return <SkeletonRows rows={3} />;
   const l = limits.data;
   return (
-    <div className="grid max-w-4xl gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 max-w-4xl gap-5 lg:grid-cols-2">
       <Panel className="p-5">
         <h2 className="mb-3 text-sm font-semibold">Your usage</h2>
         <dl className="divide-y divide-border">

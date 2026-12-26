@@ -14,6 +14,7 @@
   --surface-3: #212121;
   --border: #262626;
   --border-strong: #3a3a3a;
+  --field-border: #6b6b6b; /* form field edges: 3:1 against --surface (WCAG 1.4.11) */
   --fg: #f2f1ed;
   --muted: #a3a29c;
   --subtle: #8c8b85;
@@ -39,6 +40,7 @@
   --surface-3: #d3d1ca;
   --border: #d0cec7;
   --border-strong: #a9a7a0;
+  --field-border: #7c7a73; /* form field edges: 3:1 against --surface (WCAG 1.4.11) */
   --fg: #0b0b0b;
   --muted: #53524c;
   --subtle: #65645d;
@@ -59,6 +61,7 @@
   --surface-3: #212121;
   --border: #262626;
   --border-strong: #3a3a3a;
+  --field-border: #6b6b6b; /* form field edges: 3:1 against --surface (WCAG 1.4.11) */
   --fg: #f2f1ed;
   --muted: #a3a29c;
   --subtle: #8c8b85;
@@ -75,6 +78,7 @@
   --color-surface-3: var(--surface-3);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-field-border: var(--field-border);
   --color-foreground: var(--fg);
   --color-muted: var(--muted);
   --color-subtle: var(--subtle);
@@ -308,7 +312,7 @@ html[data-intro="seen"] {
 }
 @keyframes line-up {
   from {
-    transform: translate3d(0, 108%, 0);
+    transform: translate3d(0, 125%, 0);
   }
   to {
     transform: none;
@@ -544,4 +548,9 @@ html[data-intro="seen"] .slate {
 .app-calm .rec-dot {
   animation: none;
   box-shadow: 0 0 0 0.22em color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* Hardware names arrive in lower case ("nvidia lovelace"): lift the first letter only. */
+.capitalize-first::first-letter {
+  text-transform: uppercase;
 }

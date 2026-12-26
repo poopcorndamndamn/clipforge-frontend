@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Asset } from "@/lib/types";
 import { type VideoSource, matchesAsset, pickVideo, recallFile, rememberSource } from "./source";
 
@@ -23,6 +23,7 @@ export function useVideoSource(asset: Asset | undefined): ResolvedSource {
 
   useEffect(() => {
     let live = true;
+    setFile(null); // another asset must never show the previous asset's file
     if (!assetId || !isLocal) return;
     void recallFile(assetId, { allowPrompt: false }).then((f) => live && setFile(f));
     return () => {
@@ -30,11 +31,21 @@ export function useVideoSource(asset: Asset | undefined): ResolvedSource {
     };
   }, [assetId, isLocal]);
 
-  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  // The object URL is created and revoked by the same effect, so StrictMode's extra mount/unmount cycle (or a discarded render)
+  // can neither revoke a URL that is still on screen nor leak one.
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!objectUrl) return;
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [objectUrl]);
+    if (!file) {
+      setObjectUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setObjectUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+      setObjectUrl(null);
+    };
+  }, [file]);
 
   const chooseFile = useCallback(async () => {
     if (!asset) return { ok: false, message: "Video not loaded yet." };

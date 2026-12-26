@@ -4,6 +4,7 @@ import { Copy, ExternalLink, Flame, Scissors, Undo2, Wand2 } from "lucide-react"
 import { useState } from "react";
 import { toast } from "sonner";
 import { Panel } from "@/components/app/page-bits";
+import { externalHttpsUrl } from "@/components/app/safe-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch, Tabs, TabsList, TabsTrigger } from "@/components/ui/controls";
@@ -126,6 +127,7 @@ export function PostPackPanel({ clip }: { clip: Clip }) {
   );
   const p = pack.data?.platforms[platform];
   const text = edited[platform] ?? p?.caption ?? "";
+  const openUrl = platform === "x" ? `https://x.com/intent/post?text=${encodeURIComponent(text)}` : externalHttpsUrl(p?.upload_url);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -162,9 +164,9 @@ export function PostPackPanel({ clip }: { clip: Clip }) {
               <Button variant="ghost" size="sm" onClick={copy}>
                 <Copy /> Copy
               </Button>
-              {p && (
+              {p && openUrl && (
                 <Button asChild variant="secondary" size="sm">
-                  <a href={platform === "x" ? `https://x.com/intent/post?text=${encodeURIComponent(text)}` : p.upload_url} target="_blank" rel="noopener noreferrer">
+                  <a href={openUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink /> Open {p.label.split(" ")[0]}
                   </a>
                 </Button>

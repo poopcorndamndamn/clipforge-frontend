@@ -70,14 +70,14 @@ export function RatiosVisual() {
   );
 }
 
-/** Crop to fill, or fit the whole frame over a blurred copy of itself. */
+/** Fill the frame by cropping, or keep the whole frame over a blurred copy of itself. */
 export function ModesVisual() {
   return (
-    <Window label="Crop or Fit + blur">
+    <Window label="Fill or Whole frame">
       <div className="grid grid-cols-2 gap-4">
         {[
-          { mode: "Crop", fit: false },
-          { mode: "Fit + blur", fit: true },
+          { mode: "Fill", fit: false },
+          { mode: "Whole frame", fit: true },
         ].map(({ mode, fit }) => (
           <div key={mode}>
             <div className="grain relative aspect-[9/16] overflow-hidden rounded-[12px] bg-[var(--plate-ink)] [container-type:inline-size]">

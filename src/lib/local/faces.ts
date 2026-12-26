@@ -5,6 +5,7 @@
  * and mouth openings (numbers) are sent to the API, which matches the lips to the transcript to find who is speaking.
  */
 import { type VideoSource, openInput } from "./source";
+import { WorkerCalls } from "./worker-calls";
 import { type FaceRow, type ObjectRow, carryForward, liftGrid, withPeople } from "./objects";
 import { TH, TW, type Thumb, cutScore, interestMap, thumbFromRgba, toCells } from "./subject";
 
@@ -63,23 +64,24 @@ const FRAME_LONG_SIDE = 854;
 /** People and things are looked for on every 2nd sample at most (about 1.5 times a second), and only while the finder is free. */
 const OBJECT_EVERY = 2;
 const OBJECT_LONG_SIDE = 480;
+/** One picture takes a fraction of a second; a minute without an answer means the worker is stuck. */
+const DETECT_TIMEOUT_MS = 60_000;
 
 /** A detector running in its own worker (faces, or people and objects): frames go in as pixels, rows of numbers come out. */
-class ModelWorker<Row> {
-  private nextId = 1;
-  private readonly pending = new Map<number, { resolve: (rows: Row[]) => void; reject: (e: Error) => void }>();
+export class ModelWorker<Row> {
+  private readonly calls: WorkerCalls<Row[]>;
 
   private constructor(
     private readonly worker: Worker,
     private readonly reply: "faces" | "objects",
+    what: string,
   ) {
+    this.calls = new WorkerCalls<Row[]>(worker, `The ${what} worker`);
     worker.onmessage = (e: MessageEvent) => {
       const m = e.data as { type: string; id?: number; message?: string } & Record<string, unknown>;
       if (m.id === undefined) return;
-      const p = this.pending.get(m.id);
-      this.pending.delete(m.id);
-      if (m.type === this.reply) p?.resolve((m[this.reply] as Row[] | undefined) ?? []);
-      else if (m.type === "error") p?.reject(new Error(m.message ?? "Detection failed"));
+      if (m.type === this.reply) this.calls.resolve(m.id, (m[this.reply] as Row[] | undefined) ?? []);
+      else if (m.type === "error") this.calls.reject(m.id, new Error(m.message ?? "Detection failed"));
     };
   }
 
@@ -87,12 +89,17 @@ class ModelWorker<Row> {
     return new Promise((resolve, reject) => {
       const worker = new Worker(url, { type: "module" });
       worker.onerror = (e) => {
+        e.preventDefault();
         worker.terminate();
         reject(new Error(e.message || `The ${what} finder crashed while starting`));
       };
+      worker.onmessageerror = () => {
+        worker.terminate();
+        reject(new Error(`The ${what} finder sent a reply this browser could not read`));
+      };
       worker.onmessage = (e: MessageEvent) => {
         const m = e.data as { type: string; message?: string };
-        if (m.type === "ready") resolve(new ModelWorker<Row>(worker, reply));
+        if (m.type === "ready") resolve(new ModelWorker<Row>(worker, reply, what));
         else if (m.type === "error") {
           worker.terminate();
           reject(new Error(m.message ?? `Could not load the ${what} model`));
@@ -102,18 +109,13 @@ class ModelWorker<Row> {
     });
   }
 
+  /** Rejects (never hangs) if the worker crashes, sends an unreadable reply or does not answer within a minute. */
   detect(rgba: ArrayBuffer, w: number, h: number): Promise<Row[]> {
-    const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ type: "detect", id, rgba, w, h }, [rgba]);
-    });
+    return this.calls.call((id) => this.worker.postMessage({ type: "detect", id, rgba, w, h }, [rgba]), DETECT_TIMEOUT_MS);
   }
 
   dispose(): void {
-    for (const p of this.pending.values()) p.reject(new Error("Cancelled"));
-    this.pending.clear();
-    this.worker.terminate();
+    this.calls.close();
   }
 }
 
@@ -160,17 +162,24 @@ export async function detectFaces(
     const sink = new CanvasSink(track, { width: w, height: h, fit: "fill" });
     const times = sampleTimes(startS, endS);
 
-    const [booted, objects] = await Promise.all([
-      Promise.all(Array.from({ length: WORKERS }, bootFaceWorker)),
-      // The object finder is a bonus: if its model cannot be loaded (offline the first time) the faces still work.
-      bootObjectWorker().catch((e: unknown) => {
-        console.warn("Object finder skipped:", e);
-        opts.onNote?.("People and objects were not looked for: their model could not be loaded");
-        return null;
-      }),
-    ]);
-    workers.push(...booted);
+    // Each worker is recorded the moment it is up, so `finally` shuts down every one that started even if another fails to start.
+    const faceBoots = Promise.allSettled(
+      Array.from({ length: WORKERS }, () =>
+        bootFaceWorker().then((wk) => {
+          workers.push(wk);
+        }),
+      ),
+    );
+    // The object finder is a bonus: if its model cannot be loaded (offline the first time) the faces still work.
+    const objectBoot = bootObjectWorker().catch((e: unknown) => {
+      console.warn("Object finder skipped:", e);
+      opts.onNote?.("People and objects were not looked for: their model could not be loaded");
+      return null;
+    });
+    const [faceResults, objects] = await Promise.all([faceBoots, objectBoot]);
     objectWorker = objects;
+    const faceFailure = faceResults.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (faceFailure) throw faceFailure.reason instanceof Error ? faceFailure.reason : new Error(String(faceFailure.reason));
     const idle = [...workers];
     const objectRows: (ObjectRow[] | undefined)[] = times.map(() => undefined);
     let objectJob: Promise<void> | null = null;
@@ -253,7 +262,16 @@ export interface FrameDetector {
 
 /** One face finder and one object finder, kept running so the editor can show what Hilitr sees while the video plays or is paused. */
 export async function bootFrameDetector(): Promise<FrameDetector> {
-  const [faces, objects] = await Promise.all([bootFaceWorker(), bootObjectWorker()]);
+  const [faceBoot, objectBoot] = await Promise.allSettled([bootFaceWorker(), bootObjectWorker()]);
+  if (faceBoot.status !== "fulfilled" || objectBoot.status !== "fulfilled") {
+    // One finder started and the other did not: shut the one that started down instead of leaving it running.
+    if (faceBoot.status === "fulfilled") faceBoot.value.dispose();
+    if (objectBoot.status === "fulfilled") objectBoot.value.dispose();
+    const why = faceBoot.status === "rejected" ? faceBoot.reason : objectBoot.status === "rejected" ? objectBoot.reason : null;
+    throw why instanceof Error ? why : new Error(String(why ?? "The finders could not start"));
+  }
+  const faces = faceBoot.value;
+  const objects = objectBoot.value;
   return {
     async look(video) {
       if (video.readyState < 2 || !video.videoWidth) return { faces: [], objects: [] };

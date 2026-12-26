@@ -35,14 +35,14 @@ export const HERO_WORDS = ["hook.", "travel.", "stick.", "ship."];
 // The pipeline, in the order the product runs it.
 export const STEPS = [
   {
-    title: "Upload the recording",
-    short: "Upload",
-    text: "Drop a file up to 60 minutes, or paste a link. Uploads go up in chunks and resume after a dropped connection. Or keep the file on your computer and clip it in the browser.",
+    title: "Open the recording",
+    short: "Open",
+    text: "Choose a file on your computer. Hilitr reads it where it is, at any length, so there is no upload to wait for. You can paste a YouTube or Google Drive link too.",
   },
   {
     title: "Transcribe every word",
     short: "Transcribe",
-    text: "Whisper writes a word-timed transcript of the whole recording, on the server or on your own device. Scene changes and topic shifts are mapped alongside it.",
+    text: "Whisper writes a word-timed transcript of the whole recording, using your graphics card and your processor together. The audio never leaves the machine.",
   },
   {
     title: "Review the ranked moments",
@@ -57,7 +57,7 @@ export const STEPS = [
   {
     title: "Export the MP4",
     short: "Export",
-    text: "Render on the server or on this device. The progress bar is the real encoder position, and the finished file downloads the moment it is ready.",
+    text: "Your own computer renders the clip and saves it to your downloads. The progress bar is the real encoder position, and nothing is stamped on your video.",
   },
 ];
 
@@ -101,25 +101,36 @@ export const FEATURES = [
     word: "Export",
     href: "/export",
     title: "Real MP4s, on your terms",
-    text: "FFmpeg renders on the server, or the browser renders on your own machine. Plan when each clip goes out; you post it yourself, nothing is published for you.",
-    specs: ["Server or on-device", "Real progress", "Post planner"],
+    text: "Your own machine renders the clip and saves it to your downloads, with no watermark. Plan when each one goes out; you post it yourself, nothing is published for you.",
+    specs: ["Rendered on your device", "No watermark", "Post planner"],
   },
 ];
 
 export const FACTS = [
-  { value: "60", unit: "min", label: "Longest recording per upload, by default", plate: "ink" as Plate },
-  { value: "4", unit: "shapes", label: "Every clip exports as 9:16, 4:5, 1:1 or 16:9", plate: "paper" as Plate },
-  { value: "0", unit: "auto-posts", label: "Nothing is ever published without you", plate: "red" as Plate },
+  { value: "0", unit: "uploads", label: "Clip on your device and the video never leaves it", plate: "ink" as Plate },
+  { value: "0", unit: "charges", label: "No card, no credits, no watermark", plate: "red" as Plate },
+  { value: "0", unit: "auto-posts", label: "Nothing is ever published without you", plate: "paper" as Plate },
 ];
 
 export const SEGMENTS = ["Podcast networks", "Media agencies", "Educators and publishers", "Solo creators"];
 
 export const FAQ: [string, string][] = [
   [
-    "Does my footage go to an AI service?",
-    "No. Transcription (Whisper), scene detection, moment ranking and rendering run on the servers you deploy to, or in your own browser if you clip on-device. An optional external transcription provider exists, but it is off by default and needs both server credentials and your consent in account settings.",
+    "Is it really free?",
+    "Yes. There are no charges, and no card, credits or minutes to buy. The expensive part of clipping is the computing, and that runs on your own machine.",
   ],
-  ["How long can a video be?", "Up to 60 minutes by default. File-size and duration limits are set separately for each deployment."],
+  [
+    "Does my video leave my computer?",
+    "Not when you clip on your device, which is the default. Your browser reads the file, listens to it and renders the clips. Our server receives the transcript as text, the timings, your edits, and where faces and movement are in the frame as numbers, so it can rank the moments and save your clips. It never receives the video or its audio.",
+  ],
+  [
+    "Does my footage go to an AI service?",
+    "No. The models that listen to your video and look at it run in your browser. The one that ranks the moments runs on our own server and only sees the transcript. An optional external transcription provider exists for videos you upload to the server, but it is off by default and needs your consent in account settings.",
+  ],
+  [
+    "How long can a video be?",
+    "Any length when you clip on your device. A single clip can be up to 15 minutes. If you upload a video to the server instead, the limit is 60 minutes by default.",
+  ],
   [
     "Can it post to TikTok, Instagram or YouTube for me?",
     "Not today. Those platforms need app approval and per-account authorisation. Hilitr gives you finished MP4s, SRT captions and drafted post copy, and the planner reminds you when to post. Nothing is ever published automatically.",
@@ -134,6 +145,6 @@ export const FAQ: [string, string][] = [
   ],
   [
     "Do I need a powerful computer?",
-    "No. The server does the heavy lifting by default and runs on CPU, no GPU required. On-device clipping is optional and checks what your browser can handle before it starts.",
+    "No, but a faster one finishes sooner. You need an up-to-date Chrome or Edge. Without a suitable graphics card the processor does the work. The first time, your browser downloads the speech model (about 40 MB for the fast one), and the tab has to stay open while it works.",
   ],
 ];

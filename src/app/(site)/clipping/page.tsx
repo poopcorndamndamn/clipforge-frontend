@@ -44,8 +44,8 @@ export default function ClippingPage() {
       <Specs
         title="AI clipping, in detail"
         items={[
-          ["Input", "Uploads up to 60 minutes by default, or a YouTube or Google Drive link"],
-          ["Transcript", "Whisper, word-timed, on the server or in your browser"],
+          ["Input", "A file on your computer at any length, or a YouTube or Google Drive link"],
+          ["Transcript", "Whisper, word-timed, on your own GPU and CPU"],
           ["Ranking", "Hook, coherence and takeaway, spread across the recording"],
           ["Instructions", "One sentence plus seven menus; menus win"],
           ["Viral meter", "Reels and Shorts estimates with a per-part breakdown"],

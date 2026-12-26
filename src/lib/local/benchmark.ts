@@ -36,7 +36,7 @@ function saveVerdict(v: DeviceVerdict): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(v));
   } catch {
-    /* not remembered: the test just has to be run again next time */
+    return; // not remembered: the test just has to be run again next time
   }
 }
 

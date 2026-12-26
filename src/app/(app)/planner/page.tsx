@@ -4,6 +4,7 @@ import { CalendarClock, Check, Copy, ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ErrorState, PageHeader, Panel, SkeletonRows } from "@/components/app/page-bits";
+import { externalHttpsUrl } from "@/components/app/safe-links";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -87,9 +88,9 @@ export default function PlannerPage() {
                               <Button variant="ghost" size="sm" onClick={() => copy(p.caption)}>
                                 <Copy /> Copy
                               </Button>
-                              {p.upload_url && (
+                              {externalHttpsUrl(p.upload_url) && (
                                 <Button asChild variant="secondary" size="sm">
-                                  <a href={p.upload_url} target="_blank" rel="noopener noreferrer">
+                                  <a href={externalHttpsUrl(p.upload_url)!} target="_blank" rel="noopener noreferrer">
                                     <ExternalLink /> Open
                                   </a>
                                 </Button>

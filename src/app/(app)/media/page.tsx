@@ -75,7 +75,7 @@ function MediaLibrary() {
           {assets.error ? (
             <ErrorState error={assets.error} onRetry={assets.refetch} />
           ) : assets.isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-64" />
               ))}
@@ -88,7 +88,7 @@ function MediaLibrary() {
               action={!filtered ? <Button variant="primary" onClick={() => setUpload(true)}><Upload /> Upload video</Button> : undefined}
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {assets.data.map((a) => (
                 <AssetCard key={a.id} asset={a} showProject />
               ))}

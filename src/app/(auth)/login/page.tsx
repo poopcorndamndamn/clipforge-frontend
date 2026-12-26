@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { api, errorMessage } from "@/lib/api";
 import { PROVIDER_ERRORS, safeNext } from "@/lib/safe-next";
+import { postSessionSignal } from "@/lib/session-sync";
 import type { Me } from "@/lib/types";
 import { AuthShell } from "../auth-shell";
 
@@ -37,6 +38,7 @@ export default function LoginPage() {
     try {
       const me = await api.post<Me>("/auth/login", v);
       qc.setQueryData(["me"], me);
+      postSessionSignal({ type: "login", userId: me.user.id });
       router.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
     } catch (e) {
       setFormError(errorMessage(e));

@@ -79,7 +79,7 @@ export function ClipWishes({ value, onChange, disabled, idPrefix = "wish" }: { v
           onChange={(e) => set({ prompt: e.target.value })}
         />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Choice id={`${idPrefix}-style`} label="Caption style" value={value.style} onChange={(v) => set({ style: v })} disabled={disabled}>
           {CAPTION_STYLES.map((c) => (
             <SelectItem key={c.value} value={c.value}>

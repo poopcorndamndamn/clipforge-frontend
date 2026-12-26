@@ -7,6 +7,7 @@
  * The wording and the maths mirror backend/app/services/visual.py, so a video gives the same answer wherever it is analysed.
  */
 import { type VideoSource, openInput } from "./source";
+import { WorkerCalls } from "./worker-calls";
 
 export interface VisualScores {
   topic: string;
@@ -52,18 +53,21 @@ export function requestPrompts(topic: string): string[] {
   return [`a photo of ${t}`, `a video frame full of ${t}`, t];
 }
 
-class ClipWorker {
-  private nextId = 1;
-  private readonly pending = new Map<number, { resolve: (v: { embeds?: Float32Array; embed?: Float32Array; dim?: number }) => void; reject: (e: Error) => void }>();
+type ClipReply = { embeds?: Float32Array; embed?: Float32Array; dim?: number };
+
+/** No answer for this long means the worker is stuck (a text batch is small, one frame takes well under a second). */
+const CALL_TIMEOUT_MS = 120_000;
+
+export class ClipWorker {
+  private readonly calls: WorkerCalls<ClipReply>;
 
   private constructor(private readonly worker: Worker) {
+    this.calls = new WorkerCalls<ClipReply>(worker, "The picture worker");
     worker.onmessage = (e: MessageEvent) => {
-      const m = e.data as { type: string; id?: number; message?: string; embeds?: Float32Array; embed?: Float32Array; dim?: number };
+      const m = e.data as { type: string; id?: number; message?: string } & ClipReply;
       if (m.id === undefined) return;
-      const p = this.pending.get(m.id);
-      this.pending.delete(m.id);
-      if (m.type === "error") p?.reject(new Error(m.message ?? "The picture model failed"));
-      else p?.resolve(m);
+      if (m.type === "error") this.calls.reject(m.id, new Error(m.message ?? "The picture model failed"));
+      else this.calls.resolve(m.id, m);
     };
   }
 
@@ -71,8 +75,13 @@ class ClipWorker {
     return new Promise((resolve, reject) => {
       const worker = new Worker("/local/clip.worker.js", { type: "module" });
       worker.onerror = (e) => {
+        e.preventDefault();
         worker.terminate();
         reject(new Error(e.message || "The picture model crashed while starting"));
+      };
+      worker.onmessageerror = () => {
+        worker.terminate();
+        reject(new Error("The picture worker sent a reply this browser could not read"));
       };
       const files = new Map<string, { loaded: number; total: number }>();
       worker.onmessage = (e: MessageEvent) => {
@@ -96,12 +105,8 @@ class ClipWorker {
     });
   }
 
-  private call(msg: Record<string, unknown>, transfer: Transferable[] = []) {
-    const id = this.nextId++;
-    return new Promise<{ embeds?: Float32Array; embed?: Float32Array; dim?: number }>((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ ...msg, id }, transfer);
-    });
+  private call(msg: Record<string, unknown>, transfer: Transferable[] = []): Promise<ClipReply> {
+    return this.calls.call((id) => this.worker.postMessage({ ...msg, id }, transfer), CALL_TIMEOUT_MS);
   }
 
   async text(texts: string[]): Promise<Float32Array[]> {
@@ -115,9 +120,7 @@ class ClipWorker {
   }
 
   dispose(): void {
-    for (const p of this.pending.values()) p.reject(new Error("Cancelled"));
-    this.pending.clear();
-    this.worker.terminate();
+    this.calls.close();
   }
 }
 

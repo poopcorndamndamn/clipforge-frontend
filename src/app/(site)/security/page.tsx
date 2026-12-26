@@ -8,11 +8,13 @@ export const metadata: Metadata = { title: "Security", description: "How Hilitr 
 const SECTIONS = [
   {
     icon: LockKeyhole,
-    title: "Your footage stays on your infrastructure",
+    title: "Your footage stays on your computer",
     items: [
-      "Transcription (Whisper), scene detection, topic analysis and rendering run on the servers you deploy to, using open-source software. No footage or transcripts are sent to third-party AI services by default.",
+      "By default your browser reads the video from your disk and does the transcription (Whisper), speaker finding, cropping and rendering on your own GPU and CPU. The video and its audio are not uploaded.",
+      "To rank moments and save your clips, the server receives text and numbers: the transcript with timings, silences, clip ranges and edits, and where faces and movement are in the frame. No pictures are sent.",
+      "If you choose to upload a video, or import one through the server, it is processed on the servers Hilitr is deployed to, using open-source software. No footage or transcripts are sent to third-party AI services by default.",
       "An optional external transcription provider exists. It is disabled unless the server has credentials AND you switch on external AI processing in your account settings; the setting is labelled as sending data off-machine.",
-      "Source files, proxies, thumbnails and exports are private. They are only reachable through the API after authentication, and only by the account that owns them.",
+      "Uploaded files, proxies, thumbnails and exports are private. They are only reachable through the API after authentication, and only by the account that owns them.",
     ],
   },
   {

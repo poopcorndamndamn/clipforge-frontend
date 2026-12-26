@@ -4,7 +4,7 @@ import { ChromeMark, Wordmark } from "@/components/brand/logo";
 import { ClipCard } from "@/components/site/landing/clip-card";
 import { CLIPS } from "@/components/site/landing/content";
 
-const POINTS = ["Hour-long uploads that resume after a dropped connection", "Moments ranked with a reason for each pick", "Nothing is posted for you: you download, you decide"];
+const POINTS = ["Runs on your own GPU and CPU, so your video stays on your computer", "No charges, no card, no watermark", "Nothing is posted for you: you download, you decide"];
 
 /** Sign-in and sign-up: the left half is the landing page's assembled grid of clips, at rest. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {

@@ -16,7 +16,18 @@ test.describe("on-device processing in a real browser", () => {
   test.skip(!fs.existsSync(FIXTURE), `fixture video not found: ${FIXTURE} (set CF_FIXTURE)`);
 
   test("add video without uploading → transcribe → moments → render on this device → download", async ({ page, request }) => {
-    test.setTimeout(15 * 60_000);
+    test.setTimeout(30 * 60_000);
+    for (const asset of [
+      "transformers.min.js",
+      "ort-wasm-simd-threaded.jsep.mjs",
+      "ort-wasm-simd-threaded.jsep.wasm",
+      "ort-wasm-simd-threaded.asyncify.mjs",
+      "ort-wasm-simd-threaded.asyncify.wasm",
+      "ort.wasm.min.mjs",
+    ]) {
+      const response = await request.head(`/vendor/${asset}`);
+      expect(response.ok(), `Missing /vendor/${asset} (HTTP ${response.status()}). Run node scripts/vendor-local-ai.mjs.`).toBe(true);
+    }
     await registerViaUI(page, { name: "Dev Ice" });
 
     const canEncode = await page.evaluate(async () => {
@@ -39,7 +50,7 @@ test.describe("on-device processing in a real browser", () => {
     await expect(page.getByRole("heading", { level: 1, name: "On-device project" })).toBeVisible();
 
     await page.getByRole("button", { name: "Upload video" }).first().click();
-    await expect(page.getByRole("radio", { name: /On this device/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("button", { name: /On this device/ })).toHaveAttribute("aria-pressed", "true");
     await page.locator('label input[type="file"]').first().setInputFiles(FIXTURE);
     await page.getByLabel("Title").fill("Device talk");
     await page.getByRole("button", { name: "Add & analyse" }).click();
@@ -54,7 +65,7 @@ test.describe("on-device processing in a real browser", () => {
     await page.getByRole("tab", { name: /Transcript/ }).click();
     // the step line reads "N segments via whisper-..." once the browser has also finished looking for the speaker in every clip,
     // which happens after "Ready" and takes a while on a busy machine
-    await expect(page.getByText(/via whisper-/)).toBeVisible({ timeout: 3 * 60_000 });
+    await expect(page.getByText(/via whisper-/)).toBeVisible({ timeout: 12 * 60_000 });
     const transcript = (await page.locator("main").innerText()).toLowerCase();
     expect(transcript).toMatch(/interest|savings|budget|telescope|galaxy|invest|debt|retirement|star|finance/);
 
@@ -73,7 +84,7 @@ test.describe("on-device processing in a real browser", () => {
 
     // render on this device: the file arrives as a browser download, the server only records it
     const [download] = await Promise.all([
-      page.waitForEvent("download", { timeout: 6 * 60_000 }),
+      page.waitForEvent("download", { timeout: 12 * 60_000 }),
       page.getByRole("button", { name: "Render export" }).click(),
     ]);
     const out = path.join(os.tmpdir(), `pw-device-${Date.now()}.mp4`);

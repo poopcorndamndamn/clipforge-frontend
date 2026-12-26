@@ -24,6 +24,8 @@ export function useLiveFinds(video: RefObject<HTMLVideoElement | null>, enabled:
     let timer: ReturnType<typeof setTimeout> | undefined;
     let detector: Awaited<ReturnType<typeof bootFrameDetector>> | null = null;
     let looking = false;
+    /** The element the listeners were put on: the very same one must be used to take them off, even if the ref points elsewhere by then. */
+    let attached: HTMLVideoElement | null = null;
     setStatus("loading");
 
     const loop = async () => {
@@ -57,9 +59,9 @@ export function useLiveFinds(video: RefObject<HTMLVideoElement | null>, enabled:
         if (!alive) return d.dispose();
         detector = d;
         setStatus("on");
-        const v = video.current;
-        v?.addEventListener("seeked", kick);
-        v?.addEventListener("loadeddata", kick);
+        attached = video.current;
+        attached?.addEventListener("seeked", kick);
+        attached?.addEventListener("loadeddata", kick);
         void loop();
       },
       (e: unknown) => {
@@ -68,12 +70,12 @@ export function useLiveFinds(video: RefObject<HTMLVideoElement | null>, enabled:
       },
     );
 
-    const el = video.current;
     return () => {
       alive = false;
       clearTimeout(timer);
-      el?.removeEventListener("seeked", kick);
-      el?.removeEventListener("loadeddata", kick);
+      attached?.removeEventListener("seeked", kick);
+      attached?.removeEventListener("loadeddata", kick);
+      attached = null;
       detector?.dispose();
       setFinds(null);
     };

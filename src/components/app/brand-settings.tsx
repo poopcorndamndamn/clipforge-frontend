@@ -21,20 +21,25 @@ export function BrandSettings() {
   const brand = q.data;
   const cur = { accent: accent === undefined ? (brand?.accent ?? null) : accent, corner: corner ?? brand?.logo_corner ?? "tr", size: size ?? brand?.logo_size ?? 0.16 };
   const save = useApiMutation<void, Brand>(() => api.put<Brand>("/brand", { accent: cur.accent, logo_corner: cur.corner, logo_size: cur.size }), { success: "Brand kit saved", invalidate: [["brand"]] });
+  // The API gives no hash or timestamp for the logo, and "logo_size" is the on-video scale, not the file size. The address stays the
+  // same when a new logo is uploaded, so the preview is cache-busted with the time of this page load and of the latest upload.
+  const [logoVersion, setLogoVersion] = useState(() => Date.now());
+  const [logoFailed, setLogoFailed] = useState(false);
+  const dirty = cur.accent !== (brand?.accent ?? null) || cur.corner !== (brand?.logo_corner ?? "tr") || cur.size !== (brand?.logo_size ?? 0.16);
   const upload = useApiMutation<File, Brand>(
     (f) => {
       const form = new FormData();
       form.append("file", f);
       return api.upload<Brand>("/brand/logo", form);
     },
-    { success: "Logo saved", invalidate: [["brand"]] },
+    { success: "Logo saved", invalidate: [["brand"]], onSuccess: () => (setLogoVersion(Date.now()), setLogoFailed(false)) },
   );
   const remove = useApiMutation<void, Brand>(() => api.del<Brand>("/brand/logo"), { success: "Logo removed", invalidate: [["brand"]] });
 
   return (
     <Panel>
       <PanelHeader title="Brand kit" description="Applied to every clip you render: your colour on the highlighted caption word and your logo in a corner." />
-      <div className="grid gap-5 p-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
         <Field label="Caption highlight colour" htmlFor="brand-accent" hint="Replaces the style's yellow or green. A colour you pick for a single clip still wins.">
           <div className="flex items-center gap-2">
             <input id="brand-accent" type="color" value={cur.accent ?? "#ffd60a"} onChange={(e) => setAccent(e.target.value)} className="h-9 w-14 cursor-pointer rounded-md border border-border bg-surface-2 p-1" />
@@ -45,9 +50,12 @@ export function BrandSettings() {
         </Field>
         <Field label="Logo" htmlFor="brand-logo" hint="PNG, JPEG or WebP, up to 2 MB. A transparent PNG looks best.">
           <div className="flex items-center gap-3">
-            {brand?.has_logo ? (
+            {brand?.has_logo && !logoFailed ? (
+              // A mid-grey tile so a white or a black logo is visible on it. The file is served by the API, so next/image has nothing to optimise.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/api/brand/logo?v=${brand.logo_size}`} alt="Your logo" className="h-10 max-w-24 rounded border border-border bg-surface-3 object-contain p-1" />
+              <img src={`/api/brand/logo?v=${logoVersion}`} alt="Your logo" onError={() => setLogoFailed(true)} className="h-12 max-w-28 rounded border border-border bg-[#8a8f98] object-contain p-1.5" />
+            ) : brand?.has_logo ? (
+              <span className="text-xs text-warning">The logo could not be shown. Upload it again.</span>
             ) : (
               <span className="text-xs text-muted">No logo yet</span>
             )}
@@ -57,6 +65,7 @@ export function BrandSettings() {
               type="file"
               accept="image/png,image/jpeg,image/webp"
               className="sr-only"
+              tabIndex={-1}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) upload.mutate(f);
@@ -90,7 +99,12 @@ export function BrandSettings() {
           <input id="brand-size" type="range" min={6} max={40} value={Math.round(cur.size * 100)} onChange={(e) => setSize(Number(e.target.value) / 100)} className="w-full accent-[var(--accent)]" />
         </Field>
       </div>
-      <div className="flex justify-end border-t border-border px-5 py-3">
+      <div className="flex items-center justify-end gap-3 border-t border-border px-5 py-3">
+        {dirty && (
+          <span role="status" className="text-xs text-muted">
+            Unsaved changes
+          </span>
+        )}
         <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>
           Save brand kit
         </Button>

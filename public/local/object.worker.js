@@ -12,6 +12,8 @@
 //                            { type: "error", id?, message }
 
 const MODEL = "Xenova/yolos-tiny";
+// Pinned to an exact commit so an upstream change (or removal) of the model cannot silently change results. Bump on purpose.
+const REVISION = "4c9a10a995f309a4183e74e0f5e9963418e7462d";
 const THRESHOLD = 0.55; // below this the detector is guessing; a wrong box would pull the camera to nothing
 let lib = null;
 let detector = null;
@@ -26,7 +28,7 @@ async function load() {
   const progress_callback = (p) => {
     if (p && p.status === "progress") self.postMessage({ type: "progress", file: p.file, loaded: p.loaded, total: p.total });
   };
-  detector = await pipeline("object-detection", MODEL, { device: "wasm", dtype: "q8", progress_callback });
+  detector = await pipeline("object-detection", MODEL, { device: "wasm", dtype: "q8", revision: REVISION, progress_callback });
   self.postMessage({ type: "ready" });
 }
 

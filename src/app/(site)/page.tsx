@@ -4,6 +4,7 @@ import { Features } from "@/components/site/landing/features";
 import { Formats } from "@/components/site/landing/formats";
 import { Hero } from "@/components/site/landing/hero";
 import { Marquee, StripeWipe } from "@/components/site/landing/marquee";
+import { OnDevice } from "@/components/site/landing/on-device";
 import { Pilot } from "@/components/site/landing/pilot";
 import { Slate } from "@/components/site/landing/slate";
 import { Statement } from "@/components/site/landing/statement";
@@ -11,7 +12,7 @@ import { Steps } from "@/components/site/landing/steps";
 
 export const metadata: Metadata = {
   title: "Turn long video into short clips",
-  description: "Upload an hour-long recording and Hilitr transcribes it, finds the best moments, lets you edit captions and framing, and exports finished MP4s.",
+  description: "Hilitr turns hour-long recordings into captioned short clips on your own GPU and CPU. Your video stays on your computer, and there are no charges.",
 };
 
 export default function Landing() {
@@ -20,6 +21,7 @@ export default function Landing() {
       <Slate />
       <Hero />
       <Statement />
+      <OnDevice />
       <Marquee />
       <StripeWipe />
       <Steps />

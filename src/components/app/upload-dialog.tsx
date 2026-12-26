@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/app/confirm";
+import { HelperInstall } from "@/components/app/helper-install";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/controls";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,19 +15,22 @@ import { Field, Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/menus";
 import { api, errorMessage } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
+import { OwnVideoSteps } from "@/components/app/own-video-steps";
 import { ClipWishes, emptyWishes, hasWishes, wishesToRequest, type Wishes } from "@/components/app/clip-wishes";
 import { canonicalYoutubeUrl, detectImportLink, startLinkImport } from "@/lib/import-link";
 import { addDeviceVideo, canImportOnDevice, importYoutubeOnDevice } from "@/lib/local/device-import";
-import { helperAvailable } from "@/lib/local/helper";
+import { canInstallHelper, helperAvailable } from "@/lib/local/helper";
+import { helperSetupView, shouldAutoImport } from "@/lib/local/helper-setup";
+import { useHelperWatch } from "@/lib/local/use-helper-watch";
 import { useLocalWork } from "@/lib/local/work";
-import { abortRemembered, probeDuration, resumableUpload, type UploadProgress } from "@/lib/upload";
+import { abortRemembered, probeDuration, resumableUpload, unfinishedUploads, type UnfinishedUpload, type UploadProgress } from "@/lib/upload";
 import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
 import type { Asset, Job, Limits, Project, UploadSessionInfo } from "@/lib/types";
 import { cn, formatBytes, formatDuration } from "@/lib/utils";
 
 const DEFAULT_EXTS = [".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"];
 
-export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean; onOpenChange: (o: boolean) => void; projectId?: string }) {
+export function UploadDialog({ open, onOpenChange, projectId, initialLink }: { open: boolean; onOpenChange: (o: boolean) => void; projectId?: string; initialLink?: string }) {
   const { user } = useSession();
   const qc = useQueryClient();
   const router = useRouter();
@@ -43,21 +48,48 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Asset | null>(null);
   const [dragOver, setDragOver] = useState(false);
-  const abort = useRef<AbortController | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [closeHint, setCloseHint] = useState(false);
+  const pauseBtn = useRef<HTMLButtonElement>(null);
+  // One controller per kind of work, so pausing an upload never cancels a link import and the other way round.
+  const uploadAbort = useRef<AbortController | null>(null);
+  const linkAbort = useRef<AbortController | null>(null);
+  // False once the page this dialog lives on is gone: a finished import then must not pull the user to another page.
+  const mounted = useRef(true);
+  // The dialog may be closed while a request is still running: a finished import then must not move the page.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const confirm = useConfirm();
   const limits = useApiQuery<Limits>(["limits"], open ? "/limits" : null, { staleTime: 60_000 });
   const pending = useApiQuery<UploadSessionInfo[]>(["uploads", "pending", pid], open && pid ? `/uploads?project_id=${pid}` : null);
   const maxBytes = limits.data?.max_upload_bytes ?? 2048 * 1024 * 1024;
   const maxMinutes = limits.data?.max_video_minutes ?? 60;
   const EXTS = limits.data?.allowed_extensions ?? DEFAULT_EXTS;
 
-  const [helperOn, setHelperOn] = useState(false);
+  // null until the first check has answered, so the install box never flashes up for someone who already has the helper.
+  const [helperOn, setHelperOn] = useState<boolean | null>(null);
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
+    setHelperOn(null);
     void detectCaps().then((c) => {
       setCaps(c);
       if (blockingReason(c)) setMode("server");
     });
-    void helperAvailable({ fresh: true }).then(setHelperOn);
+    void helperAvailable({ fresh: true }).then((on) => {
+      if (!cancelled) setHelperOn(on);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   const [wishes, setWishes] = useState<Wishes>(emptyWishes);
@@ -74,44 +106,147 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
   const [link, setLink] = useState("");
   const [linkBusy, setLinkBusy] = useState(false);
   const [linkProgress, setLinkProgress] = useState<{ fraction: number; message: string } | null>(null);
+  const linkRef = useRef(link);
   const detected = detectImportLink(link);
-  const onDeviceLink = helperOn && !deviceBlocked && !!canonicalYoutubeUrl(link);
+  const youtubeUrl = canonicalYoutubeUrl(link);
+  const onDeviceLink = helperOn === true && !deviceBlocked && !!youtubeUrl;
+  // The video the person clicked "Download the helper" for. Only that one is watched for, and imported by itself.
+  const [downloadedFor, setDownloadedFor] = useState<string | null>(null);
+  const helperView = helperSetupView({ link, canInstall: canInstallHelper(), browserBlocked: caps ? !!deviceBlocked : null, helperOn, downloadedFor });
+  // Keep looking the whole time the box is up: the helper may be installed from the "How it works" tab, or allowed late in the browser.
+  const watchingForHelper = open && !done && helperView === "install";
+  const waitingForHelper = watchingForHelper && downloadedFor === youtubeUrl;
+
+  const changeLink = (value: string) => {
+    linkRef.current = value;
+    setLink(value);
+    if (canonicalYoutubeUrl(value) !== downloadedFor) setDownloadedFor(null);
+  };
 
   /**
    * A YouTube link: if the helper runs on this computer it downloads the video here and the browser analyses it from there (nothing
-   * is uploaded). Otherwise, and for Google Drive links, the server downloads it and processes it like an upload.
+   * is uploaded). Where the helper could be installed but is missing, nothing is sent to the server unless asked for ("server").
+   * Everything else, including Google Drive links, is downloaded by the server and processed like an upload.
    */
-  const importLink = async (url: string) => {
+  const importLink = async (url: string, via: "auto" | "server" = "auto") => {
     if (!pid) return setError("Choose a project first.");
+    if (linkAbort.current) return; // one import at a time: a second paste or click must not start the same download twice
     setLinkBusy(true);
     setError(null);
     setLinkProgress(null);
-    abort.current = new AbortController();
+    const ctl = new AbortController();
+    linkAbort.current = ctl;
     try {
-      if (await canImportOnDevice(url)) {
-        const video = await importYoutubeOnDevice(url, pid, { title: title.trim() || undefined, signal: abort.current.signal, onProgress: (fraction, message) => setLinkProgress({ fraction, message }) });
-        await saveWishes(video.asset.id);
-        qc.invalidateQueries({ queryKey: ["u", user.id] });
-        work.startAnalysis(video.asset, video.src, video.probe);
-        onOpenChange(false);
-        router.push(`/media/${video.asset.id}`);
-        return;
+      if (via === "auto") {
+        if (await canImportOnDevice(url)) {
+          const video = await importYoutubeOnDevice(url, pid, { title: title.trim() || undefined, signal: ctl.signal, onProgress: (fraction, message) => setLinkProgress({ fraction, message }) });
+          await saveWishes(video.asset.id);
+          qc.invalidateQueries({ queryKey: ["u", user.id] });
+          work.startAnalysis(video.asset, video.src, video.probe);
+          if (!mounted.current || !openRef.current) return;
+          onOpenChange(false);
+          router.push(`/media/${video.asset.id}`);
+          return;
+        }
+        // The helper stopped since it was last seen: go back to the install box instead of quietly using the server.
+        if (canonicalYoutubeUrl(url) && canInstallHelper() && !deviceBlocked) return setHelperOn(false);
       }
       const res = await startLinkImport(url, pid);
       await saveWishes(res.asset.id);
       qc.invalidateQueries({ queryKey: ["u", user.id] });
+      // The server keeps downloading on its own; if the dialog was closed meanwhile the video simply shows up in the list.
+      if (ctl.signal.aborted || !mounted.current || !openRef.current) return;
       onOpenChange(false);
       router.push(`/media/${res.asset.id}`);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) setError(errorMessage(e));
     } finally {
+      if (linkAbort.current === ctl) linkAbort.current = null;
       setLinkBusy(false);
       setLinkProgress(null);
     }
   };
 
+  /**
+   * A pasted link starts by itself. The one exception is a YouTube link the helper cannot take right now: it stays in the field,
+   * so the install box (or the note for this device) is read before anything is sent to the server.
+   */
+  const startPasted = async (url: string) => {
+    if (canonicalYoutubeUrl(url)) {
+      const ready = await canImportOnDevice(url);
+      if (!openRef.current || linkRef.current !== url) return; // closed or changed while checking
+      setHelperOn(ready ? true : await helperAvailable());
+      if (!ready) return;
+    }
+    await importLink(url);
+  };
+
+  useHelperWatch(watchingForHelper, () => {
+    setHelperOn(true);
+    if (shouldAutoImport({ downloadedFor, link, open: openRef.current, projectId: pid, busy: busy || linkBusy, hasFile: !!file })) void importLink(link.trim());
+  });
+
+  /** Closing while a link is being imported would silently drop the download, so it needs a yes. An upload in progress has its own Pause button. */
+  const requestOpenChange = async (next: boolean) => {
+    if (next) return onOpenChange(true);
+    if (busy) {
+      // Escape or a click outside must not drop a running upload: say why, and move focus to the control that does stop it.
+      setCloseHint(true);
+      pauseBtn.current?.focus();
+      return;
+    }
+    if (linkBusy && linkProgress) {
+      const r = await confirm({
+        title: "Stop importing this link?",
+        description: "The video is still being downloaded to this device. If you close this window now, that download stops.",
+        confirmLabel: "Stop and close",
+        tone: "danger",
+      });
+      if (!r.confirmed) return;
+      linkAbort.current?.abort();
+    }
+    onOpenChange(false);
+  };
+
+  // Closing or reloading the tab stops an upload: ask first. (What is already sent stays on the server and can be resumed.)
+  useEffect(() => {
+    if (!busy || mode !== "server") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy, mode]);
+
+  // Say so while the connection is gone: a chunk already on its way can sit there, with the last speed still on screen.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const check = () => setOffline(!navigator.onLine);
+    check();
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    return () => {
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+    };
+  }, []);
+  // On a phone the progress bar starts below the fold of the dialog.
+  const showProgress = useCallback((el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest" }), []);
+
+  const [unfinished, setUnfinished] = useState<UnfinishedUpload[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void unfinishedUploads(user.id).then((found) => {
+      if (!cancelled) setUnfinished(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user.id]);
+
   const reset = useCallback(() => {
+    linkRef.current = "";
     setLink("");
+    setDownloadedFor(null);
     setWishes(emptyWishes);
     setFile(null);
     setTitle("");
@@ -120,21 +255,28 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     setError(null);
     setDone(null);
     setBusy(false);
+    setNotice(null);
+    setCloseHint(false);
   }, []);
   useEffect(() => {
     if (open) {
       reset();
       setPid(projectId ?? "");
+      // A link pasted elsewhere in the app arrives already filled in. Nothing is imported until the person asks.
+      linkRef.current = initialLink ?? "";
+      setLink(initialLink ?? "");
     }
-  }, [open, projectId, reset]);
+  }, [open, projectId, initialLink, reset]);
   useEffect(() => {
     if (open && !pid && projects?.length) setPid(projects.find((p) => p.status !== "archived")?.id ?? projects[0]!.id);
   }, [open, pid, projects]);
 
   const pickFile = async (f: File | undefined | null) => {
-    if (!f) return;
-    const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!EXTS.includes(ext)) return setError(`Unsupported file type ${ext || ""}. Use ${EXTS.join(", ")}.`);
+    if (!f || busy || linkBusy) return; // a drop while something is uploading or importing must not swap the file under it
+    const dot = f.name.lastIndexOf(".");
+    const ext = dot > 0 ? f.name.slice(dot).toLowerCase() : "";
+    if (!ext) return setError(`"${f.name}" has no file extension, so its type is unknown. Use ${EXTS.join(", ")}.`);
+    if (!EXTS.includes(ext)) return setError(`Unsupported file type ${ext}. Use ${EXTS.join(", ")}.`);
     if (mode === "server" && f.size > maxBytes) return setError(`That file is ${formatBytes(f.size)}. The limit is ${formatBytes(maxBytes)}.`);
     setError(null);
     setFile(f);
@@ -169,14 +311,17 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
     if (!file || !pid) return;
     setBusy(true);
     setError(null);
-    abort.current = new AbortController();
+    setNotice(null);
+    setCloseHint(false);
+    const ctl = new AbortController();
+    uploadAbort.current = ctl;
     try {
       const asset = await resumableUpload({
         userId: user.id,
         projectId: pid,
         file,
         meta: { title: title.trim() },
-        signal: abort.current.signal,
+        signal: ctl.signal,
         onProgress: setProgress,
       });
       if (transcript) {
@@ -190,16 +335,19 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
       if (asset.duplicate_of) toast.warning("This file matches a video you already uploaded.");
     } catch (e) {
       const cancelled = e instanceof Error && e.message === "Upload cancelled";
-      setError(cancelled ? "Upload paused. Select the same file again to resume where it stopped." : errorMessage(e));
+      if (cancelled) setNotice("Upload paused. Select the same file again to resume where it stopped.");
+      else setError(errorMessage(e));
     } finally {
+      if (uploadAbort.current === ctl) uploadAbort.current = null;
       setBusy(false);
     }
   };
 
+  const others = (pending.data ?? []).filter((x) => x.filename !== unfinished[0]?.filename);
   const canSubmit = !!file && !!pid && title.trim().length > 0 && !busy && !error?.startsWith("This video is");
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (busy ? undefined : onOpenChange(o))}>
+    <Dialog open={open} onOpenChange={(o) => void requestOpenChange(o)}>
       <DialogContent size="lg">
         {done ? (
           <UploadDone asset={done} onClose={() => onOpenChange(false)} />
@@ -224,17 +372,17 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                     value={link}
                     placeholder="https://www.youtube.com/watch?v=…"
                     disabled={linkBusy || busy}
-                    onChange={(e) => setLink(e.target.value)}
+                    onChange={(e) => changeLink(e.target.value)}
                     onPaste={(e) => {
                       const text = e.clipboardData.getData("text");
                       if (detectImportLink(text)) {
                         e.preventDefault();
-                        setLink(text.trim());
-                        void importLink(text.trim()); // pasting a valid link starts the download straight away
+                        changeLink(text.trim());
+                        void startPasted(text.trim()); // pasting a valid link starts the download straight away
                       }
                     }}
                   />
-                  <Button variant="secondary" disabled={!detected || !pid} loading={linkBusy} onClick={() => void importLink(link.trim())}>
+                  <Button variant="secondary" disabled={!detected || !pid || helperView === "checking" || helperView === "install"} loading={linkBusy} onClick={() => void importLink(link.trim())}>
                     Import
                   </Button>
                 </div>
@@ -245,7 +393,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                       <span className="tabular">{Math.round(linkProgress.fraction * 100)}%</span>
                     </div>
                     <Progress value={linkProgress.fraction} />
-                    <Button variant="ghost" size="sm" onClick={() => abort.current?.abort()}>
+                    <Button variant="ghost" size="sm" onClick={() => linkAbort.current?.abort()}>
                       Cancel download
                     </Button>
                   </div>
@@ -253,11 +401,71 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <p className="mt-1 text-[11.5px] text-subtle">
                     {onDeviceLink
                       ? "The helper on this computer downloads it and it never leaves this device. Only import videos you have the right to use."
-                      : "The server downloads it for you. Only import videos you have the right to use."}
+                      : helperView === "checking"
+                        ? "Checking for the download helper on this computer…"
+                        : youtubeUrl
+                          ? "Only import videos you have the right to use."
+                          : "The server downloads it for you. Only import videos you have the right to use."}
                   </p>
                 )}
+                {(helperView === "unsupported" || helperView === "browser") && (
+                  <p role="status" className="mt-2 rounded-lg border border-warning/40 bg-surface-2/60 px-3 py-2 text-[12.5px] leading-relaxed">
+                    {helperView === "unsupported"
+                      ? "YouTube often refuses our server, so this import may fail. The download helper only runs on Windows PCs. If it is your own video, open “Your own video?” below to save the file, then add it here."
+                      : "YouTube often refuses our server, so this import may fail. To use the download helper, open Hilitr in Chrome or Edge on this computer."}
+                  </p>
+                )}
+                {(helperView === "install" || helperView === "found") && (
+                  <section aria-labelledby="u-helper-title" className="mt-3 rounded-lg border border-border-strong bg-surface-2/60 p-4">
+                    <h3 id="u-helper-title" className="text-[13.5px] font-semibold">
+                      {helperView === "found" ? "Download helper ready" : "Install the download helper to import this video"}
+                    </h3>
+                    {helperView === "install" && <p className="mb-3 mt-1 text-[12.5px] leading-relaxed text-muted">YouTube often refuses our server. This free helper downloads the video on your PC instead. You set it up once.</p>}
+                    <HelperInstall
+                      status={helperView === "found" ? "found" : waitingForHelper ? "waiting" : "idle"}
+                      foundMessage={
+                        linkBusy
+                          ? "Helper found. Importing the video on this computer."
+                          : pid
+                            ? "Helper found. Press Import to bring the video in."
+                            : projects && !projects.some((p) => p.status !== "archived")
+                              ? "Helper found. Create a project first, then paste the link again."
+                              : "Helper found. Choose a project below, then press Import."
+                      }
+                      onDownload={() => setDownloadedFor(youtubeUrl)}
+                    />
+                    {helperView === "install" && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-[12.5px]">
+                        <Button variant="ghost" size="sm" className="-ml-3.5" disabled={!pid || busy} loading={linkBusy} onClick={() => (setDownloadedFor(null), void importLink(link.trim(), "server"))}>
+                          Try with our server anyway
+                        </Button>
+                        <Link href="/local-helper" target="_blank" className="text-muted underline hover:text-foreground">
+                          How it works
+                        </Link>
+                      </div>
+                    )}
+                  </section>
+                )}
+                {!linkBusy && !onDeviceLink && youtubeUrl && (
+                  <details className="mt-2 rounded-lg border border-border bg-surface-2/40 px-3 py-2">
+                    <summary className="cursor-pointer text-[12.5px] font-medium">Your own video? How to get the file and add it here</summary>
+                    <OwnVideoSteps className="mt-2" />
+                  </details>
+                )}
               </div>
-              <div role="radiogroup" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
+              {!file && !busy && unfinished[0] && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-surface-2/60 px-3 py-2 text-[12.5px]">
+                  <span>
+                    <span className="font-medium">{unfinished[0].filename}</span> stopped at {Math.round((unfinished[0].received / Math.max(1, unfinished[0].total)) * 100)}%. Choose the same file again to continue.
+                  </span>
+                  {(mode !== "server" || pid !== unfinished[0].projectId) && (
+                    <Button variant="secondary" size="sm" onClick={() => (setMode("server"), setPid(unfinished[0]!.projectId), setError(null))}>
+                      Get ready to resume
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div role="group" aria-label="Where to process the video" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-[13px]">
                 {(
                   [
                     ["device", "On this device", "Fastest to start, no upload"],
@@ -267,8 +475,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <button
                     key={value}
                     type="button"
-                    role="radio"
-                    aria-checked={mode === value}
+                    aria-pressed={mode === value}
                     disabled={busy || (value === "device" && !!deviceBlocked)}
                     onClick={() => (setMode(value), setError(null))}
                     className={cn("rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50", mode === value ? "bg-surface-3 text-foreground shadow-sm" : "text-muted hover:text-foreground")}
@@ -286,7 +493,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 onDragOver={(e) => (e.preventDefault(), setDragOver(true))}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={(e) => (e.preventDefault(), setDragOver(false), void pickFile(e.dataTransfer.files[0]))}
-                className={cn("relative rounded-xl border border-dashed p-5 text-center transition-colors", dragOver ? "border-accent bg-accent/5" : "border-border-strong bg-surface-2/40")}
+                className={cn("relative rounded-xl border border-dashed p-5 text-center transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40", dragOver ? "border-accent bg-accent/5" : "border-border-strong bg-surface-2/40")}
               >
                 {file ? (
                   <div className="flex items-center gap-3 text-left">
@@ -316,7 +523,7 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Project" htmlFor="u-project">
                   <Select value={pid} onValueChange={setPid} disabled={busy}>
                     <SelectTrigger id="u-project">
@@ -341,29 +548,31 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                 )}
               </div>
               {busy && progress && (
-                <div className="space-y-1.5" role="status" aria-live="polite">
+                <div ref={showProgress} className="space-y-1.5" role="status" aria-live="polite">
                   <div className="flex justify-between gap-3 text-xs text-muted">
                     <span>
-                      {progress.phase === "finalising"
+                      {offline
+                        ? "You are offline. The upload continues when the connection is back."
+                        : progress.phase === "finalising"
                         ? "Verifying and inspecting the video…"
                         : progress.retry
-                          ? `Connection problem — retrying (attempt ${progress.retry.attempt})…`
+                          ? `Connection lost. Retrying (attempt ${progress.retry.attempt}).`
                           : progress.phase === "resuming"
                             ? `Resuming from ${formatBytes(progress.received)}…`
                             : `Uploading ${formatBytes(progress.received)} of ${formatBytes(progress.total)}`}
-                      {progress.phase === "uploading" && !progress.retry && progress.bytesPerSecond > 0 && ` · ${formatBytes(progress.bytesPerSecond)}/s`}
-                      {progress.etaSeconds != null && progress.phase !== "finalising" && progress.etaSeconds > 2 && ` · ${formatDuration(progress.etaSeconds)} left`}
+                      {!offline && progress.phase === "uploading" && !progress.retry && progress.bytesPerSecond > 0 && ` · ${formatBytes(progress.bytesPerSecond)}/s`}
+                      {!offline && progress.etaSeconds != null && progress.phase !== "finalising" && progress.etaSeconds > 2 && ` · ${formatDuration(progress.etaSeconds)} left`}
                     </span>
                     <span className="tabular">{Math.round((progress.received / progress.total) * 100)}%</span>
                   </div>
                   <Progress value={progress.received / progress.total} />
-                  <p className="text-[11.5px] text-subtle">Safe to lose connection: the upload resumes where it stopped. Keep this tab open.</p>
+                  <p className="text-[11.5px] text-subtle">If your connection drops, the upload resumes by itself. Keep this tab open.</p>
                 </div>
               )}
-              {!busy && (pending.data?.length ?? 0) > 0 && !file && (
+              {!busy && !file && others.length > 0 && (
                 <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2.5 text-[12.5px] text-muted">
-                  Unfinished upload{pending.data!.length > 1 ? "s" : ""}:{" "}
-                  {pending.data!.map((u) => `${u.filename} (${Math.round((u.received_bytes / u.size_bytes) * 100)}%)`).join(", ")}. Select the same file again to resume.
+                  Unfinished upload{others.length > 1 ? "s" : ""}:{" "}
+                  {others.map((x) => `${x.filename} (${Math.round((x.received_bytes / x.size_bytes) * 100)}%)`).join(", ")}. Select the same file again to resume.
                 </div>
               )}
               <details open className="group rounded-lg border border-border bg-surface-2/40">
@@ -375,6 +584,16 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
                   <ClipWishes value={wishes} onChange={setWishes} disabled={busy || linkBusy} idPrefix="up" />
                 </div>
               </details>
+              {notice && !error && (
+                <p role="status" className="rounded-lg border border-border bg-surface-2/60 px-3 py-2.5 text-[13px] text-foreground">
+                  {notice}
+                </p>
+              )}
+              {closeHint && busy && (
+                <p role="status" className="text-[12.5px] text-muted">
+                  {mode === "server" ? "Pause the upload to close this window." : "Adding your video. This window closes by itself when it is done."}
+                </p>
+              )}
               {error && (
                 <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
                   {error}
@@ -382,12 +601,12 @@ export function UploadDialog({ open, onOpenChange, projectId }: { open: boolean;
               )}
             </DialogBody>
             <DialogFooter>
-              {busy ? (
-                <Button variant="ghost" onClick={() => abort.current?.abort()}>
+              {busy && mode === "server" ? (
+                <Button ref={pauseBtn} variant="ghost" onClick={() => uploadAbort.current?.abort()}>
                   Pause upload
                 </Button>
               ) : (
-                <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                <Button variant="ghost" disabled={busy} onClick={() => void requestOpenChange(false)}>
                   Close
                 </Button>
               )}

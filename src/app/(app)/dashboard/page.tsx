@@ -46,18 +46,18 @@ export default function OverviewPage() {
       {error ? (
         <ErrorState error={error} onRetry={refetch} />
       ) : isLoading || !data ? (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Skeleton className="h-80 lg:col-span-8" />
           <Skeleton className="h-80 lg:col-span-4" />
           <Skeleton className="h-64 lg:col-span-6" />
           <Skeleton className="h-64 lg:col-span-3" />
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Processing activity ------------------------------------------------ */}
           <Panel className="lg:col-span-8">
             <PanelHeader title="Processing activity" description="Jobs finished in the last 14 days" actions={<Button asChild variant="ghost" size="sm"><Link href="/media?tab=jobs">All jobs <ArrowRight /></Link></Button>} />
-            <div className="grid gap-6 p-5 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 p-5 sm:grid-cols-4">
               <Stat label="Source videos" value={data.counts.assets} />
               <Stat label="Clips in progress" value={data.counts.clips} />
               <Stat label="Suggested moments" value={data.counts.suggested_moments} sub="awaiting review" />
@@ -145,7 +145,7 @@ export default function OverviewPage() {
           {/* Usage ------------------------------------------------------------------ */}
           <Panel className="lg:col-span-6">
             <PanelHeader title="Usage this month" actions={<Gauge className="size-4 text-subtle" />} />
-            <div className="grid gap-5 p-5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-3">
               <Stat label="Storage used" value={formatBytes(data.usage.storage_bytes)} />
               <Stat label="Video processed" value={`${formatNumber(data.usage.processing_minutes)} min`} />
               <Stat label="Exports" value={data.usage.exports_this_month} />

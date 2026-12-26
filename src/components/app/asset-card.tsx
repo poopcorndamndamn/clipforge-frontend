@@ -4,6 +4,7 @@ import { ScanLine } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui/badge";
 import { ASSET_STATUS } from "@/lib/constants";
+import { assetTitle } from "@/lib/import-link";
 import type { Asset } from "@/lib/types";
 import { formatBytes, formatDuration, pluralize } from "@/lib/utils";
 import { AssetThumb } from "./media-bits";
@@ -17,7 +18,7 @@ export function AssetCard({ asset, showProject }: { asset: Asset; showProject?: 
       <AssetThumb assetId={asset.id} hasThumbnail={asset.has_thumbnail} duration={asset.duration_s} />
       <div className="min-w-0 space-y-2 px-0.5">
         <div>
-          <div className="truncate text-[13.5px] font-medium group-hover:text-accent-strong">{asset.title}</div>
+          <div className="truncate text-[13.5px] font-medium group-hover:text-accent-strong">{assetTitle(asset)}</div>
           <div className="truncate text-xs text-muted">{showProject && asset.project_name ? `${asset.project_name} · ` : ""}{asset.original_filename}</div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

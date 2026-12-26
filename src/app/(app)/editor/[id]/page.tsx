@@ -3,24 +3,33 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Captions, Check, Cpu, Crop, Download, Eye, Film, Loader2, Pause, Play, Repeat, ScanSearch, Scissors, SkipBack, Trash2, Type, Wand2 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorState, KeyValue, PageSkeleton, Panel, useCrumb } from "@/components/app/page-bits";
+import { useAutosave } from "@/components/app/autosave";
 import { Timeline } from "@/components/app/timeline";
 import { CaptionPreview } from "@/components/app/caption-preview";
 import { ExtrasPanel } from "@/components/app/extras-panel";
 import { PolishPanel, PostPackPanel } from "@/components/app/polish-panel";
-import { ViralBadge, ViralPanel } from "@/components/app/viral-meter";
-import { ANIMATIONS, CAPTION_STYLES, HIGHLIGHT_COLORS, type CaptionLine, lineAt } from "@/lib/captions";
+import { ScoreCard } from "@/components/app/score-card";
+import { ViralBadge } from "@/components/app/viral-meter";
+import { CoverMaker } from "@/components/app/cover-maker";
+import { LayoutCloseUp } from "@/components/app/layout-close-up";
+import { LayoutPicker } from "@/components/app/layout-picker";
+import { StylePresetsPanel } from "@/components/app/style-presets-panel";
+import { ReviseBox } from "@/components/app/revise-box";
+import { VariationsPanel } from "@/components/app/variations-panel";
+import { useCaptionCatalog } from "@/lib/caption-catalog";
+import { ANIMATIONS, HIGHLIGHT_COLORS, type CaptionLine, lineAt, styleChoices } from "@/lib/captions";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress, Slider, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/form";
 import { Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip } from "@/components/ui/menus";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { useLocalWork } from "@/lib/local/work";
@@ -29,6 +38,9 @@ import { DetectionBoxes } from "@/components/app/detection-boxes";
 import type { FrameFinds } from "@/lib/local/faces";
 import { ASPECTS, EXPORT_STATUS } from "@/lib/constants";
 import { type FocusTrack, activeTrack, focusAt } from "@/lib/framing";
+import { acknowledgeSave, mergeServerDraft } from "@/lib/editor-draft";
+import { shortcutBlocked } from "@/lib/editor-keys";
+import { type Layout, effectiveLayout, isLayout, previewPanels } from "@/lib/layouts";
 import { cropFractions, focusFromPointer } from "@/lib/reframe";
 import { useApiMutation, useApiQuery, useSession } from "@/lib/session";
 import type { Asset, Clip, Cue, Export, Preset, Scene } from "@/lib/types";
@@ -40,10 +52,13 @@ import { cn, clamp, formatBytes, formatDuration, relativeTime } from "@/lib/util
 const ExtrasPanelM = memo(ExtrasPanel);
 const PolishPanelM = memo(PolishPanel);
 const PostPackPanelM = memo(PostPackPanel);
-const ViralPanelM = memo(ViralPanel);
+const ScoreCardM = memo(ScoreCard) as typeof ScoreCard;
+const StylePresetsPanelM = memo(StylePresetsPanel);
 
 type Draft = Pick<Clip, "title" | "start_s" | "end_s" | "aspect_ratio" | "reframe_mode" | "focus_x" | "focus_y" | "zoom" | "subtitles_enabled" | "subtitle_position" | "subtitle_size" | "title_overlay" | "caption_style" | "caption_opts">;
 const FIELDS: (keyof Draft)[] = ["title", "start_s", "end_s", "aspect_ratio", "reframe_mode", "focus_x", "focus_y", "zoom", "subtitles_enabled", "subtitle_position", "subtitle_size", "title_overlay", "caption_style", "caption_opts"];
+const draftOf = (clip: Clip) => Object.fromEntries(FIELDS.map((k) => [k, clip[k]])) as Draft;
+const layoutOf = (mode: string): Layout => (isLayout(mode) ? mode : "crop");
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -59,6 +74,13 @@ function useWidth() {
 
 export default function ClipEditorPage() {
   const { id } = useParams<{ id: string }>();
+  return <ClipEditor key={id} id={id} />;
+}
+
+function ClipEditor({ id }: { id: string }) {
+  const router = useRouter();
+  const captionCatalog = useCaptionCatalog();
+  const captionChoices = useMemo(() => styleChoices(captionCatalog.styles), [captionCatalog.styles]);
   const { user } = useSession();
   const qc = useQueryClient();
   const clipQ = useApiQuery<Clip>(["clip", id], `/clips/${id}`);
@@ -89,45 +111,78 @@ export default function ClipEditorPage() {
 
   // ---- local draft with debounced autosave --------------------------------------------------
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const pending = useRef<Partial<Draft>>({});
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (clip && loadedFor.current !== clip.id) {
-      loadedFor.current = clip.id;
-      setDraft(Object.fromEntries(FIELDS.map((k) => [k, clip[k]])) as Draft);
-    }
-  }, [clip]);
+  const synced = useRef<Draft | null>(null); // the server's copy the draft last took in
 
-  const flush = useCallback(async () => {
-    const patch = pending.current;
-    pending.current = {};
-    if (!Object.keys(patch).length) return;
-    setSaveState("saving");
-    try {
-      const updated = await api.patch<Clip>(`/clips/${id}`, patch);
+  // Edits are queued per clip and saved after 600 ms of quiet. They are also flushed when the tab is hidden or the page is
+  // left (keepalive request), the browser asks before closing while one is unsaved, and a failure stays on screen until it is retried.
+  const { queue: saves, state: saveState } = useAutosave<Draft>({
+    send: async (clipId, patch) => {
+      const key = ["u", user.id, "clip", clipId];
+      const updated = await api.patch<Clip>(`/clips/${clipId}`, patch);
+      await qc.cancelQueries({ queryKey: key });
+      // Only what was sent counts as seen: a change made on the server meanwhile (Auto-polish) still has to reach the draft.
+      synced.current = acknowledgeSave(synced.current ?? draftOf(updated), draftOf(updated), patch);
       // Keep the cached clip current: dependent queries (captions in range) key off `updated_at`.
-      qc.setQueryData(["u", user.id, "clip", id], updated);
-      setSaveState("saved");
-    } catch (e) {
-      pending.current = { ...patch, ...pending.current };
-      setSaveState("error");
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
+      qc.setQueryData(key, updated);
+    },
+    sendOnExit: (clipId, patch) => {
+      fetch(`/api/clips/${clipId}`, {
+        method: "PATCH",
+        keepalive: true,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      }).catch((e: unknown) => console.warn("Could not save the last edits while leaving the page", e));
+    },
+    onFailure: (_clipId, e) => toast.error(e instanceof ApiError ? e.message : "Couldn't reach the server. Your edits are kept here: check your connection, then use Retry."),
+  });
+  /** Saves what is waiting. Throws when it could not, so an export or reframe never runs on edits the server has not seen. */
+  const saveNow = useCallback(async () => {
+    if (!(await saves.flush())) throw new Error("Your latest edits are not saved yet. Check your connection, then try again.");
+    return qc.getQueryData<Clip>(["u", user.id, "clip", id]);
+  }, [saves, qc, user.id, id]);
+
+  // A link click (back to the video, the side menu, the top bar) while an edit could not be saved asks first instead of dropping it.
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (saves.current !== "error") return;
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(a instanceof HTMLAnchorElement) || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || (url.pathname === window.location.pathname && url.search === window.location.search)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [saves]);
+
+  useEffect(() => {
+    if (!clip) return;
+    const next = draftOf(clip);
+    const before = synced.current;
+    synced.current = next;
+    if (loadedFor.current !== clip.id || !before) {
+      loadedFor.current = clip.id;
+      setDraft(next);
+      return;
     }
-  }, [user.id, id, qc]);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+    // The same clip changed on the server (a style, Auto-polish, a note, a refetch): show it, but keep edits not saved yet.
+    const unsaved = saves.unsaved(clip.id);
+    setDraft((d) => (d ? mergeServerDraft(d, before, next, unsaved) : next));
+  }, [clip, saves]);
 
   const update = useCallback(
     (patch: Partial<Draft>) => {
       if (!canEdit) return;
       setDraft((d) => (d ? { ...d, ...patch } : d));
-      pending.current = { ...pending.current, ...patch };
-      setSaveState("saving");
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(flush, 600);
+      saves.update(id, patch);
     },
-    [canEdit, flush],
+    [canEdit, saves, id],
   );
 
   // ---- player ------------------------------------------------------------------------------------
@@ -173,9 +228,8 @@ export default function ClipEditorPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable || t.getAttribute("role") === "slider") return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented) return;
+      if (shortcutBlocked(e, e.target instanceof HTMLElement ? e.target : document.body)) return;
       const v = video.current;
       if (e.key === " ") {
         e.preventDefault();
@@ -204,8 +258,7 @@ export default function ClipEditorPage() {
 
   const requestExport = useApiMutation<void, Export | null>(
     async () => {
-      if (timer.current) clearTimeout(timer.current);
-      await flush();
+      const confirmed = await saveNow();
       if (!onDevice) return api.post<Export>("/exports", { clip_id: id, preset: presetId });
       if (!clip) return null;
       const preset = presetsQ.data?.find((p) => p.id === presetId);
@@ -220,7 +273,7 @@ export default function ClipEditorPage() {
         }
         src = { kind: "file", file: r.file };
       }
-      work.startRender(clip, preset, src);
+      work.startRender(confirmed ?? clip, preset, src);
       return null;
     },
     {
@@ -231,19 +284,27 @@ export default function ClipEditorPage() {
   // The camera path to play while previewing: only while the crop is still the one the analysis made.
   const manualCrop = !!clip && !!draft && (draft.focus_x !== clip.focus_x || draft.focus_y !== clip.focus_y || draft.zoom !== clip.zoom);
   const followTrack = useMemo(() => activeTrack(clip?.framing, draft?.reframe_mode ?? "crop", manualCrop), [clip?.framing, draft?.reframe_mode, manualCrop]);
-  // The analysis result is stored by the server already: put it into the draft and the cache without queueing a save
+  // The change is stored by the server already: it goes into the cache, and from there into the draft without queueing a save
   // (saving a crop value would count as the owner taking the crop into their own hands).
   const adopt = useCallback(
     (c: Clip) => {
+      if (synced.current && c.caption_style !== synced.current.caption_style) setLook(null); // a new caption style replaces Card
       qc.setQueryData(["u", user.id, "clip", id], c);
-      setDraft((d) => (d ? { ...d, focus_x: c.focus_x, focus_y: c.focus_y, zoom: c.zoom, start_s: c.start_s, end_s: c.end_s } : d));
     },
-    [qc, user.id, id],
+    [qc, user.id, id, setLook],
   );
+  // Applying a style means its captions, so Card (which this app draws over any style) steps aside.
+  const adoptStyle = useCallback(
+    (c: Clip) => {
+      adopt(c);
+      setLook(null);
+    },
+    [adopt, setLook],
+  );
+  const dropCardLook = useCallback(() => setLook(null), [setLook]);
   const autoReframe = useApiMutation<void, Clip>(
     async () => {
-      if (timer.current) clearTimeout(timer.current);
-      await flush();
+      await saveNow();
       if (asset?.source_local) {
         // The video stays on this device, so the faces are found here and only their positions go to the server.
         let src = source.src;
@@ -267,8 +328,7 @@ export default function ClipEditorPage() {
   );
   const polishClip = useApiMutation<void, Clip>(
     async () => {
-      if (timer.current) clearTimeout(timer.current);
-      await flush();
+      await saveNow();
       return api.post<Clip>(`/clips/${id}/polish`);
     },
     {
@@ -281,8 +341,7 @@ export default function ClipEditorPage() {
     },
   );
   const stopFollowing = useApiMutation<void, Clip>(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    await flush();
+    await saveNow();
     return api.patch<Clip>(`/clips/${id}`, { follow_speaker: false });
   }, { success: "Stopped following. The crop stays where it is", invalidate: [["clip"]], onSuccess: adopt });
   const opts = (draft?.caption_opts ?? {}) as { chunk?: number; highlight?: string; animation?: string; emoji?: boolean };
@@ -309,6 +368,36 @@ export default function ClipEditorPage() {
 
   return (
     <div className="-mt-2 space-y-5">
+      <Dialog open={leaveTo !== null} onOpenChange={(o) => !o && setLeaveTo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Leave without saving?</DialogTitle>
+            <DialogDescription>Your latest edits to this clip could not be saved yet. If you leave now they are lost.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const to = leaveTo;
+                setLeaveTo(null);
+                if (to) router.push(to);
+              }}
+            >
+              Leave anyway
+            </Button>
+            <Button
+              variant="primary"
+              autoFocus
+              onClick={() => {
+                setLeaveTo(null);
+                void saves.flush();
+              }}
+            >
+              Stay and retry
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* toolbar: where the clip came from, its title, save state, score, and the way to export */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Link href={`/media/${asset.id}`} className="inline-flex max-w-[16rem] items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:border-border-strong hover:text-foreground">
@@ -328,7 +417,7 @@ export default function ClipEditorPage() {
             className="display-md w-full truncate rounded-lg border border-transparent bg-transparent px-2 py-1 text-[clamp(1.4rem,2.1vw,1.9rem)] hover:border-border focus:border-accent focus:outline-none disabled:opacity-100"
           />
         </div>
-        <SaveIndicator state={saveState} canEdit={canEdit} />
+        <SaveIndicator state={saveState} canEdit={canEdit} onRetry={() => void saves.flush()} />
         {clip.viral && (
           <button type="button" onClick={() => jump("hit")} className="rounded-full transition-opacity hover:opacity-80" aria-label={`Viral meter ${clip.viral.score.toFixed(1)} out of 10, open details`}>
             <ViralBadge viral={clip.viral} className="h-8 rounded-full px-3 text-[13px]" />
@@ -339,7 +428,7 @@ export default function ClipEditorPage() {
         </Button>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-5">
           {/* the deck: player, transport and timeline in one dark stage */}
           <section aria-label="Preview and timeline" className="overflow-hidden rounded-[22px] border border-border bg-[#070707]">
@@ -505,21 +594,9 @@ export default function ClipEditorPage() {
                 </div>
               </div>
               <div>
-                <div className="mb-2 text-[13px] font-medium">Reframe mode</div>
-                <Tabs value={draft.reframe_mode} onValueChange={(v) => update({ reframe_mode: v as "crop" | "blur_fit" })}>
-                  <TabsList className="flex rounded-full border border-border bg-surface-2 p-0.5">
-                    <TabsTrigger value="crop" disabled={!canEdit} className="h-8 flex-1 rounded-full border-0 text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background">
-                      Crop to fill
-                    </TabsTrigger>
-                    <TabsTrigger value="blur_fit" disabled={!canEdit} className="h-8 flex-1 rounded-full border-0 text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background">
-                      Fit + blur
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="crop" forceMount className="hidden" />
-                  <TabsContent value="blur_fit" forceMount className="hidden" />
-                </Tabs>
+                <LayoutPicker value={layoutOf(draft.reframe_mode)} onChange={(v) => update({ reframe_mode: v })} sourceWidth={asset.width ?? null} sourceHeight={asset.height ?? null} disabled={!canEdit} />
               </div>
-              {draft.reframe_mode === "crop" && (
+              {draft.reframe_mode !== "blur_fit" && (
                 <div className="space-y-4">
                   <div className={cn("rounded-xl border p-3 text-xs", followTrack ? "border-accent/50 bg-accent/[0.07]" : "border-border bg-surface-2")} data-testid="framing-status">
                     {followTrack ? (
@@ -558,6 +635,12 @@ export default function ClipEditorPage() {
             </div>
           </InspectorSection>
 
+          <div id="insp-styles" className="scroll-mt-16">
+            <fieldset className="min-w-0" disabled={!canEdit}>
+              <StylePresetsPanelM key={clip.id} clip={clip} onClipChange={adoptStyle} onBulkStyled={dropCardLook} saveFirst={saveNow} mediaId={clip.asset_id} />
+            </fieldset>
+          </div>
+
           <InspectorSection id="captions" index="02" title="Subtitles & title" icon={<Captions />}>
             <div className="space-y-4">
               <ToggleRow label="Burn in subtitles" hint="Uses the transcript lines in range" checked={draft.subtitles_enabled} disabled={!canEdit} onChange={(v) => update({ subtitles_enabled: v })} />
@@ -568,7 +651,7 @@ export default function ClipEditorPage() {
                       Caption style
                     </div>
                     <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby="sub-style-label">
-                      {[...CAPTION_STYLES, { value: "card", label: "Card", hint: "The website look: heavy capitals, the key phrase in a colour box. Drawn by this app." }].map((c) => {
+                      {[...captionChoices, { value: "card", label: "Card", hint: "The website look: heavy capitals, the key phrase in a colour box. Drawn by this app." }].map((c) => {
                         const isCard = c.value === "card";
                         const on = isCard ? look === "card" : look !== "card" && draft.caption_style === c.value;
                         return (
@@ -602,7 +685,7 @@ export default function ClipEditorPage() {
                     <p className="mt-1.5 text-xs text-subtle">
                       {look === "card"
                         ? "Card: heavy capitals with the key phrase in a colour box. The highlight colour below sets the box. Renders on this device; server renders use Viral."
-                        : CAPTION_STYLES.find((c) => c.value === draft.caption_style)?.hint}
+                        : captionChoices.find((c) => c.value === draft.caption_style)?.hint}
                     </p>
                     {look === "card" && (
                       <div className="mt-3">
@@ -694,12 +777,11 @@ export default function ClipEditorPage() {
           </InspectorSection>
 
           <div id="insp-hit" className="scroll-mt-16 space-y-4">
-            {clip.viral && (
-              <Panel className="p-5">
-                <ViralPanelM viral={clip.viral} />
-              </Panel>
-            )}
+            {clip.viral && <ScoreCardM clip={clip} onClipChange={adopt} />}
+            <ReviseBox clip={clip} onChanged={adopt} />
             <PolishPanelM clip={clip} onChanged={adopt} />
+            <VariationsPanel clipId={clip.id} onOpenClip={(clipId) => router.push(`/editor/${clipId}`)} />
+            <CoverMaker clip={clip} />
           </div>
 
           <div id="insp-extras" className="scroll-mt-16">
@@ -876,6 +958,20 @@ function StyleSpecimen({ style, box }: { style: string; box: string }) {
       </span>
     ),
     classic: <span className="font-semibold normal-case">Key word</span>,
+    boxed: (
+      <>
+        KEY{" "}
+        <span className="rounded-[0.14em] px-[0.16em]" style={{ background: "#FFD60A", color: "#111" }}>
+          WORD
+        </span>
+      </>
+    ),
+    karaoke: (
+      <>
+        {word("KEY", "#FFD60A")} <span className="opacity-60">WORD</span>
+      </>
+    ),
+    minimal: <span className="text-[11px] font-medium normal-case tracking-wide">Key word</span>,
   };
   return (
     <span aria-hidden className={base}>
@@ -889,6 +985,7 @@ function StyleSpecimen({ style, box }: { style: string; box: string }) {
 /* ================================================================ Inspector */
 const SECTIONS = [
   ["frame", "Frame"],
+  ["styles", "Styles"],
   ["captions", "Captions"],
   ["hit", "Make it hit"],
   ["extras", "Extras"],
@@ -993,7 +1090,13 @@ function Stage({
   const srcAspect = (asset.width ?? 16) / (asset.height ?? 9);
   // While following, the crop is wherever the camera path says it is at the playhead.
   const live = track ? focusAt(track, playhead) : { x: draft.focus_x, y: draft.focus_y };
-  const frac = cropFractions(asset.width ?? 1920, asset.height ?? 1080, aspect, live.x, live.y, draft.zoom);
+  // stack and pip are drawn as crop when the source is not wide (like the renderers do) or its size is not known
+  const srcW = asset.width ?? 1920;
+  const srcH = asset.height ?? 1080;
+  const mode = effectiveLayout(layoutOf(draft.reframe_mode), asset.width, asset.height);
+  const panels = previewPanels(mode, 1080, Math.round(1080 / aspect), srcW, srcH);
+  const closeUp = mode === "stack" || mode === "pip" ? panels.find((p) => p.kind === "focus") : undefined;
+  const frac = cropFractions(srcW, srcH, closeUp ? closeUp.w / closeUp.h : aspect, live.x, live.y, draft.zoom);
   const line = draft.subtitles_enabled ? lineAt(lines, playhead) : undefined;
   const caption = draft.subtitles_enabled && !lines.length ? cues.find((s) => playhead >= s.start && playhead < s.end) : undefined;
   const showTitle = draft.title_overlay && playhead - draft.start_s < 3.5 && playhead >= draft.start_s;
@@ -1006,7 +1109,7 @@ function Stage({
   // the frame is placed once per seek, so an idle editor leaves the GPU free for on-device transcription and rendering.
   useEffect(() => {
     const el = video.current;
-    if (!track || !el || view !== "reframed") return;
+    if (!track || !el || view !== "reframed" || mode !== "crop") return; // in stack and pip the close-up canvas follows instead
     let raf = 0;
     const place = () => {
       const v = video.current;
@@ -1039,10 +1142,10 @@ function Stage({
       el.removeEventListener("pause", stop);
       el.removeEventListener("seeked", place);
     };
-  }, [track, view, video]);
+  }, [track, view, video, mode]);
 
   const pointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canEdit || draft.reframe_mode !== "crop") return;
+    if (!canEdit || mode === "blur_fit") return;
     const r = e.currentTarget.getBoundingClientRect();
     onFocus(focusFromPointer((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, frac));
   };
@@ -1065,7 +1168,7 @@ function Stage({
             </Button>
           </div>
         )}
-        {reframed && draft.reframe_mode === "blur_fit" && asset.has_thumbnail && (
+        {reframed && (mode === "blur_fit" || mode === "pip") && asset.has_thumbnail && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/media/${asset.id}/thumbnail`} alt="" className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl" />
         )}
@@ -1078,17 +1181,20 @@ function Stage({
           style={
             !reframed
               ? { objectFit: "contain" }
-              : draft.reframe_mode === "blur_fit"
+              : mode === "blur_fit" || mode === "pip"
                 ? { objectFit: "contain" }
-                : { objectFit: "cover", objectPosition: `${fx} ${fy}`, transform: `scale(${draft.zoom})`, transformOrigin: `${fx} ${fy}` }
+                : mode === "stack"
+                  ? { objectFit: "contain", height: panels[0]!.h * scale }
+                  : { objectFit: "cover", objectPosition: `${fx} ${fy}`, transform: `scale(${draft.zoom})`, transformOrigin: `${fx} ${fy}` }
           }
           onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)}
           onPlay={() => onPlayState(true)}
           onPause={() => onPlayState(false)}
           onClick={(e) => (e.currentTarget.paused ? void e.currentTarget.play() : e.currentTarget.pause())}
         />
+        {reframed && closeUp && <LayoutCloseUp video={video} panel={closeUp} scale={scale} track={track} focusX={draft.focus_x} focusY={draft.focus_y} zoom={draft.zoom} />}
         {/* crop window overlay on source view */}
-        {!reframed && draft.reframe_mode === "crop" && (
+        {!reframed && mode !== "blur_fit" && (
           <div
             className={cn("absolute inset-0 touch-none", canEdit && "cursor-crosshair")}
             onPointerDown={(e) => ((dragging.current = true), e.currentTarget.setPointerCapture(e.pointerId), pointer(e))}
@@ -1114,7 +1220,7 @@ function Stage({
             className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-[6%]", draft.subtitle_position === "top" ? "top-[12%]" : draft.subtitle_position === "middle" ? "top-1/2 -translate-y-1/2" : aspect <= 0.59 ? "bottom-[20%]" : "bottom-[9%]")}
           >
             {line ? (
-              <CaptionPreview line={line} time={playhead} fontPx={Math.max(10, draft.subtitle_size * scale)} look={look} box={lookBox} />
+              <CaptionPreview line={line} time={playhead} fontPx={Math.max(10, draft.subtitle_size * scale)} look={look} box={lookBox} style={draft.caption_style} />
             ) : (
               <span className="text-center font-bold leading-tight text-white [text-shadow:0_0_4px_#000,0_0_2px_#000,0_1px_6px_#000]" style={{ fontSize: Math.max(10, draft.subtitle_size * scale) }}>
                 {caption?.text}
@@ -1128,7 +1234,7 @@ function Stage({
 }
 
 /* ================================================================ small controls */
-function SaveIndicator({ state, canEdit }: { state: string; canEdit: boolean }) {
+function SaveIndicator({ state, canEdit, onRetry }: { state: string; canEdit: boolean; onRetry: () => void }) {
   if (!canEdit) return <Badge tone="neutral">Read-only</Badge>;
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted" role="status" aria-live="polite">
@@ -1142,7 +1248,14 @@ function SaveIndicator({ state, canEdit }: { state: string; canEdit: boolean }) 
           <Check className="size-3.5 text-success" /> Saved
         </>
       )}
-      {state === "error" && <span className="text-danger">Not saved</span>}
+      {state === "error" && (
+        <>
+          <span className="text-danger">Not saved. Your edits are kept on this page: retry before you leave.</span>
+          <button type="button" onClick={onRetry} className="rounded font-medium text-foreground underline underline-offset-2 outline-offset-2 hover:text-accent-strong">
+            Retry
+          </button>
+        </>
+      )}
       {state === "idle" && <span className="text-subtle">Changes save automatically</span>}
     </span>
   );
