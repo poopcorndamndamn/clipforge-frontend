@@ -3,7 +3,7 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { config, proxy } from "./proxy";
+import { config, PROTECTED_PREFIXES, proxy } from "./proxy";
 
 const ORIGIN = "http://localhost:3000";
 const APP_DIR = path.join(__dirname, "app");
@@ -49,7 +49,7 @@ describe("proxy redirect", () => {
     expect(nested.searchParams.get("next")).toBe("/editor/abc-123/");
   });
 
-  it("lets a request with the session cookie through untouched", () => {
+  it("lets a request with the session cookie through", () => {
     const res = proxy(request("/dashboard", "cf_session=abc"));
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
@@ -103,15 +103,14 @@ describe("proxy matcher", () => {
     }
   });
 
-  it("guards the _next/data URL of a private page and leaves that of a public page alone", () => {
+  it("runs for the _next/data URL of a private page", () => {
     // Next maps /_next/data/<build>/<page>.json to the page it belongs to before it checks the matcher.
     expect(matches("/_next/data/build/dashboard.json")).toBe(true);
     expect(matches("/_next/data/build/editor/abc.json")).toBe(true);
-    expect(matches("/_next/data/build/login.json")).toBe(false);
   });
-  it("lists nothing that is not a private route", () => {
-    const listed = (config.matcher as string[]).map((m) => m.replace(/^\//, "").replace(/\/:path\*$/, ""));
-    expect([...listed].sort()).toEqual([...privateFolders].sort());
+
+  it("protects nothing that is not a private route", () => {
+    expect([...PROTECTED_PREFIXES].sort()).toEqual(privateFolders.map((f) => `/${f}`).sort());
   });
 
   const publicFolders = [...routeFolders("(site)"), ...routeFolders("(auth)")];
@@ -120,19 +119,34 @@ describe("proxy matcher", () => {
     expect(publicFolders).toEqual(expect.arrayContaining(["login", "register", "privacy", "terms"]));
   });
 
-  it.each(publicFolders)("never redirects the public page /%s", (folder) => {
-    expect(matches(`/${folder}`)).toBe(false);
-    expect(matches(`/${folder}/`)).toBe(false);
+  it.each(publicFolders)("sends a CSP for the public page /%s and never redirects it", (folder) => {
+    for (const p of [`/${folder}`, `/${folder}/`]) {
+      expect(matches(p), p).toBe(true);
+      expect(proxy(request(p)).status, p).toBe(200);
+    }
   });
 
-  it("leaves the home page, the API, Next internals and static files alone", () => {
-    for (const p of ["/", "/api/auth/me", "/_next/static/chunks/app.js", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/vendor/ort.wasm", "/not-a-page"]) {
+  it("does not run for the API, Next internals or static engine files", () => {
+    for (const p of ["/api/auth/me", "/api/uploads/x/chunk", "/_next/static/chunks/app.js", "/favicon.ico", "/vendor/ort.wasm"]) {
       expect(matches(p), p).toBe(false);
     }
   });
 
-  it("does not treat a look-alike prefix as a private page", () => {
-    expect(matches("/dashboards")).toBe(false);
-    expect(matches("/media-kit")).toBe(false);
+  it("never redirects the home page, unknown pages or look-alike prefixes", () => {
+    for (const p of ["/", "/not-a-page", "/robots.txt", "/sitemap.xml", "/dashboards", "/media-kit"]) {
+      expect(proxy(request(p)).status, p).toBe(200);
+    }
+  });
+});
+
+describe("proxy Content-Security-Policy", () => {
+  const scriptSrc = (res: Response) => res.headers.get("content-security-policy")!.split("; ").find((d) => d.startsWith("script-src"))!;
+
+  it("gives every page its own nonce and no blanket inline allowance", () => {
+    const first = scriptSrc(proxy(request("/")));
+    const second = scriptSrc(proxy(request("/")));
+    expect(first).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
+    expect(first).not.toBe(second);
+    expect(first).not.toContain("'unsafe-inline'");
   });
 });

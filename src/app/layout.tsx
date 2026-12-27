@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import { headers } from "next/headers";
 import "@fontsource-variable/inter-tight";
 import { Providers } from "@/components/providers";
 import { siteUrl } from "@/components/site/site-url";
+import { INTRO_SEEN } from "@/lib/intro-seen-script";
 import "./globals.css";
 
 const DESCRIPTION = "Turn long video into short clips: transcripts, AI-ranked moments, captions and MP4 exports.";
@@ -22,15 +24,13 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0a0a0a", colorScheme: "dark" };
 
-// Runs while the page parses. Every full load of the home page plays the slate; a full load of any other page marks the
-// slate as seen, so coming back to the home page by clicking around the site does not replay it.
-const INTRO_SEEN = `try{if(location.pathname!=="/"&&sessionStorage.getItem("cf-intro")){document.documentElement.dataset.intro="seen"}else{sessionStorage.setItem("cf-intro","1")}}catch(e){}`;
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // src/proxy.ts sets x-nonce per request. The static GitHub Pages export has no request and no proxy, so it must not read headers.
+  const nonce = process.env.NEXT_PUBLIC_STATIC_SITE === "1" ? undefined : ((await headers()).get("x-nonce") ?? undefined);
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: INTRO_SEEN }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: INTRO_SEEN }} />
       </head>
       <body>
         <Providers>{children}</Providers>
