@@ -295,7 +295,8 @@ function VerifyBanner() {
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 border-b border-warning/25 bg-warning/[0.08] px-4 py-2 text-[13px] lg:px-8">
       <span className="min-w-0 flex-1">
-        <b>Confirm your email address</b> <span className="text-muted">so you can recover your account. We sent a link to {user.email}.</span>
+        <b>Confirm your email address</b> {/* A phone shows the first line only; the rest is still read out, and the address is in Settings. */}
+        <span className="text-muted max-sm:sr-only">so you can recover your account. We sent a link to {user.email}.</span>
       </span>
       <Button
         variant="secondary"

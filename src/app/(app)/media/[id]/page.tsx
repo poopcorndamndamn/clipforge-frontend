@@ -46,6 +46,7 @@ import { AnalysisBanner } from "@/components/app/analysis-banner";
 import { useLocalWork } from "@/lib/local/work";
 import { scoreVisual, topicToSee } from "@/lib/local/visual";
 import { ASSET_STATUS, STEP_LABELS, STEP_ORDER } from "@/lib/constants";
+import { plainStepDetail, stepEngine } from "@/lib/step-detail";
 import { useApiMutation, useApiQuery } from "@/lib/session";
 import type { Asset, Clip, Engines, Export, Job, PipelineStep, Preset, Scene, Transcript } from "@/lib/types";
 import { cn, formatBytes, formatDate, formatDuration } from "@/lib/utils";
@@ -578,7 +579,7 @@ export default function MediaDetailPage() {
               ) : (
                 <>
                   <p className="mb-3 text-[13px] text-muted">
-                    {scenes.data.length} scene{scenes.data.length === 1 ? "" : "s"} detected with {scenes.data[0]?.detector === "pyscenedetect" ? "PySceneDetect (content detector)" : "FFmpeg scene filter"}. Click a scene to jump to it.
+                    {scenes.data.length} scene{scenes.data.length === 1 ? "" : "s"} found. Click a scene to jump to it.
                   </p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {scenes.data.map((s) => (
@@ -625,7 +626,7 @@ export default function MediaDetailPage() {
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-medium">{STEP_LABELS[s]}</div>
                       <div className={cn("truncate text-xs", status === "failed" ? "text-danger" : "text-muted")} title={st?.detail}>
-                        {status === "running" && localTask && s === "transcribe" ? localTask.detail : st?.detail || (status === "pending" ? "Waiting" : "")}
+                        {status === "running" && localTask && s === "transcribe" ? localTask.detail : plainStepDetail(st?.detail ?? "") || (status === "pending" ? "Waiting" : "")}
                       </div>
                     </div>
                   </li>
@@ -678,17 +679,23 @@ export default function MediaDetailPage() {
           </Panel>
 
           <Panel className="p-5">
-            <h2 className="mb-1 text-sm font-semibold">Technical details</h2>
-            <dl className="divide-y divide-border">
-              <KeyValue label="Resolution">{a.width && a.height ? `${a.width}×${a.height}` : "—"}</KeyValue>
-              <KeyValue label="Frame rate">{a.fps ? `${a.fps} fps` : "—"}</KeyValue>
-              <KeyValue label="Video codec">{a.video_codec ?? "—"}</KeyValue>
-              <KeyValue label="Audio">{a.has_audio ? (a.audio_codec ?? "yes") : "none"}</KeyValue>
-              <KeyValue label={a.source_local ? "Added" : "Uploaded"}>{formatDate(a.created_at)}</KeyValue>
-              <KeyValue label={a.source_local ? "Stored" : "SHA-256"}>
-                {a.source_local ? <span className="text-muted">On your computer only</span> : <code className="break-all font-mono text-[11px] text-muted">{a.sha256}</code>}
-              </KeyValue>
-            </dl>
+            {/* Closed to start with: engine names and the file fingerprint matter when something is being checked, not every day. */}
+            <details>
+              <summary className="cursor-pointer select-none text-sm font-semibold">Technical details</summary>
+              <dl className="mt-1 divide-y divide-border">
+                <KeyValue label="Resolution">{a.width && a.height ? `${a.width}×${a.height}` : "—"}</KeyValue>
+                <KeyValue label="Frame rate">{a.fps ? `${a.fps} fps` : "—"}</KeyValue>
+                <KeyValue label="Video codec">{a.video_codec ?? "—"}</KeyValue>
+                <KeyValue label="Audio">{a.has_audio ? (a.audio_codec ?? "yes") : "none"}</KeyValue>
+                <KeyValue label={a.source_local ? "Added" : "Uploaded"}>{formatDate(a.created_at)}</KeyValue>
+                <KeyValue label={a.source_local ? "Stored" : "SHA-256"}>
+                  {a.source_local ? <span className="text-muted">On your computer only</span> : <code className="break-all font-mono text-[11px] text-muted">{a.sha256}</code>}
+                </KeyValue>
+                {transcript.data?.exists && <KeyValue label="Transcript engine">{transcript.data.engine}</KeyValue>}
+                {!!scenes.data?.length && <KeyValue label="Scene detector">{scenes.data[0]?.detector === "pyscenedetect" ? "PySceneDetect (content detector)" : "FFmpeg scene filter"}</KeyValue>}
+                {stepEngine(state.suggest?.detail) && <KeyValue label="Moment ranking">{stepEngine(state.suggest?.detail)}</KeyValue>}
+              </dl>
+            </details>
           </Panel>
         </aside>
       </div>
@@ -841,7 +848,7 @@ function TranscriptView({
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-muted">
-          {transcript.segments.length} lines · {transcript.is_imported ? "imported captions" : "speech recognition"} <span className="text-subtle">({transcript.engine})</span>
+          {transcript.segments.length} lines · {transcript.is_imported ? "imported captions" : "speech recognition"}
         </p>
         <div className="flex flex-wrap gap-2">
           {canImport && fileInput}

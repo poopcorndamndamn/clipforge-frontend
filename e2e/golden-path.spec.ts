@@ -50,7 +50,11 @@ test.describe("golden path in a real browser", () => {
 
     // transcript is real and matches the spoken words (topic words from the synthetic script)
     await page.getByRole("tab", { name: /Transcript/ }).click();
-    await expect(page.getByText(/via faster-whisper/)).toBeVisible();
+    // engine names and the fingerprint are tucked away, not gone
+    await expect(page.getByText("faster-whisper:", { exact: false })).toBeHidden();
+    await page.getByText("Technical details").click();
+    await expect(page.getByText(/^faster-whisper:/)).toBeVisible();
+    await expect(page.getByText("SHA-256")).toBeVisible();
     const transcriptText = (await page.locator("main").innerText()).toLowerCase();
     expect(transcriptText).toMatch(/interest|savings|budget|telescope|galaxy|invest|debt|retirement|star/);
     // the transcript's buttons wrap on a phone instead of pushing the page sideways
@@ -87,6 +91,15 @@ test.describe("golden path in a real browser", () => {
     // ------------------------------------------------------------ editor: captions, trim, reframe, render
     await expect(page).toHaveURL(/\/editor\//);
     await expect(page.locator("#clip-title")).toBeVisible();
+    // no editor section is cut off at the edge, on a desktop or a phone
+    const cutOff = () =>
+      page.getByRole("navigation", { name: "Editor sections" }).evaluate((nav) => [...nav.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().right > nav.getBoundingClientRect().right + 1).map((b) => b.textContent));
+    expect(await cutOff()).toEqual([]);
+    const wide = page.viewportSize()!;
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect.poll(cutOff).toEqual([]);
+
+    await page.setViewportSize(wide);
     // every platform tab points at a panel that exists, so screen readers can follow it
     await expect(page.getByRole("tab", { name: "TikTok" })).toBeAttached();
     expect((await new AxeBuilder({ page }).withRules(["aria-valid-attr-value"]).analyze()).violations).toEqual([]);

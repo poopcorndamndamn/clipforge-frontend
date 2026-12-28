@@ -41,6 +41,9 @@ test("what a new user sees when something goes wrong", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/projects");
     await expect(page.getByText("No client · 0 videos · 0 clips")).toBeVisible();
+    // the reminder to confirm the address takes one line, not a chunk of the screen
+    const strip = page.getByRole("status").filter({ hasText: "Confirm your email address" });
+    expect((await strip.boundingBox())!.height).toBeLessThanOrEqual(56);
 
     await page.route("**/api/projects**", (r) => r.abort("connectionfailed"));
     await page.reload();

@@ -635,7 +635,7 @@ function ClipEditor({ id }: { id: string }) {
             </div>
           </InspectorSection>
 
-          <div id="insp-styles" className="scroll-mt-16">
+          <div id="insp-styles" className="scroll-mt-36 xl:scroll-mt-16">
             <fieldset className="min-w-0" disabled={!canEdit}>
               <StylePresetsPanelM key={clip.id} clip={clip} onClipChange={adoptStyle} onBulkStyled={dropCardLook} saveFirst={saveNow} mediaId={clip.asset_id} />
             </fieldset>
@@ -776,7 +776,7 @@ function ClipEditor({ id }: { id: string }) {
             </div>
           </InspectorSection>
 
-          <div id="insp-hit" className="scroll-mt-16 space-y-4">
+          <div id="insp-hit" className="scroll-mt-36 xl:scroll-mt-16 space-y-4">
             {clip.viral && <ScoreCardM clip={clip} onClipChange={adopt} />}
             <ReviseBox clip={clip} onChanged={adopt} />
             <PolishPanelM clip={clip} onChanged={adopt} />
@@ -784,7 +784,7 @@ function ClipEditor({ id }: { id: string }) {
             <CoverMaker clip={clip} />
           </div>
 
-          <div id="insp-extras" className="scroll-mt-16">
+          <div id="insp-extras" className="scroll-mt-36 xl:scroll-mt-16">
             <ExtrasPanelM clip={clip} onChanged={adopt} />
           </div>
 
@@ -1015,14 +1015,15 @@ function InspectorRail({ onJump }: { onJump: (id: string) => void }) {
   }, []);
   return (
     <nav ref={ref} aria-label="Editor sections" className="sticky top-14 z-10 -mx-1 bg-background/95 px-1 py-1 xl:top-0">
-      <div className="flex gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1">
+      {/* Wraps rather than scrolls: a section cut off at the edge looks like it is not there. */}
+      <div className="flex flex-wrap gap-0.5 rounded-[18px] border border-border bg-surface p-1">
         {SECTIONS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             onClick={() => onJump(id)}
             aria-current={current === id ? "true" : undefined}
-            className={cn("shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-colors", current === id ? "bg-foreground text-background" : "text-muted hover:text-foreground")}
+            className={cn("grow rounded-full px-2 py-1.5 text-[12.5px] transition-colors", current === id ? "bg-foreground text-background" : "text-muted hover:text-foreground")}
           >
             {label}
           </button>
@@ -1034,7 +1035,7 @@ function InspectorRail({ onJump }: { onJump: (id: string) => void }) {
 
 function InspectorSection({ id, index, title, icon, children }: { id: string; index: string; title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Panel id={`insp-${id}`} className="scroll-mt-16 p-5">
+    <Panel id={`insp-${id}`} className="scroll-mt-36 xl:scroll-mt-16 p-5">
       <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] [&_svg]:size-4 [&_svg]:text-accent">
         <span className="timecode text-[11px] font-normal text-subtle">{index}</span>
         {icon}
