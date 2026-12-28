@@ -1,6 +1,9 @@
-import { CheckCircle2, Download, Loader2 } from "lucide-react";
+"use client";
+
+import { CheckCircle2, Download, Loader2, ShieldAlert } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { HELPER_DOWNLOAD_URL } from "@/lib/local/helper";
+import { HELPER_DOWNLOAD_URL, watchLocalAccess } from "@/lib/local/helper";
 import { cn } from "@/lib/utils";
 
 const NAME = "font-medium text-foreground";
@@ -17,7 +20,7 @@ export function HelperInstallSteps({ className }: { className?: string }) {
         <span className={NAME}>Run anyway</span>.
       </li>
       <li>
-        Wait a few minutes until the window says <span className={NAME}>Done</span>. If Windows asks for permission, click <span className={NAME}>Yes</span>. If your browser asks to let this site reach devices on your network,
+        Wait a few minutes until the window says <span className={NAME}>Done</span>. If your browser asks to let this site reach devices on your network,
         click <span className={NAME}>Allow</span>.
       </li>
     </ol>
@@ -26,6 +29,9 @@ export function HelperInstallSteps({ className }: { className?: string }) {
 
 /** The download button, the steps and the line that says whether the helper has shown up yet. */
 export function HelperInstall({ status, foundMessage, onDownload }: { status: "idle" | "waiting" | "found"; foundMessage: string; onDownload: () => void }) {
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => watchLocalAccess(setBlocked), []);
+  const showBlocked = blocked && status !== "found";
   return (
     <div>
       {status !== "found" && (
@@ -39,8 +45,15 @@ export function HelperInstall({ status, foundMessage, onDownload }: { status: "i
         </>
       )}
       {/* Always in the page, so screen readers hear the text when it changes. */}
-      <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-left text-[12.5px] leading-relaxed", status === "waiting" && "mt-3 text-muted", status === "found" && "mt-2 text-foreground")}>
-        {status === "waiting" && (
+      <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-left text-[12.5px] leading-relaxed", status === "waiting" && "mt-3 text-muted", showBlocked && "mt-3 text-warning", status === "found" && "mt-2 text-foreground")}>
+        {showBlocked && (
+          <>
+            <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            Your browser is blocking this site from reaching the helper, even if it is installed. Click the icon at the left of the address bar, open Site settings, set &quot;Apps on device&quot; or
+            &quot;Local network access&quot; to Allow, then reload this page.
+          </>
+        )}
+        {status === "waiting" && !blocked && (
           <>
             <Loader2 aria-hidden className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" />
             Waiting for the helper. Checking every few seconds, so keep this page open.

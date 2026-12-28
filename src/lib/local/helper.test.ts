@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HELPER_URL, HelperError, canInstallHelper, downloadWithHelper, forgetHelperCheck, helperAvailable } from "./helper";
+import { HELPER_URL, HelperError, canInstallHelper, downloadWithHelper, forgetHelperCheck, helperAvailable, watchLocalAccess } from "./helper";
 
 type Reply = { status?: number; body?: unknown; blob?: Blob; stream?: Uint8Array[]; breakStreamAfter?: number } | Error;
 const YT = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
@@ -189,5 +189,61 @@ describe("canInstallHelper", () => {
     expect(canInstallHelper("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari")).toBe(false);
     expect(canInstallHelper("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari")).toBe(false);
     expect(canInstallHelper("")).toBe(false);
+  });
+});
+
+describe("watchLocalAccess", () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** A browser that knows only `knownName`, and a way to change what the person has chosen for it. */
+  function browser(knownName: string, state: PermissionState) {
+    const permission = Object.assign(new EventTarget(), { state });
+    vi.stubGlobal("navigator", {
+      permissions: {
+        query: vi.fn(async ({ name }: { name: string }) => {
+          if (name !== knownName) throw new TypeError(`unknown permission ${name}`);
+          return permission;
+        }),
+      },
+    });
+    return (next: PermissionState) => {
+      permission.state = next;
+      permission.dispatchEvent(new Event("change"));
+    };
+  }
+
+  it.each(["loopback-network", "local-network-access"])("reports a refusal under the name %s, and when it is lifted", async (name) => {
+    const change = browser(name, "denied");
+    const seen: boolean[] = [];
+    watchLocalAccess((blocked) => seen.push(blocked));
+    await settle();
+    change("granted");
+    expect(seen).toEqual([true, false]);
+  });
+
+  it("is not blocked while the browser has not asked yet", async () => {
+    browser("loopback-network", "prompt");
+    const seen: boolean[] = [];
+    watchLocalAccess((blocked) => seen.push(blocked));
+    await settle();
+    expect(seen).toEqual([false]);
+  });
+
+  it("says nothing in a browser without the permission", async () => {
+    browser("something-else", "denied");
+    const seen: boolean[] = [];
+    watchLocalAccess((blocked) => seen.push(blocked));
+    await settle();
+    expect(seen).toEqual([]);
+  });
+
+  it("says nothing after it is stopped", async () => {
+    const change = browser("loopback-network", "denied");
+    const seen: boolean[] = [];
+    const stop = watchLocalAccess((blocked) => seen.push(blocked));
+    await settle();
+    stop();
+    change("granted");
+    expect(seen).toEqual([true]);
   });
 });

@@ -46,7 +46,7 @@ const SECTIONS = [
     items: [
       "Downloads happen one at a time per computer, over that computer's own connection — fine for normal use, just not built for heavy concurrent traffic.",
       "Setup takes a few minutes, longer if something has to be downloaded first.",
-      "It needs Python, Node.js and ffmpeg; the installer adds whichever of these you're missing automatically (via winget on Windows).",
+      "Nothing has to be installed first: it downloads about 85 MB into its own folder and needs no administrator rights.",
       "Windows 10 and 11 only, for now.",
     ],
   },
@@ -102,7 +102,7 @@ export default function LocalHelperPage() {
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
           Double-click <code className="rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">Uninstall Hilitr YouTube Helper.cmd</code>. It is in the downloaded zip, and in the helper&apos;s own folder: press Win+R, paste{" "}
           <code className="break-all rounded bg-surface-2 px-1.5 py-0.5 text-[12px]">%LOCALAPPDATA%\Hilitr\youtube-helper</code> and press Enter. It stops the helper, stops it starting with Windows and deletes that folder, including any videos the helper still keeps there.
-          Python, Node.js, ffmpeg and yt-dlp stay installed, because other programs may use them. Remove them from Windows Settings if you don&apos;t want them.
+          Everything the helper downloaded is inside that folder, so nothing is left behind.
         </p>
       </section>
       <div className="mt-10 flex flex-wrap gap-3">

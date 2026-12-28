@@ -82,6 +82,38 @@ export async function helperAvailable(opts: { fresh?: boolean } = {}): Promise<b
   return ok;
 }
 
+/**
+ * Calls `onChange` with whether this browser refuses to let the page reach programs on this computer, now and whenever that
+ * setting changes. A refused page gets the same "no answer" as a missing helper, so the two have to be told apart here.
+ * Returns a function that stops watching.
+ */
+export function watchLocalAccess(onChange: (blocked: boolean) => void): () => void {
+  let stopped = false;
+  let permission: PermissionStatus | null = null;
+  const report = () => {
+    if (!stopped && permission) onChange(permission.state === "denied");
+  };
+  void (async () => {
+    // Newer Chromium browsers use the first name, older ones the second; other browsers know neither and block nothing.
+    for (const name of ["loopback-network", "local-network-access"]) {
+      try {
+        const found = await navigator.permissions.query({ name: name as PermissionName });
+        if (stopped) return;
+        permission = found;
+        permission.addEventListener("change", report);
+        report();
+        return;
+      } catch {
+        continue; // this browser does not know the permission by this name
+      }
+    }
+  })();
+  return () => {
+    stopped = true;
+    permission?.removeEventListener("change", report);
+  };
+}
+
 const cancelled = () => new DOMException("Cancelled", "AbortError");
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {

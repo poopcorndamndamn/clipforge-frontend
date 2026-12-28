@@ -83,3 +83,25 @@ test("the box also notices a helper installed without using its Download button,
   expect(helper.asked, "no download started without the person asking").toEqual([]);
   expect(imports).toEqual([]);
 });
+
+test("a browser that blocks local programs says so, instead of only offering the install again", async ({ page }) => {
+  // Plays a person who answered "Block" when the browser asked whether this site may reach programs on their computer.
+  await page.addInitScript(() => {
+    const real = navigator.permissions.query.bind(navigator.permissions);
+    const refused = Object.assign(new EventTarget(), { state: "denied" }) as unknown as PermissionStatus;
+    navigator.permissions.query = (wanted) => (String(wanted.name) === "loopback-network" ? Promise.resolve(refused) : real(wanted));
+  });
+  await fakeHelper(page);
+  await signIn(page, "Helper blocked");
+  await page.goto("/dashboard");
+  await page.waitForLoadState("networkidle");
+
+  await paste(page, LINK);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Your browser is blocking this site from reaching the helper")).toBeVisible();
+  await dialog.getByRole("link", { name: "Download the helper" }).click();
+  await expect(dialog.getByText("Waiting for the helper")).toHaveCount(0);
+  await dialog.screenshot({ path: test.info().outputPath("blocked.png") });
+  await test.info().attach("blocked", { path: test.info().outputPath("blocked.png"), contentType: "image/png" });
+  if (process.env.CF_E2E_DIR) await dialog.screenshot({ path: `${process.env.CF_E2E_DIR}/blocked.png` });
+});

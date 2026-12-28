@@ -1,5 +1,5 @@
 # Removes the Hilitr YouTube helper for the current Windows user: the Startup entry, the running helper and its folder.
-# Python, Node.js, ffmpeg and yt-dlp stay installed, because other programs may use them.
+# The folder also holds the helper's private copies of Python, Node.js, yt-dlp and ffmpeg.
 
 $ErrorActionPreference = "Stop"
 $Here = $PSScriptRoot
@@ -57,8 +57,6 @@ function Invoke-Uninstall {
 
     Write-Host ""
     Write-Host "Done. The Hilitr YouTube Helper is removed." -ForegroundColor Green
-    Write-Host "Python, Node.js, ffmpeg and yt-dlp are still installed, because other programs may use them."
-    Write-Host "Remove them from Windows Settings if you do not want them."
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $Here "helper-common.ps1"))) {

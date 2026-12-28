@@ -20,9 +20,10 @@ What it does, and does not do:
   - No account, password or server secret is involved anywhere in this.
 
 What you need:
-  Windows 10 or 11 and an internet connection. The installer looks for
-  Python 3.11 or newer, Node.js 22 or newer and ffmpeg, and installs
-  what is missing (using winget, Windows' own package installer).
+  Windows 10 or 11 (64-bit), an internet connection and about 300 MB of free
+  space. Nothing has to be installed first. The installer downloads its own
+  copies of Python, Node.js, yt-dlp and ffmpeg (about 85 MB) into the helper's
+  folder. It needs no administrator rights and changes nothing else.
 
 To install:
   1. Right-click the downloaded ZIP and choose "Extract All". Running the
@@ -33,9 +34,7 @@ To install:
      because this isn't a signed, store-distributed app. Click "More info",
      then "Run anyway". This is normal and expected for a small free tool
      like this one -- the source code in this folder is all it runs.
-  4. Wait. It usually takes a few minutes, longer if Python, Node.js or
-     ffmpeg have to be downloaded. Windows may ask for permission while
-     installing them: click Yes.
+  4. Wait. It usually takes a few minutes, longer on a slow connection.
   5. When it says "Done", the helper is running and will start by itself
      each time you log in. You can then delete the ZIP and the folder.
      If it says "NOT INSTALLED", it also says why and what to do.
@@ -51,9 +50,7 @@ To update:
 To uninstall:
   Run "Uninstall Hilitr YouTube Helper.cmd", from the extracted folder or
   from the helper folder above. It removes the start-at-login entry, stops
-  the helper and deletes the helper folder, including any videos the helper
-  still keeps there.
-  Python, Node.js, ffmpeg and yt-dlp stay installed, because other programs
-  may use them. Remove them from Windows Settings if you don't want them.
+  the helper and deletes the helper folder, including its copies of Python,
+  Node.js, yt-dlp and ffmpeg and any videos it still keeps there.
 
 More detail: https://clipforge-frontend-woad.vercel.app/local-helper
