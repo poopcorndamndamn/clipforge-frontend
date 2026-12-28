@@ -83,7 +83,8 @@ export default function MediaDetailPage() {
   const source = useVideoSource(asset.data);
   const localTask = work.tasks.find((t) => t.id === `analyze:${id}`);
   const transcript = useApiQuery<Transcript>(["transcript", id], ready ? `/media/${id}/transcript` : null, { refetchInterval: processing ? 3000 : false });
-  const scenes = useApiQuery<Scene[]>(["scenes", id], ready ? `/media/${id}/scenes` : null, { refetchInterval: processing ? 3000 : false });
+  // Only a server job adds scene cuts while it runs. An analysis on this computer saves none until it ends, when they are fetched once (above).
+  const scenes = useApiQuery<Scene[]>(["scenes", id], ready ? `/media/${id}/scenes` : null, { refetchInterval: busyJob(jobs.data) ? 3000 : false });
   const moments = useApiQuery<Clip[]>(["clips", "asset", id], `/clips?asset_id=${id}`, { refetchInterval: processing ? 3000 : false });
   const engines = useApiQuery<Engines>(["engines"], "/engines");
   // The ZIP holds only clips that are already rendered, so the link appears once one of this video's clips has a finished export.

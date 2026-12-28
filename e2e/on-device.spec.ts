@@ -29,6 +29,9 @@ test.describe("on-device processing in a real browser", () => {
       expect(response.ok(), `Missing /vendor/${asset} (HTTP ${response.status()}). Run node scripts/vendor-local-ai.mjs.`).toBe(true);
     }
     await registerViaUI(page, { name: "Dev Ice" });
+    // An analysis on this computer changes no scene cuts on the server, so the page must not keep asking for them.
+    let sceneRequests = 0;
+    page.on("request", (r) => void (/\/api\/media\/[^/]+\/scenes$/.test(new URL(r.url()).pathname) && sceneRequests++));
 
     const canEncode = await page.evaluate(async () => {
       if (typeof VideoEncoder === "undefined") return false;
@@ -107,5 +110,6 @@ test.describe("on-device processing in a real browser", () => {
     const dl = await page.request.get(`/api/exports/${ex[0]!.id}/download`);
     expect(dl.status()).toBe(409);
     expect((await request.get(`/api/exports/${ex[0]!.id}`)).status()).toBe(401);
+    expect(sceneRequests, "the scene list is asked for on page loads and once at the end, not every few seconds").toBeLessThanOrEqual(6);
   });
 });
