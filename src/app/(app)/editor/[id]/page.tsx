@@ -29,7 +29,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field } from "@/components/ui/form";
 import { Input } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip } from "@/components/ui/menus";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, isNotFound } from "@/lib/api";
 import { blockingReason, detectCaps, type DeviceCaps } from "@/lib/local/capabilities";
 import { useVideoSource } from "@/lib/local/use-video-source";
 import { useLocalWork } from "@/lib/local/work";
@@ -94,7 +94,7 @@ function ClipEditor({ id }: { id: string }) {
   const exportsQ = useApiQuery<Export[]>(["exports", "clip", id], `/exports?clip_id=${id}`, {
     refetchInterval: (q) => (q.state.data?.some((e) => e.status === "queued" || e.status === "rendering") ? 1200 : false),
   });
-  useCrumb(clip?.title);
+  useCrumb(isNotFound(clipQ.error) ? "Not found" : clip?.title);
 
   const asset = assetQ.data;
   const canEdit = true;
@@ -354,7 +354,7 @@ function ClipEditor({ id }: { id: string }) {
   const removeExport = useApiMutation<string>((exportId) => api.del(`/exports/${exportId}`), { invalidate: [["exports"]] });
   const liveRender = work.tasks.some((t) => t.kind === "render" && t.href === `/editor/${id}` && t.stage !== "done" && t.stage !== "error");
 
-  if (clipQ.error) return <ErrorState error={clipQ.error} onRetry={clipQ.refetch} title="Clip unavailable" />;
+  if (clipQ.error) return <ErrorState error={clipQ.error} onRetry={clipQ.refetch} title="Clip unavailable" back={{ href: "/editor", label: "Back to your clips" }} />;
   if (!clip || !draft || !asset) return <PageSkeleton />;
   const duration = asset.duration_s ?? 1;
   const clipLen = draft.end_s - draft.start_s;

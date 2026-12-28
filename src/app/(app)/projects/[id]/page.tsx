@@ -14,7 +14,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/menus";
-import { api } from "@/lib/api";
+import { api, isNotFound } from "@/lib/api";
 import { EXPORT_STATUS, PROJECT_STATUS } from "@/lib/constants";
 import { forgetSource } from "@/lib/local/source";
 import { useApiMutation, useApiQuery } from "@/lib/session";
@@ -32,7 +32,7 @@ export default function ProjectDetailPage() {
   const clips = useApiQuery<Clip[]>(["clips", "project", id], `/clips?project_id=${id}`);
   const exports_ = useApiQuery<Export[]>(["exports", "project", id], `/exports?project_id=${id}`);
   const activity = useApiQuery<ActivityItem[]>(["activity", id], `/projects/${id}/activity`);
-  useCrumb(project.data?.name);
+  useCrumb(isNotFound(project.error) ? "Not found" : project.data?.name);
 
   const setStatus = useApiMutation<string, Project>((status) => api.patch(`/projects/${id}`, { status }), { success: "Project updated" });
   // The media list is paged, so every page is read before the delete: no video's kept copy on this device is left behind.
@@ -57,7 +57,7 @@ export default function ProjectDetailPage() {
     },
   );
 
-  if (project.error) return <ErrorState error={project.error} onRetry={project.refetch} title="Project unavailable" />;
+  if (project.error) return <ErrorState error={project.error} onRetry={project.refetch} title="Project unavailable" back={{ href: "/projects", label: "Back to projects" }} />;
   if (!project.data) return <PageSkeleton />;
   const p = project.data;
 

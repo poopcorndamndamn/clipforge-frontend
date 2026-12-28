@@ -15,7 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/controls";
 import { PROJECT_STATUS } from "@/lib/constants";
 import { useApiQuery } from "@/lib/session";
 import type { Project } from "@/lib/types";
-import { formatDate, relativeTime } from "@/lib/utils";
+import { formatDate, pluralize, relativeTime } from "@/lib/utils";
 
 export default function ProjectsPage() {
   const router = useRouter();
@@ -113,11 +113,13 @@ export default function ProjectsPage() {
                       <span className="block truncate text-xs text-muted">{p.description || "No description"}</span>
                     </span>
                   </span>
-                  <span className="truncate text-[13px] text-muted">{p.client_name || "—"}</span>
-                  <span className="tabular text-[13px]">{p.asset_count}</span>
-                  <span className="tabular text-[13px]">
-                    {p.clip_count}
+                  {/* On a phone there is no header row, so the counts are written out in words. */}
+                  <span className="truncate text-[13px] text-muted md:hidden">
+                    {p.client_name || "No client"} · {pluralize(p.asset_count, "video")} · {pluralize(p.clip_count, "clip")}
                   </span>
+                  <span className="hidden truncate text-[13px] text-muted md:block">{p.client_name || "—"}</span>
+                  <span className="tabular hidden text-[13px] md:block">{p.asset_count}</span>
+                  <span className="tabular hidden text-[13px] md:block">{p.clip_count}</span>
                   <span>
                     <StatusBadge map={PROJECT_STATUS} value={p.status} />
                   </span>

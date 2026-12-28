@@ -37,7 +37,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/contro
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menus";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, isNotFound } from "@/lib/api";
 import { assetTitle } from "@/lib/import-link";
 import { probeSource } from "@/lib/local/probe";
 import { forgetSource } from "@/lib/local/source";
@@ -94,7 +94,7 @@ export default function MediaDetailPage() {
     refetchInterval: (q) => (q.state.data?.some((x) => x.asset_id === id && (x.status === "queued" || x.status === "rendering")) ? 3000 : false),
   });
   const hasRendered = (projectExports.data ?? []).some((x) => x.asset_id === id && x.status === "ready" && !x.local);
-  useCrumb(asset.data && assetTitle(asset.data));
+  useCrumb(isNotFound(asset.error) ? "Not found" : asset.data && assetTitle(asset.data));
 
   const run = useApiMutation<{ steps?: string[]; force?: boolean }, Job>((b) => api.post(`/media/${id}/process`, b), { success: "Processing started", invalidate: [["jobs"], ["media"]] });
   const accept = useApiMutation<string, Clip>((cid) => api.post(`/clips/${cid}/accept`), { onSuccess: (c) => router.push(`/editor/${c.id}`), invalidate: [["clips"]] });
@@ -170,7 +170,7 @@ export default function MediaDetailPage() {
     { success: "Transcript imported", invalidate: [["transcript"], ["media"]] },
   );
 
-  if (asset.error) return <ErrorState error={asset.error} onRetry={asset.refetch} title="Media unavailable" />;
+  if (asset.error) return <ErrorState error={asset.error} onRetry={asset.refetch} title="Media unavailable" back={{ href: "/media", label: "Back to the media library" }} />;
   if (!asset.data) return <PageSkeleton />;
   const a = asset.data;
 
@@ -809,7 +809,7 @@ function TranscriptView({
   const saveMutate = save.mutate;
   const saveLine = useCallback((id: string, value: string) => value.trim() && saveMutate({ id, text: value.trim() }), [saveMutate]);
   const fileInput = (
-    <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:bg-surface-3", importing && "pointer-events-none opacity-50")}>
+    <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:bg-surface-3", importing && "pointer-events-none opacity-50")}>
       <Upload className="size-4" /> Import SRT / VTT
       <input type="file" accept=".srt,.vtt" className="sr-only" onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
     </label>
@@ -843,7 +843,7 @@ function TranscriptView({
         <p className="text-[13px] text-muted">
           {transcript.segments.length} lines · {transcript.is_imported ? "imported captions" : "speech recognition"} <span className="text-subtle">({transcript.engine})</span>
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canImport && fileInput}
           {(["srt", "vtt", "txt"] as const).map((ext) => (
             <Button key={ext} asChild variant="secondary" size="sm">

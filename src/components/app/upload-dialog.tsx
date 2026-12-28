@@ -103,6 +103,12 @@ export function UploadDialog({ open, onOpenChange, projectId, initialLink }: { o
     }
   };
 
+  // The error box sits under a long form; without this a refused file looks like nothing happened.
+  const errorBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    errorBox.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
+
   const [link, setLink] = useState("");
   const [linkBusy, setLinkBusy] = useState(false);
   const [linkProgress, setLinkProgress] = useState<{ fraction: number; message: string } | null>(null);
@@ -397,6 +403,10 @@ export function UploadDialog({ open, onOpenChange, projectId, initialLink }: { o
                       Cancel download
                     </Button>
                   </div>
+                ) : link.trim() && !detected ? (
+                  <p role="status" className="mt-1 text-[11.5px] text-warning">
+                    That is not a link to one YouTube or Google Drive video.
+                  </p>
                 ) : (
                   <p className="mt-1 text-[11.5px] text-subtle">
                     {onDeviceLink
@@ -595,7 +605,7 @@ export function UploadDialog({ open, onOpenChange, projectId, initialLink }: { o
                 </p>
               )}
               {error && (
-                <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
+                <div ref={errorBox} role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
                   {error}
                 </div>
               )}

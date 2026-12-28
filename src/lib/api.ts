@@ -65,7 +65,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, "network_error", "Can't reach the server. Check that the API is running and try again.");
+    throw new ApiError(0, "network_error", "Can't reach the server. Check your internet connection and try again.");
   }
   return parse<T>(res, path, method);
 }
@@ -107,6 +107,9 @@ export const api = {
     });
   },
 };
+
+/** The thing asked for does not exist (or is not this account's), so asking again cannot help. */
+export const isNotFound = (e: unknown): boolean => e instanceof ApiError && e.status === 404;
 
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message;

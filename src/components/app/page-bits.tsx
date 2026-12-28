@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangle, RefreshCw, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeft, RefreshCw, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { cn } from "@/lib/utils";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, isNotFound } from "@/lib/api";
 import { createContext, useContext, useEffect, useState } from "react";
 
 /* ---------------------------------------------------------------- breadcrumb override */
@@ -88,16 +89,26 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ error, onRetry, title = "Couldn't load this", className }: { error: unknown; onRetry?: () => void; title?: string; className?: string }) {
+/** `back` is offered instead of "Try again" when the thing does not exist: retrying a 404 can only fail again. */
+export function ErrorState({ error, onRetry, title = "Couldn't load this", className, back }: { error: unknown; onRetry?: () => void; title?: string; className?: string; back?: { href: string; label: string } }) {
+  const gone = !!back && isNotFound(error);
   return (
     <div role="alert" className={cn("flex flex-col items-center rounded-2xl border border-danger/25 bg-danger/5 px-6 py-12 text-center", className)}>
       <AlertTriangle className="mb-3 size-6 text-danger" />
       <h3 className="text-[15px] font-medium">{title}</h3>
       <p className="mt-1 max-w-md text-[13px] text-muted">{errorMessage(error)}</p>
-      {onRetry && (
-        <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
-          <RefreshCw /> Try again
+      {gone ? (
+        <Button asChild variant="secondary" size="sm" className="mt-4">
+          <Link href={back.href}>
+            <ArrowLeft /> {back.label}
+          </Link>
         </Button>
+      ) : (
+        onRetry && (
+          <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
+            <RefreshCw /> Try again
+          </Button>
+        )
       )}
     </div>
   );

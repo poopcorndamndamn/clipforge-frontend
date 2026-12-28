@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -52,6 +53,11 @@ test.describe("golden path in a real browser", () => {
     await expect(page.getByText(/via faster-whisper/)).toBeVisible();
     const transcriptText = (await page.locator("main").innerText()).toLowerCase();
     expect(transcriptText).toMatch(/interest|savings|budget|telescope|galaxy|invest|debt|retirement|star/);
+    // the transcript's buttons wrap on a phone instead of pushing the page sideways
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+    await page.setViewportSize(desktop);
 
     // ------------------------------------------------------------ AI moments with reasons
     await page.getByRole("tab", { name: /Suggested moments/ }).click();
@@ -81,6 +87,9 @@ test.describe("golden path in a real browser", () => {
     // ------------------------------------------------------------ editor: captions, trim, reframe, render
     await expect(page).toHaveURL(/\/editor\//);
     await expect(page.locator("#clip-title")).toBeVisible();
+    // every platform tab points at a panel that exists, so screen readers can follow it
+    await expect(page.getByRole("tab", { name: "TikTok" })).toBeAttached();
+    expect((await new AxeBuilder({ page }).withRules(["aria-valid-attr-value"]).analyze()).violations).toEqual([]);
     await expect(page.getByRole("heading", { name: /^Subtitles\s*Auto/ })).toBeVisible();
     const first = page.getByLabel("Caption text 1", { exact: true });
     await expect(first).toBeVisible();
