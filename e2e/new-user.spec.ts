@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { registerViaUI } from "./helpers";
 
-test.describe("what a new user sees when something goes wrong", () => {
-  test("a missing project, video or clip offers a way back, not a pointless retry", async ({ page }) => {
-    await registerViaUI(page);
+// One account for all of it: the server allows only ten sign-ups an hour from one address, and the other specs need theirs.
+test("what a new user sees when something goes wrong", async ({ page }) => {
+  await registerViaUI(page);
+  const made = await page.request.post("/api/projects", { data: { name: "First" } });
+  const project = ((await made.json()) as { id: string }).id;
+
+  await test.step("a missing project, video or clip offers a way back, not a pointless retry", async () => {
     for (const [url, title, back, list] of [
       ["/projects/does-not-exist", "Project unavailable", "Back to projects", /\/projects$/],
       ["/media/does-not-exist", "Media unavailable", "Back to the media library", /\/media$/],
@@ -18,10 +22,8 @@ test.describe("what a new user sees when something goes wrong", () => {
     }
   });
 
-  test("the upload box explains a bad link and shows a wrong-file error where it can be seen", async ({ page }) => {
-    await registerViaUI(page);
-    const made = await page.request.post("/api/projects", { data: { name: "First" } });
-    await page.goto(`/projects/${((await made.json()) as { id: string }).id}`);
+  await test.step("the upload box explains a bad link and shows a wrong-file error where it can be seen", async () => {
+    await page.goto(`/projects/${project}`);
     await page.getByRole("button", { name: "Upload video" }).first().click();
     const link = page.getByLabel("Paste a YouTube or Google Drive link");
     await link.fill("my holiday video");
@@ -35,9 +37,7 @@ test.describe("what a new user sees when something goes wrong", () => {
     await expect(page.getByRole("alert").filter({ hasText: "Unsupported file type .txt" })).toBeInViewport();
   });
 
-  test("the project list says what its numbers are on a phone, and a lost connection is explained plainly", async ({ page }) => {
-    await registerViaUI(page);
-    await page.request.post("/api/projects", { data: { name: "First" } });
+  await test.step("the project list says what its numbers are on a phone, and a lost connection is explained plainly", async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/projects");
     await expect(page.getByText("No client · 0 videos · 0 clips")).toBeVisible();
