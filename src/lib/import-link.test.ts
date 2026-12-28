@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalYoutubeUrl, detectImportLink } from "./import-link";
+import { assetTitle, canonicalYoutubeUrl, detectImportLink, isPlaceholderTitle } from "./import-link";
 
 const DRIVE_ID = "1aBcDeFgHiJkLmNoPqRsTuVwXyZ_0123456";
 
@@ -70,5 +70,21 @@ describe("canonicalYoutubeUrl", () => {
     "https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ_0123456/view",
   ])("refuses %s", (text) => {
     expect(canonicalYoutubeUrl(text)).toBeNull();
+  });
+});
+
+describe("the name of a link import", () => {
+  const failed = (title: string) => ({ title, status: "failed" as const, pipeline_state: { import: { status: "failed" } } });
+
+  it("never says Importing once the import has failed, whether the server renamed it or not", () => {
+    expect(assetTitle(failed("Importing from YouTube…"))).toBe("Import from YouTube failed");
+    expect(assetTitle(failed("Import from YouTube failed"))).toBe("Import from YouTube failed");
+    expect(assetTitle(failed("My interview"))).toBe("My interview");
+  });
+
+  it("knows a made-up name from one the person typed", () => {
+    expect(isPlaceholderTitle("Importing from Google Drive…")).toBe(true);
+    expect(isPlaceholderTitle("Import from YouTube failed")).toBe(true);
+    expect(isPlaceholderTitle("My interview")).toBe(false);
   });
 });

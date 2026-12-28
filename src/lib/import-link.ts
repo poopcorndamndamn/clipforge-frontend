@@ -61,9 +61,12 @@ export function canonicalYoutubeUrl(link: string): string | null {
 
 /** The server names a link import "Importing from YouTube…" (or Google Drive) until the file has arrived. */
 const PLACEHOLDER_TITLE = /^Importing from (.+?)…$/;
+/** What that name becomes when the import fails. */
+const FAILED_TITLE = /^Import from .+ failed$/;
 
+/** True for a name the server made up, which is not worth carrying over to another attempt. */
 export function isPlaceholderTitle(title: string): boolean {
-  return PLACEHOLDER_TITLE.test(title);
+  return PLACEHOLDER_TITLE.test(title) || FAILED_TITLE.test(title);
 }
 
 /** The title to show for a video: a failed link import keeps its placeholder name, so say that the import failed instead. */
