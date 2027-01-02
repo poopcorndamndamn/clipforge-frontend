@@ -7,7 +7,7 @@
 // It DELETES the app screens from the working copy before building, so it only runs on GitHub's throw-away build machine
 // (GITHUB_ACTIONS=true) or in a scratch copy you made on purpose (PAGES_BUILD_IN_COPY=1). Never run it in your real checkout.
 //
-// Settings (environment): PAGES_BASE_PATH   sub-path of the site, e.g. /clipforge-frontend (empty for a user/organisation page)
+// Settings (environment): PAGES_BASE_PATH   sub-path of the site, e.g. /hilitr-web (empty for a user/organisation page)
 //                         PAGES_SITE_URL    full public address, used in the sitemap
 //                         PAGES_CONTACT_EMAIL  public contact address shown on the contact page (optional)
 //                         PAGES_COMPANY     name shown on the legal pages (optional)
