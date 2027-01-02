@@ -154,35 +154,38 @@ export function PostPackPanel({ clip }: { clip: Clip }) {
                 </TabsTrigger>
               ))}
             </TabsList>
-            <TabsContent value={platform} className="pt-0">
-              <Textarea value={text} rows={6} onChange={(e) => setEdited((m) => ({ ...m, [platform]: e.target.value }))} aria-label={`${p?.label ?? "Platform"} caption`} className="text-[13px]" />
-              <div className="mt-1.5 flex items-center justify-between text-xs">
-                <Badge tone={p && text.length > p.limit ? "danger" : "neutral"}>
-                  {text.length}/{p?.limit}
-                </Badge>
-                <span className="flex gap-1">
-                  <Button variant="ghost" size="sm" onClick={copy}>
-                    <Copy /> Copy
-                  </Button>
-                  {p && openUrl && (
-                    <Button asChild variant="secondary" size="sm">
-                      <a href={openUrl} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink /> Open {p.label.split(" ")[0]}
-                      </a>
+            {/* One panel per tab, so every tab points at something real. Only the chosen one is filled in. */}
+            {Object.keys(pack.data.platforms).map((key) => (
+              <TabsContent key={key} value={key} className="pt-0">
+                <Textarea value={text} rows={6} onChange={(e) => setEdited((m) => ({ ...m, [platform]: e.target.value }))} aria-label={`${p?.label ?? "Platform"} caption`} className="text-[13px]" />
+                <div className="mt-1.5 flex items-center justify-between text-xs">
+                  <Badge tone={p && text.length > p.limit ? "danger" : "neutral"}>
+                    {text.length}/{p?.limit}
+                  </Badge>
+                  <span className="flex gap-1">
+                    <Button variant="ghost" size="sm" onClick={copy}>
+                      <Copy /> Copy
                     </Button>
-                  )}
-                </span>
-              </div>
-              <div className="mt-4 flex items-end gap-2 border-t border-border pt-3">
-                <label className="flex-1 text-xs text-muted">
-                  Remind me to post on {p?.label}
-                  <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="mt-1 h-9 w-full rounded-md border border-border bg-surface-2 px-2 text-[13px] text-foreground" />
-                </label>
-                <Button variant="primary" size="sm" loading={plan.isPending} disabled={!when} onClick={() => plan.mutate()}>
-                  Plan it
-                </Button>
-              </div>
-            </TabsContent>
+                    {p && openUrl && (
+                      <Button asChild variant="secondary" size="sm">
+                        <a href={openUrl} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink /> Open {p.label.split(" ")[0]}
+                        </a>
+                      </Button>
+                    )}
+                  </span>
+                </div>
+                <div className="mt-4 flex items-end gap-2 border-t border-border pt-3">
+                  <label className="flex-1 text-xs text-muted">
+                    Remind me to post on {p?.label}
+                    <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="mt-1 h-9 w-full rounded-md border border-border bg-surface-2 px-2 text-[13px] text-foreground" />
+                  </label>
+                  <Button variant="primary" size="sm" loading={plan.isPending} disabled={!when} onClick={() => plan.mutate()}>
+                    Plan it
+                  </Button>
+                </div>
+              </TabsContent>
+            ))}
           </Tabs>
         </>
       )}

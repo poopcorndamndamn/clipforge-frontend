@@ -635,7 +635,7 @@ function ClipEditor({ id }: { id: string }) {
             </div>
           </InspectorSection>
 
-          <div id="insp-styles" className="scroll-mt-36 xl:scroll-mt-16">
+          <div id="insp-styles" className="scroll-mt-16">
             <fieldset className="min-w-0" disabled={!canEdit}>
               <StylePresetsPanelM key={clip.id} clip={clip} onClipChange={adoptStyle} onBulkStyled={dropCardLook} saveFirst={saveNow} mediaId={clip.asset_id} />
             </fieldset>
@@ -776,7 +776,7 @@ function ClipEditor({ id }: { id: string }) {
             </div>
           </InspectorSection>
 
-          <div id="insp-hit" className="scroll-mt-36 xl:scroll-mt-16 space-y-4">
+          <div id="insp-hit" className="scroll-mt-16 space-y-4">
             {clip.viral && <ScoreCardM clip={clip} onClipChange={adopt} />}
             <ReviseBox clip={clip} onChanged={adopt} />
             <PolishPanelM clip={clip} onChanged={adopt} />
@@ -784,7 +784,7 @@ function ClipEditor({ id }: { id: string }) {
             <CoverMaker clip={clip} />
           </div>
 
-          <div id="insp-extras" className="scroll-mt-36 xl:scroll-mt-16">
+          <div id="insp-extras" className="scroll-mt-16">
             <ExtrasPanelM clip={clip} onChanged={adopt} />
           </div>
 
@@ -1005,7 +1005,8 @@ function InspectorRail({ onJump }: { onJump: (id: string) => void }) {
         const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         if (top) setCurrent(top.target.id.replace("insp-", ""));
       },
-      { root: scrolls ? aside : null, rootMargin: "0px 0px -65% 0px" },
+      // on a narrow screen the header and this strip cover the top of the page: what is behind them is not "in view"
+      { root: scrolls ? aside : null, rootMargin: scrolls ? "0px 0px -65% 0px" : "-136px 0px -65% 0px" },
     );
     SECTIONS.forEach(([id]) => {
       const el = document.getElementById(`insp-${id}`);
@@ -1035,7 +1036,7 @@ function InspectorRail({ onJump }: { onJump: (id: string) => void }) {
 
 function InspectorSection({ id, index, title, icon, children }: { id: string; index: string; title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Panel id={`insp-${id}`} className="scroll-mt-36 xl:scroll-mt-16 p-5">
+    <Panel id={`insp-${id}`} className="scroll-mt-16 p-5">
       <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] [&_svg]:size-4 [&_svg]:text-accent">
         <span className="timecode text-[11px] font-normal text-subtle">{index}</span>
         {icon}

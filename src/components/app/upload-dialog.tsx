@@ -281,6 +281,8 @@ export function UploadDialog({ open, onOpenChange, projectId, initialLink }: { o
     if (!f || busy || linkBusy) return; // a drop while something is uploading or importing must not swap the file under it
     const dot = f.name.lastIndexOf(".");
     const ext = dot > 0 ? f.name.slice(dot).toLowerCase() : "";
+    // The same refusal twice in a row changes nothing on screen, so bring the message back into view here too.
+    errorBox.current?.scrollIntoView({ block: "nearest" });
     if (!ext) return setError(`"${f.name}" has no file extension, so its type is unknown. Use ${EXTS.join(", ")}.`);
     if (!EXTS.includes(ext)) return setError(`Unsupported file type ${ext}. Use ${EXTS.join(", ")}.`);
     if (mode === "server" && f.size > maxBytes) return setError(`That file is ${formatBytes(f.size)}. The limit is ${formatBytes(maxBytes)}.`);

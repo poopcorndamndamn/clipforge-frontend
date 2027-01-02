@@ -98,11 +98,23 @@ test.describe("golden path in a real browser", () => {
     const wide = page.viewportSize()!;
     await page.setViewportSize({ width: 360, height: 780 });
     await expect.poll(cutOff).toEqual([]);
+    // a section tab lands its section just under the tabs, neither behind them nor far below, and lights up.
+    // Reloaded first: a phone opens the page at this width, and the editor decides how to follow sections as it loads.
+    await page.reload();
+    await expect(page.locator("#clip-title")).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Editor sections" });
+    await nav.getByRole("button", { name: "Captions" }).click();
+    const gap = async () => (await page.locator("#insp-captions").boundingBox())!.y - ((await nav.boundingBox())!.y + (await nav.boundingBox())!.height);
+    await expect.poll(async () => Math.round(await gap())).toBeLessThanOrEqual(40);
+    expect(await gap()).toBeGreaterThanOrEqual(0);
+    await expect(nav.getByRole("button", { name: "Captions" })).toHaveAttribute("aria-current", "true");
+    await page.screenshot({ path: "test-results/editor-rail-360.png" });
 
     await page.setViewportSize(wide);
     // every platform tab points at a panel that exists, so screen readers can follow it
     await expect(page.getByRole("tab", { name: "TikTok" })).toBeAttached();
     expect((await new AxeBuilder({ page }).withRules(["aria-valid-attr-value"]).analyze()).violations).toEqual([]);
+    expect(await page.getByRole("tab", { includeHidden: true }).evaluateAll((tabs) => tabs.filter((t) => !document.getElementById(t.getAttribute("aria-controls") ?? "")).map((t) => t.textContent))).toEqual([]);
     await expect(page.getByRole("heading", { name: /^Subtitles\s*Auto/ })).toBeVisible();
     const first = page.getByLabel("Caption text 1", { exact: true });
     await expect(first).toBeVisible();
