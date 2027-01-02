@@ -66,9 +66,12 @@ test.describe("on-device processing in a real browser", () => {
     await expect(page.getByText("Ready", { exact: true }).first()).toBeVisible({ timeout: 8 * 60_000 });
 
     await page.getByRole("tab", { name: /Transcript/ }).click();
-    // the step line reads "N segments via whisper-..." once the browser has also finished looking for the speaker in every clip,
+    // the step line reads "N segments" once the browser has also finished looking for the speaker in every clip,
     // which happens after "Ready" and takes a while on a busy machine
-    await expect(page.getByText(/via whisper-/)).toBeVisible({ timeout: 12 * 60_000 });
+    await expect(page.getByText(/^\d+ segments$/)).toBeVisible({ timeout: 12 * 60_000 });
+    // which engine did the work is kept under Technical details
+    await page.getByText("Technical details").click();
+    await expect(page.getByText(/^whisper-/)).toBeVisible();
     const transcript = (await page.locator("main").innerText()).toLowerCase();
     expect(transcript).toMatch(/interest|savings|budget|telescope|galaxy|invest|debt|retirement|star|finance/);
 

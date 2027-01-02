@@ -679,6 +679,14 @@ export default function MediaDetailPage() {
           </Panel>
 
           <Panel className="p-5">
+            {/* Never folded away: this is how someone knows their video has not left their computer. */}
+            {a.source_local && (
+              <dl className="mb-3 border-b border-border pb-1">
+                <KeyValue label="Stored">
+                  <span className="text-muted">On your computer only</span>
+                </KeyValue>
+              </dl>
+            )}
             {/* Closed to start with: engine names and the file fingerprint matter when something is being checked, not every day. */}
             <details>
               <summary className="cursor-pointer select-none text-sm font-semibold">Technical details</summary>
@@ -688,9 +696,11 @@ export default function MediaDetailPage() {
                 <KeyValue label="Video codec">{a.video_codec ?? "—"}</KeyValue>
                 <KeyValue label="Audio">{a.has_audio ? (a.audio_codec ?? "yes") : "none"}</KeyValue>
                 <KeyValue label={a.source_local ? "Added" : "Uploaded"}>{formatDate(a.created_at)}</KeyValue>
-                <KeyValue label={a.source_local ? "Stored" : "SHA-256"}>
-                  {a.source_local ? <span className="text-muted">On your computer only</span> : <code className="break-all font-mono text-[11px] text-muted">{a.sha256}</code>}
-                </KeyValue>
+                {!a.source_local && (
+                  <KeyValue label="SHA-256">
+                    <code className="break-all font-mono text-[11px] text-muted">{a.sha256}</code>
+                  </KeyValue>
+                )}
                 {transcript.data?.exists && <KeyValue label="Transcript engine">{transcript.data.engine}</KeyValue>}
                 {!!scenes.data?.length && <KeyValue label="Scene detector">{scenes.data[0]?.detector === "pyscenedetect" ? "PySceneDetect (content detector)" : "FFmpeg scene filter"}</KeyValue>}
                 {stepEngine(state.suggest?.detail) && <KeyValue label="Moment ranking">{stepEngine(state.suggest?.detail)}</KeyValue>}
